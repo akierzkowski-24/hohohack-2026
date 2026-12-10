@@ -1,0 +1,22 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# python
+__pycache__/
+.venv/
+venv/
+*.pyc
+
+# node
+node_modules/
+.next/
+dist/
+build/
+
+# local tool settings
+.claude/settings.local.json
+.DS_Store
