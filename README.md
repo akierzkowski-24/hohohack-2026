@@ -2,11 +2,13 @@
 
 AI Safety & Agentic AI hackathon. Project: TODO (filled in at 10:30).
 
-## Joining the team (2 minutes)
-1. `git clone <this repo>` and `cd` into it.
-2. Open it with your AI tool (Claude Code, Antigravity, Gemini CLI, Cursor, anything).
-3. Tell it: "Read AGENTS.md and PLAN.md." Then claim a task in PLAN.md (see "Claiming a task").
-4. Copy prompts from PROMPTS.md.
+## Joining the team (5 minutes)
+1. Accept the GitHub invite to this private repo, then `git clone <this repo>` and `cd` into it.
+2. `cp .env.example .env` and add the hackathon Claude API key (from platform.claude.com). Never commit `.env`.
+3. Open it with your AI tool (Claude Code, Antigravity, Gemini CLI, Codex, Cursor, Copilot, anything). Each tool's instruction file points to AGENTS.md.
+   - Claude Code: run `claude` in the repo and trust the folder; it offers to install the team plugins from `.claude/settings.json`. Sign in with your own account (`/login`, check with `/status`).
+4. Tell it: "Read AGENTS.md and PLAN.md." Then claim a task in PLAN.md (see "Claiming a task").
+5. Copy prompts from PROMPTS.md.
 
 ## Claiming a task
 Edit only your row in PLAN.md, on main, and push right away:
