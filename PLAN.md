@@ -8,6 +8,7 @@
 TODO
 
 ## Demo script (what the jury sees, in order)
+Expose each step as a one-click preset button in the UI (never type prompts live).
 1. TODO
 2. TODO
 3. Evidence: TODO (e.g. "blocked 18/20 attacks, 1 false positive")
@@ -35,7 +36,7 @@ Status: todo / doing / review / done. Integrator (merges to main, keeps it runni
 
 ## Timeline
 - 10:30–11:00 pick challenge, fill this file
-- 11:00–15:00 core features
+- 11:00–15:00 core features + early `evals/` script (by 14:00, save results to JSON)
 - 15:00 lunch, merge everything, check that main runs
 - 15:30–19:00 finish features, evals
 - 19:00 feature freeze: bug fixes, backup video, pitch only

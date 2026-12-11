@@ -7,6 +7,8 @@ AI Safety & Agentic AI hackathon. Project: TODO (filled in at 10:30).
 2. `cp .env.example .env` and add the hackathon Claude API key (from platform.claude.com). Never commit `.env`.
 3. Open it with your AI tool (Claude Code, Antigravity, Gemini CLI, Codex, Cursor, Copilot, anything). Each tool's instruction file points to AGENTS.md.
    - Claude Code: run `claude` in the repo and trust the folder; it offers to install the team plugins from `.claude/settings.json`. Sign in with your own account (`/login`, check with `/status`).
+   - Antigravity (app or `agy` CLI): reads AGENTS.md and GEMINI.md by itself. To get the same plugins as Claude Code (ponytail and the rest), install them in Claude Code first, then run `sh scripts/setup-antigravity.sh`.
+   - Personal, machine-only agent rules go in `.agents/rules/local-<name>.md` (gitignored).
 4. Tell it: "Read AGENTS.md and PLAN.md." Then claim a task in PLAN.md (see "Claiming a task").
 5. Copy prompts from PROMPTS.md.
 

@@ -32,6 +32,8 @@ Read this file, PLAN.md, and the notes file of your task (`notes/task-N.md`) bef
 ## Working style (every agent)
 - Smallest change that works. Before writing code, check in order: does this need to exist, is it already in the repo, can the standard library or the platform do it, can an installed dependency do it. Only then write new code.
 - No speculative features, abstractions or config "for later". A demo at 19:00 beats a framework at 21:00.
+- Build one-click preset demo buttons in the UI (normal case, edge/attack case, eval run) so we never type prompts live in front of jurors.
+- Build the `evals/` script early (by 14:00) and save results to a JSON file so the UI and pitch have hard numbers even if the API slows down.
 - Keep replies short: what you changed, what you ran, what happened, what is next.
 
 ## Agents and tools

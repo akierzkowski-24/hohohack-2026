@@ -20,3 +20,4 @@ build/
 # local tool settings
 .claude/settings.local.json
 .DS_Store
+.agents/rules/local-*.md
