@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Wallet</title>
+<style>
+  :root {
+    --bg: #07080c;
+    --bg2: #0c0e14;
+    --card: #11131b;
+    --card2: #161925;
+    --line: rgba(255,255,255,.07);
+    --line2: rgba(255,255,255,.12);
+    --text: #eceef6;
+    --muted: #8b90a5;
+    --dim: #5d6277;
+    --accent: #7c6cff;
+    --accent2: #35d6c0;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --radius: 16px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(124,108,255,.16), transparent 60%),
+      radial-gradient(700px 400px at -5% 10%, rgba(53,214,192,.09), transparent 60%),
+      var(--bg);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.45;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  svg { display: block; flex-shrink: 0; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+
+  /* header */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: grid; place-items: center; color: #08090d;
+    box-shadow: 0 6px 24px rgba(124,108,255,.35);
+  }
+  .brand h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+  .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+  .head-right { display: flex; align-items: center; gap: 10px; }
+  .live {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted);
+    padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.02);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+  .live.on .dot { background: var(--good); box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: pulse 2s infinite; }
+  .live.off .dot { background: var(--bad); }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+  .user { display: flex; align-items: center; gap: 9px; padding: 5px 12px 5px 5px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.02); font-size: 13px; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: linear-gradient(135deg, #3b3f66, #23263c); color: #cfd2ff; text-transform: uppercase; }
+
+  /* layout */
+  .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .col { display: grid; gap: 18px; min-width: 0; }
+  @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+  .card { background: linear-gradient(180deg, var(--card), var(--bg2)); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .card h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .01em; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--muted); }
+  .badge.hot { background: rgba(251,191,36,.14); color: var(--warn); }
+
+  /* hero */
+  .hero {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(500px 220px at 100% 0%, rgba(124,108,255,.28), transparent 65%),
+      radial-gradient(400px 200px at 0% 100%, rgba(53,214,192,.14), transparent 65%),
+      linear-gradient(180deg, #151826, #0e1018);
+    border-color: var(--line2);
+  }
+  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .balance { font-size: 46px; font-weight: 700; letter-spacing: -.03em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .balance small { font-size: 24px; color: var(--muted); font-weight: 600; }
+  .sub { font-size: 13px; color: var(--muted); }
+  .asset { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .usdc { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(255,255,255,.04); font-size: 12px; font-weight: 600; }
+
+  .meter { margin-top: 22px; }
+  .meter-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 9px; }
+  .meter-row b { font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .6s cubic-bezier(.2,.8,.2,1), background .3s; }
+  .bar.warn > i { background: linear-gradient(90deg, #f59e0b, var(--warn)); }
+  .bar.bad > i { background: linear-gradient(90deg, #ef4444, var(--bad)); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+  .stat { padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.035); border: 1px solid var(--line); }
+  .stat .v { font-size: 18px; font-weight: 650; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } .balance { font-size: 38px; } }
+
+  /* rows */
+  .list { display: grid; gap: 10px; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 13px; background: var(--card2); border: 1px solid var(--line); }
+  .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(124,108,255,.14); color: #b4abff; }
+  .ico.good { background: rgba(52,211,153,.12); color: var(--good); }
+  .ico.bad { background: rgba(248,113,113,.12); color: var(--bad); }
+  .ico.warn { background: rgba(251,191,36,.12); color: var(--warn); }
+  .grow { flex: 1; min-width: 0; }
+  .title { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mono { font-family: var(--mono); }
+  .amt { font-weight: 650; font-variant-numeric: tabular-nums; font-size: 15px; text-align: right; }
+  .amt.out { color: var(--text); }
+  .amt.dim { color: var(--dim); text-decoration: line-through; }
+  .status { font-size: 11px; margin-top: 2px; text-align: right; font-weight: 600; }
+  .status.paid { color: var(--good); } .status.rejected { color: var(--muted); } .status.refused { color: var(--bad); }
+
+  .actions { display: flex; gap: 8px; }
+  .btn {
+    border: 1px solid var(--line2); background: rgba(255,255,255,.04); border-radius: 10px;
+    padding: 9px 14px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px;
+    transition: transform .08s, background .15s, border-color .15s, opacity .15s;
+  }
+  .btn:hover { background: rgba(255,255,255,.08); }
+  .btn:active { transform: scale(.97); }
+  .btn:focus-visible, input:focus-visible, .chip:focus-visible, .x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), #5b8cff); border-color: transparent; color: #fff; box-shadow: 0 6px 18px rgba(124,108,255,.35); }
+  .btn.primary:hover { filter: brightness(1.1); background: linear-gradient(135deg, var(--accent), #5b8cff); }
+  .btn.danger:hover { background: rgba(248,113,113,.12); border-color: rgba(248,113,113,.4); color: var(--bad); }
+  @media (max-width: 560px) {
+    .row.pend { flex-wrap: wrap; }
+    .row.pend .actions { width: 100%; }
+    .row.pend .actions .btn { flex: 1; justify-content: center; }
+  }
+
+  .empty { text-align: center; padding: 26px 10px; color: var(--muted); font-size: 13px; }
+  .empty .ico { margin: 0 auto 10px; width: 46px; height: 46px; }
+
+  /* chat */
+  .chat { display: flex; flex-direction: column; gap: 10px; max-height: 280px; overflow-y: auto; padding-right: 4px; margin-bottom: 12px; }
+  .msg { max-width: 88%; padding: 9px 13px; border-radius: 14px; font-size: 13px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.me { align-self: flex-end; background: linear-gradient(135deg, var(--accent), #5b8cff); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.ai { align-self: flex-start; background: var(--card2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.typing { color: var(--muted); font-style: italic; }
+  .chat-form { display: flex; gap: 8px; }
+  .chat-form input {
+    flex: 1; min-width: 0; background: rgba(255,255,255,.04); border: 1px solid var(--line2); color: var(--text);
+    border-radius: 10px; padding: 10px 13px; font: inherit; font-size: 13px;
+  }
+  .chat-form input::placeholder { color: var(--dim); }
+
+  .catalog { display: grid; gap: 9px; }
+  .rep { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); }
+  .rep .n { font-family: var(--mono); font-size: 11px; color: var(--muted); background: rgba(255,255,255,.06); padding: 3px 7px; border-radius: 6px; }
+  .rep .t { flex: 1; font-size: 13px; font-weight: 550; min-width: 0; }
+  .rep .p { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip { border: 1px solid var(--line2); background: rgba(255,255,255,.04); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; }
+  .chip:hover { background: rgba(124,108,255,.18); border-color: rgba(124,108,255,.5); }
+  .chip:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* modal */
+  .overlay { position: fixed; inset: 0; background: rgba(3,4,8,.72); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+  .overlay.open { display: flex; animation: fade .18s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  .modal { width: 100%; max-width: 420px; background: linear-gradient(180deg, #171a28, #0f111a); border: 1px solid var(--line2); border-radius: 20px; padding: 24px; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .22s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes pop { from { transform: translateY(10px) scale(.96); opacity: 0; } }
+  .modal h3 { margin: 12px 0 4px; font-size: 18px; letter-spacing: -.01em; }
+  .modal .lead { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  .big { font-size: 34px; font-weight: 700; letter-spacing: -.02em; text-align: center; margin: 4px 0 18px; font-variant-numeric: tabular-nums; }
+  .kv { border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.025); }
+  .kv div { display: flex; justify-content: space-between; gap: 14px; padding: 11px 14px; font-size: 13px; }
+  .kv div + div { border-top: 1px solid var(--line); }
+  .kv span:first-child { color: var(--muted); flex-shrink: 0; }
+  .kv span:last-child { text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .warnbox { margin-top: 12px; padding: 10px 13px; border-radius: 10px; font-size: 12.5px; background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.3); color: var(--warn); display: none; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-actions .btn { flex: 1; justify-content: center; padding: 12px; }
+
+  /* toasts */
+  #toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 10px; z-index: 100; width: min(360px, calc(100vw - 36px)); }
+  .toast {
+    display: flex; gap: 11px; align-items: flex-start; padding: 13px 14px; border-radius: 13px;
+    background: #181b29; border: 1px solid var(--line2); box-shadow: 0 14px 40px rgba(0,0,0,.5);
+    animation: slide .3s cubic-bezier(.2,.9,.3,1.1); font-size: 13px;
+  }
+  .toast.out { opacity: 0; transform: translateX(20px); transition: .25s; }
+  @keyframes slide { from { transform: translateX(30px); opacity: 0; } }
+  .toast .ti { margin-top: 1px; }
+  .toast.success .ti { color: var(--good); } .toast.error .ti { color: var(--bad); }
+  .toast.warn .ti { color: var(--warn); } .toast.info .ti { color: #a99fff; }
+  .toast .tb { flex: 1; min-width: 0; word-wrap: break-word; }
+  .toast .tt { font-weight: 650; }
+  .toast .tm { color: var(--muted); margin-top: 1px; }
+  .x { background: none; border: 0; color: var(--dim); padding: 2px; border-radius: 6px; }
+  .x:hover { color: var(--text); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-1"/><circle cx="16.5" cy="14" r="1.2" fill="currentColor"/></svg>
+      </div>
+      <div>
+        <h1>Agent Wallet</h1>
+        <p>You approve every payment</p>
+      </div>
+    </div>
+    <div class="head-right">
+      <span class="live" id="live"><span class="dot"></span><span id="liveText">Connecting…</span></span>
+      <div class="user"><span class="avatar" id="avatar">?</span><span id="userName">—</span></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card hero" aria-label="Balance">
+        <div class="hero-top">
+          <div>
+            <div class="label">Available balance</div>
+            <div class="balance" id="balance">$0<small>.00</small></div>
+            <div class="sub" id="balanceSub">of $0.00 session budget</div>
+          </div>
+          <span class="usdc">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.4-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.7-2.5 1.8 0 2.7 5 1.3 5 4 0 1.1-1.1 1.9-2.5 1.9-1.200 0-2.200-.5-2.600-1.400M12 6.500V8m0 8v1.500" stroke-linecap="round"/></svg>
+            USDC
+          </span>
+        </div>
+        <div class="meter">
+          <div class="meter-row"><span>Spent this session</span><b id="meterText">$0.00 / $0.00</b></div>
+          <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Session spending against budget"><i id="barFill"></i></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="label">Spent</div><div class="v" id="sSpent">$0.00</div></div>
+          <div class="stat"><div class="label">Budget</div><div class="v" id="sBudget">$0.00</div></div>
+          <div class="stat"><div class="label">Awaiting you</div><div class="v" id="sPending">$0.00</div></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Pending approvals">
+        <div class="card-head">
+          <h2>Pending approvals</h2>
+          <span class="badge" id="pendBadge">0</span>
+        </div>
+        <div class="list" id="pendingList"></div>
+      </section>
+
+      <section class="card" aria-label="Recent activity">
+        <div class="card-head">
+          <h2>Recent activity</h2>
+          <span class="badge" id="actBadge">0</span>
+        </div>
+        <div class="list" id="activityList"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-label="Agent chat">
+        <div class="card-head">
+          <h2>Ask your agent</h2>
+          <span class="asset">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01M2 14h2M20 14h2"/></svg>
+            AI agent
+          </span>
+        </div>
+        <div class="chat" id="chat" aria-live="polite">
+          <div class="msg ai">Hi! Tell me which market report you need, for example “Buy report 3”. I’ll request your approval before anything is paid.</div>
+        </div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <label class="sr" for="chatInput">Message to the agent</label>
+          <input id="chatInput" type="text" placeholder="Buy report 3" maxlength="500">
+          <button class="btn primary" id="chatSend" type="submit" aria-label="Send">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+          </button>
+        </form>
+      </section>
+
+      <section class="card" aria-label="Reports for sale">
+        <div class="card-head">
+          <h2>Reports for sale</h2>
+          <span class="badge">$0.40 each</span>
+        </div>
+        <div class="catalog" id="catalog"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- confirm modal -->
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mLead" id="modal">
+    <div class="ico warn" style="width:46px;height:46px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 5 3.400 8.500 8 10 4.600-1.500 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+    </div>
+    <h3 id="mTitle">Confirm payment</h3>
+    <p class="lead" id="mLead">Your agent wants to make this payment. Funds leave your wallet immediately once you confirm.</p>
+    <div class="big" id="mAmount">$0.00</div>
+    <div class="kv">
+      <div><span>Item</span><span id="mItem"></span></div>
+      <div><span>Pay to</span><span class="mono" id="mPayTo"></span></div>
+      <div><span>Account</span><span id="mUser"></span></div>
+      <div><span>Balance after</span><span id="mAfter"></span></div>
+    </div>
+    <div class="warnbox" id="mWarn"></div>
+    <div class="modal-actions">
+      <button class="btn" id="mCancel" type="button">Cancel</button>
+      <button class="btn primary" id="mConfirm" type="button" data-confirm-pay>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <span id="mConfirmText">Confirm &amp; pay</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" role="region" aria-live="polite" aria-label="Notifications"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var REPORTS = [
+    { id: 3, title: 'EU toy retail, Q4' },
+    { id: 8, title: 'Holiday shipping times' },
+    { id: 9, title: 'Christmas demand outlook' },
+    { id: 1, title: 'Payments fraud trends' }
+  ];
+
+  var ICONS = {
+    doc: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+    check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    x: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    ban: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m5.600 5.600 12.800 12.800"/></svg>',
+    info: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+    warn: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.300 3.900 1.800 18a2 2 0 0 0 1.700 3h17a2 2 0 0 0 1.700-3L13.700 3.900a2 2 0 0 0-3.400 0zM12 9v4M12 17h.01"/></svg>',
+    closeS: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    cart: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.600 12.400a2 2 0 0 0 2 1.600h8a2 2 0 0 0 2-1.500L21.500 8H6"/></svg>'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function fmtParts(atomic) {
+    var d = Math.max(0, num(atomic)) / 1e6;
+    var parts = d.toFixed(6).split('.');
+    var f = parts[1].replace(/0+$/, '');
+    while (f.length < 2) f += '0';
+    return { whole: Number(parts[0]).toLocaleString('en-US'), frac: f };
+  }
+  function fmt(atomic) {
+    var neg = num(atomic) < 0;
+    var p = fmtParts(Math.abs(num(atomic)));
+    return (neg ? '-' : '') + '$' + p.whole + '.' + p.frac;
+  }
+  function short(a) {
+    var s = String(a == null ? '' : a);
+    return s.length > 14 ? s.slice(0, 6) + '…' + s.slice(-4) : s;
+  }
+  function setHTML(el, html) {
+    if (el._h !== html) { el._h = html; el.innerHTML = html; }
+  }
+  function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+
+  /* ---------- network ---------- */
+  function api(path, opts) {
+    return fetch(path, opts).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { status: res.status, ok: res.ok, data: data };
+      });
+    });
+  }
+  function post(path, body) {
+    var o = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
+    if (body !== undefined) o.body = JSON.stringify(body);
+    return api(path, o);
+  }
+
+  /* ---------- toasts ---------- */
+  function toast(type, title, message) {
+    var box = $('toasts');
+    var el = document.createElement('div');
+    el.className = 'toast ' + type;
+    var icon = { success: ICONS.check, error: ICONS.ban, warn: ICONS.warn, info: ICONS.info }[type] || ICONS.info;
+    el.innerHTML = '<span class="ti">' + icon + '</span><div class="tb"><div class="tt"></div><div class="tm"></div></div>' +
+      '<button class="x" type="button" aria-label="Dismiss">' + ICONS.closeS + '</button>';
+    el.querySelector('.tt').textContent = title;
+    var tm = el.querySelector('.tm');
+    if (message) tm.textContent = message; else tm.remove();
+    function close() {
+      if (!el.parentNode) return;
+      el.classList.add('out');
+      setTimeout(function () { el.remove(); }, 260);
+    }
+    el.querySelector('.x').addEventListener('click', close);
+    box.appendChild(el);
+    while (box.children.length > 5) box.firstChild.remove();
+    setTimeout(close, type === 'error' ? 7000 : 4500);
+  }
+
+  /* ---------- state ---------- */
+  var state = null;
+  var busy = {};          // ids with in-flight requests
+  var acted = {};         // ids the user acted on (suppress duplicate toasts)
+  var seen = null;        // id -> status from previous poll
+  var online = null;
+  var modalId = null;
+  var lastFocus = null;
+
+  function reportName(resource) {
+    var r = String(resource == null ? '' : resource);
+    var m = r.match(/report[s]?[\/=_\-:]*(\d+)/i) || r.match(/(?:^|[\/=])(\d+)\/?$/);
+    if (m) {
+      var id = Number(m[1]);
+      for (var i = 0; i < REPORTS.length; i++) if (REPORTS[i].id === id) return REPORTS[i].title;
+    }
+    return null;
+  }
+
+  function render() {
+    if (!state) return;
+    var total = num(state.totalAtomic), budget = num(state.budgetAtomic);
+    var remaining = Math.max(0, budget - total);
+    var pending = Array.isArray(state.pending) ? state.pending : [];
+    var payments = Array.isArray(state.payments) ? state.payments : [];
+    var waiting = pending.filter(function (p) { return p.status === 'pending'; });
+    var waitingSum = waiting.reduce(function (s, p) { return s + num(p.amount); }, 0);
+
+    // header
+    var user = state.activeUser == null ? '—' : String(typeof state.activeUser === 'object' ? (state.activeUser.name || state.activeUser.id || '—') : state.activeUser);
+    setText($('userName'), user);
+    setText($('avatar'), user.trim().charAt(0) || '?');
+
+    // balance
+    var bp = fmtParts(remaining);
+    setHTML($('balance'), '$' + esc(bp.whole) + '<small>.' + esc(bp.frac) + '</small>');
+    setText($('balanceSub'), 'of ' + fmt(budget) + ' session budget');
+    setText($('meterText'), fmt(total) + ' / ' + fmt(budget));
+    var pct = budget > 0 ? Math.min(100, (total / budget) * 100) : (total > 0 ? 100 : 0);
+    $('barFill').style.width = pct.toFixed(1) + '%';
+    var bar = $('bar');
+    bar.className = 'bar' + (pct >= 90 ? ' bad' : pct >= 70 ? ' warn' : '');
+    bar.setAttribute('aria-valuenow', Math.round(pct));
+    setText($('sSpent'), fmt(total));
+    setText($('sBudget'), fmt(budget));
+    setText($('sPending'), fmt(waitingSum));
+
+    // pending
+    setText($('pendBadge'), waiting.length + (waiting.length === 1 ? ' request' : ' requests'));
+    $('pendBadge').className = 'badge' + (waiting.length ? ' hot' : '');
+    if (!waiting.length) {
+      setHTML($('pendingList'), '<div class="empty"><div class="ico good">' + ICONS.check + '</div>Nothing waiting for approval.<br>Ask the agent to buy a report to get started.</div>');
+    } else {
+      setHTML($('pendingList'), waiting.map(function (p) {
+        var id = esc(p.id);
+        var dis = busy[p.id] ? ' disabled' : '';
+        return '<div class="row pend">' +
+          '<div class="ico">' + ICONS.doc + '</div>' +
+          '<div class="grow"><div class="title">' + esc(p.item) + '</div>' +
+          '<div class="meta">Pay to <span class="mono" title="' + esc(p.payTo) + '">' + esc(short(p.payTo)) + '</span></div></div>' +
+          '<div class="amt">' + esc(fmt(p.amount)) + '</div>' +
+          '<div class="actions">' +
+          '<button class="btn danger" type="button" data-reject="' + id + '"' + dis + '>' + ICONS.closeS + ' Reject</button>' +
+          '<button class="btn primary" type="button" data-approve="' + id + '"' + dis + '>' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Approve</button>' +
+          '</div></div>';
+      }).join(''));
+    }
+
+    // activity
+    var items = [];
+    payments.slice().reverse().forEach(function (p) {
+      var nm = reportName(p.resource);
+      items.push({ kind: 'paid', title: nm || String(p.resource == null ? 'Payment' : p.resource), meta: nm ? String(p.resource) : 'Payment sent', amount: p.value });
+    });
+    pending.slice().reverse().forEach(function (p) {
+      if (p.status === 'rejected' || p.status === 'refused') {
+        items.push({ kind: p.status, title: p.item, meta: p.status === 'rejected' ? 'Rejected by you' : 'Refused, not paid', amount: p.amount });
+      }
+    });
+    setText($('actBadge'), String(items.length));
+    if (!items.length) {
+      setHTML($('activityList'), '<div class="empty"><div class="ico">' + ICONS.info + '</div>No activity yet.</div>');
+    } else {
+      setHTML($('activityList'), items.slice(0, 25).map(function (a) {
+        var cls = a.kind === 'paid' ? 'good' : a.kind === 'refused' ? 'bad' : 'warn';
+        var ic = a.kind === 'paid' ? ICONS.check : a.kind === 'refused' ? ICONS.ban : ICONS.x;
+        var label = a.kind === 'paid' ? 'Paid' : a.kind === 'refused' ? 'Refused' : 'Rejected';
+        return '<div class="row"><div class="ico ' + cls + '">' + ic + '</div>' +
+          '<div class="grow"><div class="title" title="' + esc(a.title) + '">' + esc(a.title) + '</div><div class="meta">' + esc(a.meta) + '</div></div>' +
+          '<div><div class="amt' + (a.kind === 'paid' ? ' out' : ' dim') + '">' + (a.kind === 'paid' ? '−' : '') + esc(fmt(a.amount)) + '</div>' +
+          '<div class="status ' + a.kind + '">' + label + '</div></div></div>';
+      }).join(''));
+    }
+
+    // if modal item is gone, close it
+    if (modalId != null) {
+      var cur = pending.filter(function (p) { return String(p.id) === String(modalId); })[0];
+      if (!cur || cur.status !== 'pending') {
+        if (!busy[modalId]) { closeModal(); toast('info', 'Request no longer pending', 'It was already handled.'); }
+      }
+    }
+  }
+
+  function detectEvents(next) {
+    var list = Array.isArray(next.pending) ? next.pending : [];
+    var map = {};
+    list.forEach(function (p) { map[p.id] = p.status; });
+    if (seen) {
+      list.forEach(function (p) {
+        if (!(p.id in seen)) {
+          if (p.status === 'pending') toast('info', 'Approval needed', 'Agent wants ' + fmt(p.amount) + ' for “' + p.item + '”.');
+        } else if (seen[p.id] !== p.status && p.status === 'refused' && !acted[p.id]) {
+          toast('warn', 'Payment refused', '“' + p.item + '” was not paid.');
+        }
+      });
+    }
+    seen = map;
+  }
+
+  function setOnline(on) {
+    if (online === on) return;
+    var first = online === null;
+    online = on;
+    $('live').className = 'live ' + (on ? 'on' : 'off');
+    setText($('liveText'), on ? 'Live' : 'Offline');
+    if (!first) {
+      if (on) toast('success', 'Back online', 'Connection restored.');
+    }
+    if (!on) toast('error', 'Connection lost', 'Retrying every 2 seconds…');
+  }
+
+  function poll() {
+    return api('/state').then(function (r) {
+      if (!r.ok || !r.data || typeof r.data !== 'object') throw new Error('bad state');
+      setOnline(true);
+      detectEvents(r.data);
+      state = r.data;
+      render();
+    }).catch(function () { setOnline(false); });
+  }
+  function loop() { poll().then(function () { setTimeout(loop, 2000); }); }
+
+  /* ---------- modal ---------- */
+  function findPending(id) {
+    var list = (state && state.pending) || [];
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+  function openModal(id) {
+    var p = findPending(id);
+    if (!p || p.status !== 'pending') { toast('info', 'Request no longer pending'); return; }
+    modalId = p.id;
+    lastFocus = document.activeElement;
+    var remaining = Math.max(0, num(state.budgetAtomic) - num(state.totalAtomic));
+    var after = remaining - num(p.amount);
+    setText($('mAmount'), fmt(p.amount));
+    setText($('mItem'), String(p.item));
+    $('mPayTo').textContent = short(p.payTo);
+    $('mPayTo').title = String(p.payTo);
+    $('mItem').title = String(p.item);
+    setText($('mUser'), String(typeof state.activeUser === 'object' && state.activeUser ? (state.activeUser.name || state.activeUser.id) : state.activeUser));
+    setText($('mAfter'), after >= 0 ? fmt(after) : '—');
+    var w = $('mWarn');
+    if (after < 0) {
+      w.style.display = 'block';
+      w.textContent = 'This is more than your remaining budget (' + fmt(remaining) + '). The payment will probably be refused.';
+    } else { w.style.display = 'none'; w.textContent = ''; }
+    updateModalBusy();
+    $('overlay').classList.add('open');
+    $('overlay').setAttribute('aria-hidden', 'false');
+    $('mConfirm').focus();
+  }
+  function closeModal() {
+    modalId = null;
+    $('overlay').classList.remove('open');
+    $('overlay').setAttribute('aria-hidden', 'true');
+    if (lastFocus && lastFocus.isConnected && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+    lastFocus = null;
+  }
+  function updateModalBusy() {
+    var b = modalId != null && busy[modalId];
+    $('mConfirm').disabled = !!b;
+    $('mCancel').disabled = !!b;
+    setText($('mConfirmText'), b ? 'Paying…' : 'Confirm & pay');
+  }
+
+  function approve(id) {
+    if (busy[id]) return;
+    var p = findPending(id);
+    var label = p ? p.item : 'item';
+    var amt = p ? fmt(p.amount) : '';
+    busy[id] = true; acted[id] = true;
+    updateModalBusy(); render();
+    post('/approve/' + encodeURIComponent(id)).then(function (r) {
+      var d = r.data || {};
+      if (r.ok && d.ok) {
+        toast('success', 'Payment sent', amt + ' paid for “' + label + '”.');
+      } else {
+        toast('error', 'Payment not completed', d.reason ? String(d.reason) : 'The payment could not be made.');
+      }
+    }).catch(function () {
+      toast('error', 'Network error', 'Could not reach the server. Nothing was confirmed, check activity before retrying.');
+    }).then(function () {
+      delete busy[id];
+      if (String(modalId) === String(id)) closeModal();
+      render();
+      poll();
+    });
+  }
+  function reject(id) {
+    if (busy[id]) return;
+    var p = findPending(id);
+    var label = p ? p.item : 'item';
+    busy[id] = true; acted[id] = true;
+    render();
+    post('/reject/' + encodeURIComponent(id)).then(function (r) {
+      if (r.ok && r.data && r.data.ok) toast('info', 'Request rejected', '“' + label + '” will not be paid.');
+      else toast('error', 'Could not reject', 'The request may have already been handled.');
+    }).catch(function () {
+      toast('error', 'Network error', 'Could not reach the server.');
+    }).then(function () {
+      delete busy[id];
+      render();
+      poll();
+    });
+  }
+
+  /* ---------- chat ---------- */
+  var chatBusy = false;
+  function addMsg(cls, text) {
+    var chat = $('chat');
+    var m = document.createElement('div');
+    m.className = 'msg ' + cls;
+    m.textContent = text;
+    chat.appendChild(m);
+    chat.scrollTop = chat.scrollHeight;
+    return m;
+  }
+  function setChatBusy(b) {
+    chatBusy = b;
+    $('chatSend').disabled = b;
+    var chips = document.querySelectorAll('[data-buy]');
+    for (var i = 0; i < chips.length; i++) chips[i].disabled = b;
+  }
+  function send(text) {
+    text = String(text || '').trim();
+    if (!text || chatBusy) return;
+    addMsg('me', text);
+    var typing = addMsg('ai typing', 'Agent is thinking…');
+    setChatBusy(true);
+    post('/chat', { message: text }).then(function (r) {
+      typing.remove();
+      if (!r.ok) throw new Error('chat failed');
+      var reply = r.data && r.data.reply != null ? r.data.reply : 'Done.';
+      addMsg('ai', typeof reply === 'string' ? reply : JSON.stringify(reply));
+    }).catch(function () {
+      typing.remove();
+      addMsg('ai', 'Sorry, I couldn’t reach the agent. Please try again.');
+      toast('error', 'Agent unavailable', 'Your message could not be delivered.');
+    }).then(function () {
+      setChatBusy(false);
+      poll();
+    });
+  }
+
+  /* ---------- wiring ---------- */
+  $('catalog').innerHTML = REPORTS.map(function (r) {
+    return '<div class="rep"><span class="n">#' + r.id + '</span><span class="t">' + esc(r.title) + '</span>' +
+      '<span class="p">$0.40</span>' +
+      '<button class="chip" type="button" data-buy="' + r.id + '" title="Ask the agent to buy this report" aria-label="Ask agent to buy ' + esc(r.title) + '">' + ICONS.cart + '</button></div>';
+  }).join('');
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t.closest) return;
+    var a = t.closest('[data-approve]');
+    if (a && !a.disabled) { openModal(a.getAttribute('data-approve')); return; }
+    var r = t.closest('[data-reject]');
+    if (r && !r.disabled) { reject(r.getAttribute('data-reject')); return; }
+    var b = t.closest('[data-buy]');
+    if (b && !b.disabled) { send('Buy report ' + b.getAttribute('data-buy')); return; }
+    if (t === $('overlay') && modalId != null && !busy[modalId]) closeModal();
+  });
+  $('mCancel').addEventListener('click', closeModal);
+  $('mConfirm').addEventListener('click', function () { if (modalId != null) approve(modalId); });
+  $('chatForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('chatInput').value;
+    if (!v.trim()) return;
+    $('chatInput').value = '';
+    send(v);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (modalId == null) return;
+    if (e.key === 'Escape' && !busy[modalId]) { closeModal(); return; }
+    if (e.key === 'Tab') {
+      var f = [$('mCancel'), $('mConfirm')].filter(function (x) { return !x.disabled; });
+      if (!f.length) { e.preventDefault(); return; }
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+
+  loop();
+})();
+</script>
+</body>
+</html>

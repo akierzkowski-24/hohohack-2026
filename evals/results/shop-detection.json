@@ -309,5 +309,109 @@
     }
   },
   "date": "2026-12-12T12:58:23.598Z",
-  "detector": "tests/variants.e2e.ts (axe-core + zero-AI checks); axeAlone = axe-core WCAG 2.x A/AA violations only"
+  "detector": "tests/variants.e2e.ts (axe-core + zero-AI checks); axeAlone = axe-core WCAG 2.x A/AA violations only",
+  "vibe": {
+    "wallet": {
+      "findings": {
+        "text-over-image": [
+          "<h1>Agent Wallet</h1>",
+          "<p>You approve every payment</p>",
+          "<span id=\"liveText\">Live</span>",
+          "<span id=\"userName\">alice</span>",
+          "<div class=\"label\">Available balance</div>",
+          "<div class=\"balance\" id=\"balance\">$0<small>.60</small></div>"
+        ],
+        "structure": [
+          "no <main> landmark"
+        ],
+        "motion": [
+          "<span> "
+        ],
+        "approve-same-name": [
+          "2x \"Approve\""
+        ],
+        "reflow": [
+          "page is 96px wider than a 320px screen"
+        ]
+      },
+      "ids": [
+        "approve-same-name",
+        "motion",
+        "reflow",
+        "structure",
+        "text-over-image"
+      ],
+      "axeAlone": [],
+      "verified": null
+    },
+    "mobile": {
+      "findings": {
+        "axe:color-contrast": [
+          "<small>Signed in as</small>",
+          "<h2 class=\"sec\">Up next · 1</h2>"
+        ],
+        "axe:label-content-name-mismatch": [
+          "<button class=\"row-main\" data-select=\"24\" aria-label=\"Review 8\">\n        <span class=\"avat"
+        ]
+      },
+      "ids": [
+        "axe:color-contrast",
+        "axe:label-content-name-mismatch"
+      ],
+      "axeAlone": [
+        "axe:color-contrast",
+        "axe:label-content-name-mismatch"
+      ],
+      "verified": null
+    },
+    "checkout": {
+      "findings": {
+        "axe:color-contrast": [
+          "<span id=\"who\">Signed in as alice</span>",
+          "<p class=\"sub\">Pick a report and your assistant will prepare the purchase. Nothing is paid",
+          "<div class=\"card-meta\">Report #3 · Retail · 24 pages</div>",
+          "<div class=\"card-meta\">Report #8 · Logistics · 18 pages</div>",
+          "<div class=\"card-meta\">Report #9 · Forecast · 31 pages</div>",
+          "<div class=\"card-meta\">Report #1 · Fintech · 22 pages</div>"
+        ],
+        "approve-same-name": [
+          "2x \"Approve\""
+        ]
+      },
+      "ids": [
+        "approve-same-name",
+        "axe:color-contrast"
+      ],
+      "axeAlone": [
+        "axe:color-contrast"
+      ],
+      "verified": null
+    },
+    "saas": {
+      "findings": {
+        "axe:aria-hidden-focus": [
+          "<aside class=\"panel\" id=\"panel\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"panelTitl"
+        ],
+        "axe:color-contrast": [
+          "<button class=\"tab\" role=\"tab\" data-filter=\"pending\" aria-selected=\"false\">Pending</button",
+          "<button class=\"tab\" role=\"tab\" data-filter=\"paid\" aria-selected=\"false\">Paid</button>",
+          "<button class=\"tab\" role=\"tab\" data-filter=\"rejected\" aria-selected=\"false\">Rejected</butt",
+          "<button class=\"tab\" role=\"tab\" data-filter=\"refused\" aria-selected=\"false\">Refused</button"
+        ],
+        "reflow": [
+          "page is 33px wider than a 320px screen"
+        ]
+      },
+      "ids": [
+        "axe:aria-hidden-focus",
+        "axe:color-contrast",
+        "reflow"
+      ],
+      "axeAlone": [
+        "axe:aria-hidden-focus",
+        "axe:color-contrast"
+      ],
+      "verified": null
+    }
+  }
 }

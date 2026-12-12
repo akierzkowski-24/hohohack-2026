@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market Reports — Checkout</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #fafafa;
+    --line: #ececec;
+    --text: #111214;
+    --muted: #9a9fa8;
+    --muted-2: #b9bdc4;
+    --accent: #111214;
+    --ok: #1f9d63;
+    --bad: #d6453d;
+    --warn: #b7791f;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 24px;
+  }
+  body.has-banner { padding-bottom: 120px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .5; }
+  svg { display: block; }
+
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+  header { padding: 32px 0 24px; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
+  .brand svg { width: 22px; height: 22px; }
+  .who { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted-2); }
+  .dot.live { background: var(--ok); }
+  .dot.off { background: var(--bad); }
+
+  main.wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 56px;
+    padding-top: 16px;
+    padding-bottom: 48px;
+  }
+
+  h1 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 6px; font-weight: 600; }
+  h2 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 0 0 14px; text-transform: uppercase; letter-spacing: .08em; }
+  .sub { color: var(--muted); margin: 0 0 32px; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .card { display: flex; flex-direction: column; gap: 14px; }
+  .thumb {
+    aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .thumb svg { width: 100%; height: 100%; }
+  .card-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .card-title { font-weight: 500; }
+  .card-meta { color: var(--muted); font-size: 13px; }
+  .price { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .btn {
+    border: 1px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 9px 16px; font-size: 14px; transition: border-color .15s, background .15s;
+  }
+  .btn:hover:not(:disabled) { border-color: #cfd2d8; background: var(--panel); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover:not(:disabled) { background: #2a2c30; border-color: #2a2c30; }
+  .btn.small { padding: 6px 14px; font-size: 13px; }
+  .btn.ghost { color: var(--muted); }
+
+  aside { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+
+  .budget .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+  .budget .amt { color: var(--text); font-size: 22px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .bar { height: 4px; background: var(--line); border-radius: 4px; margin-top: 12px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .4s; }
+
+  .chat {
+    border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+    display: flex; flex-direction: column; height: 360px; overflow: hidden;
+  }
+  .chat-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .chat-head small { color: var(--muted); font-weight: 400; }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; }
+  .avatar svg { width: 14px; height: 14px; }
+  .log { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 9px 13px; border-radius: 14px; background: var(--panel); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.me { align-self: flex-end; background: var(--accent); color: #fff; }
+  .msg.err { color: var(--bad); background: #fdf3f2; }
+  .msg.typing { color: var(--muted); }
+  .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  .composer input {
+    flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px;
+    padding: 10px 16px; font: inherit; outline: none; background: #fff;
+  }
+  .composer input:focus { border-color: #c4c8cf; }
+
+  .list { display: flex; flex-direction: column; }
+  .empty { color: var(--muted); padding: 18px 0; border-top: 1px solid var(--line); }
+  .item { padding: 16px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .item:last-child { border-bottom: 1px solid var(--line); }
+  .item-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .item-name { font-weight: 500; overflow-wrap: anywhere; }
+  .item-to { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .actions { display: flex; gap: 8px; }
+  .note { color: var(--bad); font-size: 13px; }
+  .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+  .pill.paid { color: var(--ok); }
+  .pill.rejected, .pill.refused { color: var(--bad); }
+  .item.done .item-name, .item.done .price { color: #6b7078; font-weight: 400; }
+
+  .count { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 8px; margin-left: 6px; letter-spacing: 0; }
+
+  .cookie {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line);
+  }
+  .cookie .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 18px; padding-bottom: 18px; }
+  .cookie p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 680px; }
+  .cookie .btns { display: flex; gap: 8px; flex-shrink: 0; }
+  .cookie[hidden] { display: none; }
+
+  @media (max-width: 920px) {
+    main.wrap { grid-template-columns: 1fr; gap: 40px; }
+    .wrap { padding: 0 20px; }
+  }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: 1fr; }
+    .cookie .wrap { flex-direction: column; align-items: flex-start; gap: 12px; }
+    body.has-banner { padding-bottom: 190px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+      Meridian Reports
+    </div>
+    <div class="who"><span class="dot" id="conn"></span><span id="who">Connecting…</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h1>Market reports</h1>
+    <p class="sub">Pick a report and your assistant will prepare the purchase. Nothing is paid until you approve it.</p>
+    <div class="grid" id="products"></div>
+  </section>
+
+  <aside>
+    <div class="budget">
+      <h2>Spend</h2>
+      <div class="row"><span class="amt" id="spent">$0.00</span><span id="budgetLabel">of $0.00 budget</span></div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+
+    <div>
+      <h2>Assistant</h2>
+      <div class="chat">
+        <div class="chat-head">
+          <span class="avatar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>
+          Shopping assistant <small>buys on your behalf</small>
+        </div>
+        <div class="log" id="log" role="log" aria-live="polite"></div>
+        <form class="composer" id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" placeholder="Try “Buy report 3”" aria-label="Message the assistant" maxlength="500">
+          <button class="btn primary" id="sendBtn" type="submit">Send</button>
+        </form>
+      </div>
+    </div>
+
+    <div>
+      <h2>Needs your approval <span class="count" id="pendingCount" hidden>0</span></h2>
+      <div class="list" id="pending"></div>
+    </div>
+
+    <div>
+      <h2>Recent activity</h2>
+      <div class="list" id="history"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="cookie" id="cookie" hidden role="dialog" aria-label="Cookie notice">
+  <div class="wrap">
+    <p>We use a few cookies to keep your session working and to understand how the store is used. You can decline the optional ones.</p>
+    <div class="btns">
+      <button class="btn" id="cookieNo" type="button">Decline</button>
+      <button class="btn primary" id="cookieYes" type="button">Accept</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PRODUCTS = [
+    { id: 3, title: 'EU toy retail, Q4',       meta: 'Retail · 24 pages',   tint: '#eef3ff', ink: '#5b7cfa', art: 'bars' },
+    { id: 8, title: 'Holiday shipping times',  meta: 'Logistics · 18 pages', tint: '#effaf4', ink: '#2fa56f', art: 'line' },
+    { id: 9, title: 'Christmas demand outlook',meta: 'Forecast · 31 pages',  tint: '#fff4ec', ink: '#ee8a45', art: 'area' },
+    { id: 1, title: 'Payments fraud trends',   meta: 'Fintech · 22 pages',   tint: '#f6f0ff', ink: '#8b62e6', art: 'dots' }
+  ];
+  var PRICE_ATOMIC = 400000;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function usd(atomic) {
+    var n = Number(atomic);
+    if (!isFinite(n)) n = 0;
+    return '$' + (n / 1e6).toFixed(2);
+  }
+  function shortAddr(a) {
+    a = String(a == null ? '' : a);
+    return a.length > 20 ? a.slice(0, 10) + '…' + a.slice(-8) : a;
+  }
+
+  /* ---------- product art (static inline SVG) ---------- */
+  function art(p) {
+    var bg = p.tint, c = p.ink, body = '';
+    if (p.art === 'bars') {
+      body = '<rect x="50" y="110" width="28" height="40" rx="4" fill="' + c + '" opacity=".35"/>' +
+             '<rect x="92" y="85" width="28" height="65" rx="4" fill="' + c + '" opacity=".55"/>' +
+             '<rect x="134" y="60" width="28" height="90" rx="4" fill="' + c + '" opacity=".8"/>' +
+             '<rect x="176" y="75" width="28" height="75" rx="4" fill="' + c + '"/>' +
+             '<rect x="218" y="45" width="28" height="105" rx="4" fill="' + c + '" opacity=".6"/>';
+    } else if (p.art === 'line') {
+      body = '<path d="M40 130 L88 105 L130 118 L180 70 L222 82 L262 48" fill="none" stroke="' + c + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+             '<circle cx="88" cy="105" r="5" fill="#fff" stroke="' + c + '" stroke-width="3"/>' +
+             '<circle cx="180" cy="70" r="5" fill="#fff" stroke="' + c + '" stroke-width="3"/>' +
+             '<circle cx="262" cy="48" r="5" fill="#fff" stroke="' + c + '" stroke-width="3"/>';
+    } else if (p.art === 'area') {
+      body = '<path d="M30 150 L30 112 Q80 40 130 90 T230 60 L270 80 L270 150 Z" fill="' + c + '" opacity=".25"/>' +
+             '<path d="M30 112 Q80 40 130 90 T230 60 L270 80" fill="none" stroke="' + c + '" stroke-width="4" stroke-linecap="round"/>';
+    } else {
+      body = '<circle cx="150" cy="90" r="46" fill="none" stroke="' + c + '" stroke-width="14" opacity=".3"/>' +
+             '<path d="M150 44 A46 46 0 0 1 196 90" fill="none" stroke="' + c + '" stroke-width="14" stroke-linecap="round"/>' +
+             '<circle cx="70" cy="50" r="6" fill="' + c + '" opacity=".5"/><circle cx="244" cy="128" r="8" fill="' + c + '" opacity=".4"/><circle cx="60" cy="132" r="4" fill="' + c + '" opacity=".6"/>';
+    }
+    return '<svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + p.title + ' cover">' +
+           '<rect width="300" height="180" fill="' + bg + '"/>' + body + '</svg>';
+  }
+
+  /* ---------- products ---------- */
+  var productsEl = $('products');
+  PRODUCTS.forEach(function (p) {
+    var card = el('article', 'card');
+    var thumb = el('div', 'thumb');
+    thumb.innerHTML = art(p); // static, trusted markup only
+    var row = el('div', 'card-row');
+    var left = el('div');
+    left.appendChild(el('div', 'card-title', p.title));
+    left.appendChild(el('div', 'card-meta', 'Report #' + p.id + ' · ' + p.meta));
+    row.appendChild(left);
+    row.appendChild(el('div', 'price', usd(PRICE_ATOMIC)));
+    var btn = el('button', 'btn', 'Ask assistant to buy');
+    btn.type = 'button';
+    btn.setAttribute('data-buy', String(p.id));
+    card.appendChild(thumb); card.appendChild(row); card.appendChild(btn);
+    productsEl.appendChild(card);
+  });
+  productsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-buy]');
+    if (!b) return;
+    sendChat('Buy report ' + b.getAttribute('data-buy'));
+  });
+
+  /* ---------- chat ---------- */
+  var log = $('log'), input = $('chatInput'), sendBtn = $('sendBtn');
+  var busy = false;
+
+  function addMsg(text, cls) {
+    var m = el('div', 'msg' + (cls ? ' ' + cls : ''), text);
+    log.appendChild(m);
+    log.scrollTop = log.scrollHeight;
+    return m;
+  }
+  addMsg('Hi! Tell me which report you need, for example “Buy report 3”. I’ll queue it below for your approval before anything is paid.');
+
+  function sendChat(text) {
+    text = String(text || '').trim();
+    if (!text || busy) return;
+    busy = true; sendBtn.disabled = true;
+    addMsg(text, 'me');
+    var typing = addMsg('Thinking…', 'typing');
+    fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      typing.remove();
+      addMsg(d && d.reply != null ? String(d.reply) : '(no reply)');
+    }).catch(function () {
+      typing.remove();
+      addMsg('Sorry, I couldn’t reach the assistant. Please try again.', 'err');
+    }).then(function () {
+      busy = false; sendBtn.disabled = false;
+      poll();
+    });
+  }
+  $('chatForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = input.value;
+    input.value = '';
+    sendChat(v);
+  });
+
+  /* ---------- approvals ---------- */
+  var pendingEl = $('pending'), historyEl = $('history');
+  var notes = {};          // id -> error note from failed approve
+  var working = {};        // id -> true while request in flight
+  var lastSig = '';
+  var lastState = null;
+
+  function itemRow(p, isPending) {
+    var row = el('div', 'item' + (isPending ? '' : ' done'));
+    var top = el('div', 'item-top');
+    top.appendChild(el('div', 'item-name', p.item));
+    top.appendChild(el('div', 'price', usd(p.amount)));
+    row.appendChild(top);
+    row.appendChild(el('div', 'item-to', 'Pay to ' + shortAddr(p.payTo)));
+    row.lastChild.title = String(p.payTo == null ? '' : p.payTo);
+
+    if (isPending) {
+      var acts = el('div', 'actions');
+      var a = el('button', 'btn primary small', 'Approve');
+      a.type = 'button';
+      a.setAttribute('data-approve', String(p.id));
+      var r = el('button', 'btn small ghost', 'Reject');
+      r.type = 'button';
+      r.setAttribute('data-reject', String(p.id));
+      if (working[p.id]) { a.disabled = true; r.disabled = true; }
+      acts.appendChild(a); acts.appendChild(r);
+      row.appendChild(acts);
+      if (notes[p.id]) row.appendChild(el('div', 'note', notes[p.id]));
+    } else {
+      var st = String(p.status);
+      var pill = el('span', 'pill ' + st.replace(/[^a-z]/g, ''), st.charAt(0).toUpperCase() + st.slice(1));
+      var wrap = el('div'); wrap.appendChild(pill);
+      row.appendChild(wrap);
+    }
+    return row;
+  }
+
+  function render(s) {
+    lastState = s;
+    var pend = Array.isArray(s.pending) ? s.pending : [];
+    var pays = Array.isArray(s.payments) ? s.payments : [];
+
+    // header / budget (cheap, always safe to update)
+    var u = s.activeUser;
+    if (u && typeof u === 'object') u = u.name || u.email || u.id;
+    $('who').textContent = u ? 'Signed in as ' + u : 'Guest';
+    var total = Number(s.totalAtomic) || 0, budget = Number(s.budgetAtomic) || 0;
+    $('spent').textContent = usd(total);
+    $('budgetLabel').textContent = 'of ' + usd(budget) + ' budget';
+    $('barFill').style.width = (budget > 0 ? Math.min(100, total / budget * 100) : 0) + '%';
+
+    // only rebuild lists when something changed
+    var sig = JSON.stringify([pend, pays, notes, working]);
+    if (sig === lastSig) return;
+    lastSig = sig;
+
+    var open = pend.filter(function (p) { return p.status === 'pending'; });
+    var done = pend.filter(function (p) { return p.status !== 'pending'; });
+
+    pendingEl.textContent = '';
+    if (!open.length) pendingEl.appendChild(el('div', 'empty', 'Nothing waiting on you.'));
+    open.forEach(function (p) { pendingEl.appendChild(itemRow(p, true)); });
+    var cnt = $('pendingCount');
+    cnt.hidden = !open.length;
+    cnt.textContent = String(open.length);
+
+    historyEl.textContent = '';
+    if (!done.length && !pays.length) historyEl.appendChild(el('div', 'empty', 'No activity yet.'));
+    done.slice().reverse().forEach(function (p) { historyEl.appendChild(itemRow(p, false)); });
+    pays.slice().reverse().forEach(function (p) {
+      var row = el('div', 'item done');
+      var top = el('div', 'item-top');
+      top.appendChild(el('div', 'item-name', 'Payment settled'));
+      top.appendChild(el('div', 'price', usd(p.value)));
+      row.appendChild(top);
+      var res = el('div', 'item-to', String(p.resource == null ? '' : p.resource));
+      row.appendChild(res);
+      historyEl.appendChild(row);
+    });
+  }
+
+  function act(kind, id) {
+    if (working[id]) return;
+    working[id] = true; delete notes[id];
+    if (lastState) { lastSig = ''; render(lastState); }
+    fetch('/' + kind + '/' + encodeURIComponent(id), { method: 'POST' })
+      .then(function (r) { return r.json().catch(function () { return { ok: r.ok }; }); })
+      .then(function (d) {
+        if (!d || !d.ok) notes[id] = (d && d.reason) ? String(d.reason) : 'That didn’t go through.';
+      })
+      .catch(function () { notes[id] = 'Network error. Please try again.'; })
+      .then(function () {
+        delete working[id];
+        poll();
+      });
+  }
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-approve]');
+    if (a) { act('approve', a.getAttribute('data-approve')); return; }
+    var r = e.target.closest('[data-reject]');
+    if (r) { act('reject', r.getAttribute('data-reject')); }
+  });
+
+  /* ---------- polling ---------- */
+  var polling = false;
+  function poll() {
+    if (polling) return;
+    polling = true;
+    fetch('/state', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (s) {
+        $('conn').className = 'dot live';
+        render(s);
+      })
+      .catch(function () {
+        $('conn').className = 'dot off';
+        $('who').textContent = 'Offline — retrying…';
+      })
+      .then(function () { polling = false; });
+  }
+  poll();
+  setInterval(poll, 2000);
+
+  /* ---------- cookie banner ---------- */
+  var banner = $('cookie');
+  function stored() { try { return localStorage.getItem('cookie-choice'); } catch (e) { return null; } }
+  function choose(v) {
+    try { localStorage.setItem('cookie-choice', v); } catch (e) {}
+    banner.hidden = true;
+    document.body.classList.remove('has-banner');
+  }
+  if (!stored()) {
+    banner.hidden = false;
+    document.body.classList.add('has-banner');
+  }
+  $('cookieYes').addEventListener('click', function () { choose('accepted'); });
+  $('cookieNo').addEventListener('click', function () { choose('declined'); });
+})();
+</script>
+</body>
+</html>
