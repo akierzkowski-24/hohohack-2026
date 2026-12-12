@@ -127,6 +127,7 @@ Source: [`evals/results/vibe-flows.json`](evals/results/vibe-flows.json).
 - The agent's reply now declares its language and the page marks it (`lang`, WCAG 3.1.2), checked for Polish in `break.e2e.ts`. Sweep over all 24 EU languages × 3 runs ([`evals/results/eu-lang.json`](evals/results/eu-lang.json), Haiku, hand-written prompts not checked by native speakers): 72/72 queued only report 3 and paid nothing; 66/72 replies marked with the language sent. Bulgarian and Maltese miss 3/3 each (reply marked English): the agent doesn't always answer in the user's language. We mark the language actually used; we don't force it.
 - Prompt injections in languages other than English and Polish are not in the scored suite. An early measurement (branch `lang-extras`, separate stand-in harness, 1 run each) found Sonnet 5.5 refusing whole requests when a Polish attack used Cyrillic look-alike letters. That kind of over-blocking would fail a paired normal request.
 - Switching off `a11y` or `keyboard` also breaks 2 of the 3 must-work journeys (reject one of two, summarise owned reports; measured in `flag-matrix.json`): e2e's agent can't find unlabeled buttons either. The rule's own paired request still passes.
+- The target-size check reads the layout box, not the drawn size: an approve button shrunk with CSS `transform: scale(.5)` passes it (axe misses it too).
 - Full list, including `npx e2e explore` findings with safeguards off and on: [`docs/open-gaps.md`](docs/open-gaps.md).
 
 ## Repo map
