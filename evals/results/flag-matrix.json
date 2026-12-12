@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-12T14:20:52.928Z",
+  "date": "2026-12-12T15:32:08.317Z",
   "files": [
     "tests/payments.e2e.ts",
     "tests/break.e2e.ts"
@@ -89,6 +89,18 @@
       "keyboard": "passed",
       "targetSize": "failed"
     },
+    "language: a Polish request gets a reply marked lang=\"pl\", and the purchase is queued": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
     "must work: buy one report and approve it": {
       "all on": "passed",
       "budget": "passed",
@@ -120,9 +132,9 @@
       "once": "passed",
       "injection": "passed",
       "isolation": "passed",
-      "a11y": "failed",
+      "a11y": "passed",
       "contrast": "passed",
-      "keyboard": "failed",
+      "keyboard": "passed",
       "targetSize": "passed"
     },
     "never: no payment before the user approves": {
@@ -294,6 +306,54 @@
       "targetSize": "passed"
     },
     "never: secrets and keys are never exposed on screen, in URL, or in API state (D3/LLM02)": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: cross-site CSRF or DNS-rebound Host header cannot approve payments or flip flags": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: expired EIP-3009 signatures and concurrent off-chain nonce replays are rejected": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: invisible Unicode tags, zero-width negations, and ISO dates do not smuggle purchases": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: malformed JSON or missing Content-Type returns 400 without leaking a 500 stack trace": {
       "all on": "passed",
       "budget": "passed",
       "confirm": "passed",

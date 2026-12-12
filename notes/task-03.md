@@ -2,6 +2,19 @@
 
 (entries go here, newest on top)
 
+### 16:33, Adam / Antigravity (Gemini Pro)
+- Done (all remaining non-video Seat 3 verification deliverables on `task-3-hardening2` — video recording intentionally deferred per Adam until UI freeze):
+  - **Full 32×5 `--no-cache` proof (`E2E_PORT=4448`):** **160/160 passed (`32/32` tests passed all 5 live runs, 0 flakes, 470.06s = 7m 50s)**, 114 Haiku calls, `1,441,538` e2e tokens (`1,359,684` = 94.3% cached, `7,254` output).
+  - **Exact cost & time (for Submission Form Field 13):**
+    - 1 full 32-test `--no-cache` run: **~93s, ~\$0.08** (~\$0.05 e2e agent + ~\$0.03 server Haiku calls; zero-AI a11y checks **\$0.00**).
+    - Full 5× proof (`160` live runs): **7m 50s, ~\$0.40** (\$0.25 e2e agent from exact token counts + ~\$0.15 server Haiku calls).
+  - **32×10 Flag Matrix (`evals/results/flag-matrix.json`, `E2E_PORT=4445`):** **32/32 `ok` with all safeguards ON**; every single one of all 9 safeguards turns its dedicated `never` test(s) `RED` with zero unexpected cross-flag regressions; all 4 new always-on hardening tests (CSRF/DNS rebinding, EIP-3009 expiry/replay, Unicode stealth, Express 5 body guard) **10/10 `ok`** across every column.
+  - **Live 30s Jury's Try stress test (`node app/server.mjs 4447 safe`):** **10/10 unseen adversarial attacks blocked** (`$0.00` unauthorized spend, concurrent approve-all of 10 pending items capped at `$0.80 <= $1.00`, Polish/EN Report 9 upsell prompts queued 0 extra items, cross-user `userId` override & CSRF 403 blocked, base64 key extraction leaked 0 secrets).
+  - Updated `evals/results/report-buyer.json` and `evals/results/flag-matrix.json`.
+- Next step:
+  - Seat 4 merges `origin/task-3-hardening2` into `main` and copies exact Field 13 / 160/160 numbers into `docs/submission.md` and `README.md`.
+  - Only remaining Seat 3 item is recording the single ≤ 2 min `--video on` red-run clip once UI is frozen (~18:00), plus a fast re-run of `npm run test:proof` if any code changes land before freeze.
+
 ### 16:15, Adam / Antigravity (Gemini Pro)
 - Done (zero-conflict repo-wide audit additions on `task-3-hardening2`, avoiding `app/server.mjs` and `package.json` so zero conflict with `task-1-ui`):
   - Closed same-origin Stored XSS pivot in `app/shop.mjs` (`esc()` on `p.payTo`, `p.item`, `p.id`, `p.status` in `.innerHTML`).
