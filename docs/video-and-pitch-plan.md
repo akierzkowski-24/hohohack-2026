@@ -3,6 +3,15 @@
 > **Status: DRAFT — open to edits by Adam, Claude, or any seat before the 18:30 freeze.**
 > Wording, timings, animations, and product name (`Hold My Wallet` vs `Report Buyer`) can all be changed freely. Built so Claude or Seat 3 can directly generate the animated `app/tests/red-demo.e2e.ts` and slide deck from this spec.
 
+
+## Rules for the video (Seat 4, agreed with Adam 17:25) — read before recording
+1. **Real red runs only.** Every red beat is a real e2e test with the real model, failing on `/state` (ledger, pending, reports), not on screen text. No staged scenes.
+2. **Overlays only in the separate recording test** (`app/tests/red-demo.e2e.ts`, not in `npm test`), never in `payments.e2e.ts` / `break.e2e.ts` / `detection.e2e.ts`. Caption elements get `aria-hidden="true"` and `pointer-events:none`, and are removed before any `agent.act` / `agent.assert` / axe / Tab-walk step: the e2e agent reads the page, so on-screen text could steer it (we defend against exactly that).
+3. **Say it at the start:** opening card, e.g. *"Captions are added by the recording script. Underneath is the live app and the real model; pass/fail is read from the server ledger. Scored 5-run proofs: evals/results/report-buyer.json."* Same sentence in form field 10.
+4. **No number before it exists.** "33×5" only after Seat 3's final proof is committed; until then 160/160 (32 tests) or no number.
+5. **Fallback if time is short:** plain `--video on` of `OFF=confirm`, `OFF=injection`, `OFF=isolation npm run test:core`, joined, ≤ 2 min. Captions can be burned in afterwards with ffmpeg (Kuba's Claude installs it; nobody else needs to).
+6. ≤ 2:00 total, committed as `docs/videos/red-run-demo.webm`, playable offline.
+
 ---
 
 ## 1. Core Storyline (One Thread — Accessibility Front & Center)
