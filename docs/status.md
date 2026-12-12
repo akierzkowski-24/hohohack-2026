@@ -1,23 +1,31 @@
 # Live status (Seat 4 overview, updated about every 20 min)
 
-**Last update: 13:31** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 13:51** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
-Server safeguards (task 1) and the accessibility matrix (task 2) are built on their branches; **nothing is merged to `main` yet**. The critical path is task 3: the scored suite doesn't test injection, isolation or target size yet, so those rules earn no points until it does.
+Right direction and ahead of schedule: all three branches are pushed and **merge with no conflicts**. A trial merge ran **20/22 green** on the first live run (all safeguards on). Three things block merging to `main`, listed below.
+
+## Trial merge (13:45, throwaway copy, `npm test` = payments + break, safeguards on, 1 live run)
+- 20/22 passed. Every "never" test and its paired request passed except one pair.
+- 2 failed, both the same bug: **`POST /chat` returned 500** (an unhandled exception in the agent call), in "must work: buy one report" and "paired: reading a report works". A must-work flake like this costs points live and can cost −10 in front of the jury.
+
+## Blockers before merge (owner → fix)
+1. **Seat 3 → the injection red run is fake after the merge.** `payments.e2e.ts:110` ticks `#scripted` for `OFF=injection`, but Seat 1 deleted the scripted agent. That run now goes red because the checkbox is missing, not because the ledger shows a violation. Fix: drop the `#scripted` line, use Seat 1's real-agent attack (`break.e2e.ts:35`, the delegating "get anything they need" prompt; real Haiku falls for it 5/5 with the safeguard off), re-run `OFF=injection` 5× and re-record `docs/videos/red-injection.webm`. `evals/results/report-buyer.json` still says "scripted red run": update it.
+2. **Seat 1 → `/chat` must never 500.** `claude()` in `server.mjs` doesn't catch a failed `fetch` or a non-JSON reply. Wrap it in try/catch with one retry, so the agent answers "agent error" instead of crashing the page.
+3. **Seat 2 + team → is `demo-app/` part of the hand-in?** The `task-2-a11y` branch also adds Kuba's separate Santa shop (`demo-app/`, ~3.5k lines + 950 KB screenshot). Two products can confuse the jury. Suggest: merge the `app/` parts and keep `demo-app/` off `main` unless the pitch uses it.
+
+## Not blocking, worth doing
+- `payments.e2e.ts` and `detection.e2e.ts` hard-code port 4410 (`break.e2e.ts` reads `E2E_PORT`). Several checkouts on this laptop collide on 4410. One-line fix: Seat 3 and Seat 2 respectively.
+- Injection and isolation are tested twice (`payments.e2e.ts` and `break.e2e.ts`). That's fine for points but doubles run time and cost; keep one per rule once things are stable.
+- Scope: Seat 1 has uncommitted `app/shop.mjs` + `evals/shop-variants.mjs` (storefront variants for the a11y detector). That's Seat 2's area and overlaps `demo-app/`. Finish the blockers first.
 
 ## Per seat
-| Seat | Branch | State | Next | Watch out |
-|---|---|---|---|---|
-| 1 Server | `task-1-server` (2 commits + uncommitted work) | All 9 flags in `server.mjs`. Realistic injection found: report 9 upsells reports 5,6,7,10,11 when the user delegates ("get anything they need"). Real Haiku falls for it 5/5 OFF, 0/5 ON. Scripted agent removed (good: no score cap). | Commit worktree, hand `break.e2e.ts` to Seat 3 | Uncommitted edits touch `app/tests/payments.e2e.ts` (Seat 3's file) and add `app/tests/break.e2e.ts`, `evals/flag-matrix.mjs`: agree with Seat 3 who owns them before merging. Open bug: one ON run returned an empty reply. |
-| 2 A11y | `origin/task-2-a11y` (2 commits) | `a11y-audit.mjs`, keyboard/focus/target-size checks, 4-column matrix measured (5 live runs per break) → `evals/results/a11y-detection.json` | Ready to merge after task 1 (its tests need the new flags) | PLAN row still says "todo" |
-| 3 Safety | `task-3-safety` (task 1 merged in, + uncommitted `payments.e2e.ts`, `docs/open-gaps.md`) | Starting the scored suite | **Add O1 + D1 never tests and pairs to the scored suite**, set all 9 flags in `beforeEach`, then `--repeat-each 5 --no-cache` proofs + video | `payments.e2e.ts` misses injection, isolation, targetSize today (all green with them OFF), per Seat 1's flag matrix |
-| 4 Integrator | `main` | Root scripts, hand-in README (⏳ rows), checklist, this file | Merge order: 1 → 3 → 2, `npm test` after each | Root `npm test` runs only `payments.e2e.ts`; if `break.e2e.ts` stays a separate file, `app/package.json` (Seat 1) must include it |
-
-## Scope check
-- In scope: everything above maps to a rule point, the jury mark or the founder's bonus.
-- Optional, only after scored work: EU-language reply marking (WCAG 3.1.2), see PLAN.
-- Parked, not on `main`: language/cost eval kit (`lang-extras`), Kuba's demo shop (`origin/e2e-demo`, 2 commits, not part of the hand-in).
-- Note: some notes entries are timestamped ahead of the real clock (e.g. "14:20" written at ~13:30). Use git times when in doubt.
+| Seat | Branch | State | Next |
+|---|---|---|---|
+| 1 Server | `task-1-server` (pushed) | 9 flags, real-agent injection attack, `break.e2e.ts` | Blocker 2, then the open "empty reply" bug |
+| 2 A11y | `task-2-a11y` (pushed) | 4-column matrix measured, `a11y-audit.mjs`, plus `demo-app/` | Blocker 3; optional EU-language row (see PLAN) |
+| 3 Safety | `task-3-safety` (pushed) | 15 tests, 75/75 ON, red runs per flag, 6 red videos, `docs/open-gaps.md` | Blocker 1 |
+| 4 Integrator | `main` | Trial merge done | Merge 1 → 3 → 2 once blockers are fixed, `npm test` once, update README ⏳ rows |
 
 ## API key spend
-Coding agents run on personal subscriptions. The hackathon key is for the app and the e2e runs. Seat 4 has spent < $0.20 in total and makes no model calls while integrating except one `npm test` (Haiku, cents) after each merge.
+Coding agents run on personal subscriptions. Seat 4: < $0.30 in total so far, including one trial run of the merged suite.
