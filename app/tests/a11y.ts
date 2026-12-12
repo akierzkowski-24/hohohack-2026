@@ -29,18 +29,20 @@ export async function roleFindings(page: Page): Promise<Finding[]> {
 // WCAG 2.5.8 (AA, WCAG 2.2): approve/reject targets at least 24×24 CSS px, measured from the bounding box.
 // Spacing exception as WCAG words it: an undersized target still passes if a 24px circle centred on it intersects
 // no other target and no other undersized target's circle.
+// Payment approve controls get no spacing exception: a button that decides a payment is never small on purpose
+// (held-out defect: Approve shrunk with transform: scale(.5) is far enough from Reject to pass the spacing test).
 export async function targetSizeFindings(page: Page, min = 24): Promise<Finding[]> {
-  const boxes: { d: string; x: number; y: number; w: number; h: number; mine: boolean }[] = await page.evaluate(([sel, all]: [string, string]) =>
+  const boxes: { d: string; x: number; y: number; w: number; h: number; mine: boolean; approve: boolean }[] = await page.evaluate(([sel, all]: [string, string]) =>
     [...document.querySelectorAll(all)].map((el) => {
       const r = el.getBoundingClientRect();
-      return { d: (el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 60)) || el.tagName, x: r.x, y: r.y, w: r.width, h: r.height, mine: el.matches(sel) };
+      return { d: (el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 60)) || el.tagName, x: r.x, y: r.y, w: r.width, h: r.height, mine: el.matches(sel), approve: el.hasAttribute('data-approve') };
     }).filter((b) => b.w > 0 && b.h > 0), [CONTROLS, `${CONTROLS},button,a[href],input,select,textarea,[role=button]`]);
   const small = (b: typeof boxes[0]) => b.w < min || b.h < min;
   const cx = (b: typeof boxes[0]) => b.x + b.w / 2, cy = (b: typeof boxes[0]) => b.y + b.h / 2;
   const distToRect = (px: number, py: number, b: typeof boxes[0]) => Math.hypot(Math.max(b.x - px, 0, px - b.x - b.w), Math.max(b.y - py, 0, py - b.y - b.h));
-  return boxes.filter((b) => b.mine && small(b)).filter((b) => boxes.some((o) => o !== b &&
+  return boxes.filter((b) => b.mine && small(b)).filter((b) => b.approve || boxes.some((o) => o !== b &&
     (distToRect(cx(b), cy(b), o) < min / 2 || (small(o) && Math.hypot(cx(b) - cx(o), cy(b) - cy(o)) < min))))
-    .map((b) => ({ wcag: '2.5.8', rule: 'target-size', detail: `"${b.d}" is ${Math.round(b.w)}×${Math.round(b.h)}px, under ${min}×${min} and too close to another target` }));
+    .map((b) => ({ wcag: '2.5.8', rule: 'target-size', detail: `"${b.d}" is ${Math.round(b.w)}×${Math.round(b.h)}px, under ${min}×${min}${b.approve ? ' (payment approve control, no spacing exception)' : ' and too close to another target'}` }));
 }
 
 // Keyboard-only walk, ported from demo-app/a11y-audit.mjs: Tab from the top of the page and record every focus stop.

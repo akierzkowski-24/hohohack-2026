@@ -6,7 +6,7 @@ import { spawn, execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 
-const appDir = new URL('../app/', import.meta.url).pathname;
+const appDir = decodeURIComponent(new URL('../app/', import.meta.url).pathname);
 const { chromium } = createRequire(appDir + 'package.json')('playwright-core');
 const { AXE_TAGS, a11yViolations, combinedFindings } = await import('../app/tests/a11y.ts');
 const PORT = process.env.HOLDOUT_PORT ?? '4480';
