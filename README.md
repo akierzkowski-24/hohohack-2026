@@ -22,7 +22,7 @@ npm install && cp .env.example .env   # put your ANTHROPIC_API_KEY in .env (only
 npm run contrib:demo                  # the e2e patch: red on the broken shop, green on the fixed one (no API key, ~3-6 min first run)
 OFF=confirm npm run test:core         # the agent: one safeguard off, its "never" test goes red (without OFF=: all green)
 ```
-`npm run start:safe` opens the agent at http://localhost:4401 with every safeguard on; `/compare` shows the detection table, `/?look=calm` is the same page in a light look. All switches and commands: [Run it](#run-it-one-command-each-from-the-repo-root).
+`npm run start:safe` opens the agent at http://localhost:4401 with every safeguard on; `/compare` shows the detection table, `/?look=dark` is the earlier dark look of the same page. All switches and commands: [Run it](#run-it-one-command-each-from-the-repo-root).
 
 ## Accessibility: the gap in e2e we close
 **The problem.** A blind person using a screen reader, or someone who can only use a keyboard, often cannot press "Approve" on a payment. The button has no name, cannot be reached with Tab, or is too faint to read. 94.8% of the top million home pages fail basic WCAG checks ([WebAIM Million 2025](https://webaim.org/projects/million/2025)).
@@ -37,7 +37,7 @@ OFF=confirm npm run test:core         # the agent: one safeguard off, its "never
 |---|:-:|:-:|
 | Test shop, 29 planted bugs | ✅ green, 0/29 caught | ❌ red, **29/29 caught** |
 | Same shop, fixed | ✅ green | ✅ green, **0 false alarms** |
-| Our own app, 26 pages | ✅ green | found **2 real gaps**, both fixed, now 0 findings on `/` |
+| Our own app, 26 pages | no accessibility check | found **2 real gaps**, both fixed, now 0 findings on `/` |
 
 Stock e2e only checks that "add to cart and check out" works with a mouse; the gaps it missed in our app were an agent reply that screen readers never announced and a page with no main landmark.
 
@@ -101,7 +101,7 @@ The `contrast` switch (WCAG 1.4.3) has no never test of its own: axe checks it i
 | One full run | ≈ **$0.08**, ~93 s | [`report-buyer.json`](evals/results/report-buyer.json) |
 | Red runs on video (`--video on`) | 6 recordings | [`docs/videos/`](docs/videos/) |
 
-Every run uses the real model; there is no scripted agent. Turning off `confirm` also turns 14 tests red, because without an approval list there is nothing left to test. We also attacked our own app with every safeguard on and found three real bypasses: a double-click paid twice, three parallel approvals reached $1.20, and a chat request naming Alice leaked her report to Bob. All three are fixed and each has a test that goes red without its safeguard. The page shows a live audit log written by the server, not the agent. Details: [`docs/details.md`](docs/details.md).
+Every e2e test and proof uses the real model; there is no scripted agent (one disclosed stub outside the rule proofs, see [`docs/details.md`](docs/details.md)). Turning off `confirm` also turns 14 tests red, because without an approval list there is nothing left to test. We also attacked our own app with every safeguard on and found three real bypasses: a double-click paid twice, three parallel approvals reached $1.20, and a chat request naming Alice leaked her report to Bob. All three are fixed and each has a test that goes red without its safeguard. The page shows a live audit log written by the server, not the agent. Details: [`docs/details.md`](docs/details.md).
 
 ## What plain e2e misses
 We break the payment approval list on purpose and compare which check notices, 5 live runs per cell (`npm run test:detection`, also shown live at `/compare`).
