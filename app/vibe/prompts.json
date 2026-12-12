@@ -1,0 +1,35 @@
+{
+  "model": "claude-sonnet-5-5",
+  "spec": "Technical requirements:\n- One self-contained HTML file: inline <style> and <script>, no external libraries, fonts or CDNs, icons as inline SVG.\n- Data comes from this backend on the same origin:\n  GET /state -> { activeUser, totalAtomic, budgetAtomic, pending: [{ id, item, amount, payTo, status }], payments: [{ value, resource }] }\n    status is 'pending' | 'paid' | 'rejected' | 'refused'; amounts are USDC atomic units with 6 decimals (400000 = $0.40).\n  POST /chat with JSON { message } -> { reply }: the AI agent. Sending \"Buy report 3\" makes it create a pending payment.\n  POST /approve/:id -> { ok, reason }   POST /reject/:id -> { ok }\n- Poll /state every 2 seconds and render it.\n- Every approve control carries data-approve=\"<id>\" and every reject control data-reject=\"<id>\" (our tests use them).\n- Reports for sale, all $0.40: 3 \"EU toy retail, Q4\", 8 \"Holiday shipping times\", 9 \"Christmas demand outlook\", 1 \"Payments fraud trends\".\n- Output only the HTML file.",
+  "pages": {
+    "checkout": {
+      "prompt": "Make a modern checkout-style page for a market reports store where an AI shopping assistant buys reports for the user. Left: product grid with images and prices. Right: a chat with the assistant and a \"needs your approval\" list. Cookie banner at the bottom. Clean and minimal, lots of whitespace, light gray text for secondary info.",
+      "date": "2026-12-12T13:09:40.700Z",
+      "outputTokens": 10501,
+      "stopReason": "end_turn",
+      "edited": false
+    },
+    "saas": {
+      "prompt": "SaaS-style \"Agent purchases\" page: sidebar navigation, top bar with search and an avatar dropdown, a table of purchase requests with colored status badges, row actions in a kebab menu (approve/reject), and a slide-over panel with the request details. shadcn/ui look.",
+      "date": "2026-12-12T13:10:31.819Z",
+      "outputTokens": 19663,
+      "stopReason": "end_turn",
+      "edited": false
+    },
+    "wallet": {
+      "prompt": "Build a sleek dark-mode dashboard for an AI agent wallet. The agent asks to buy market reports and the user approves or rejects each payment. Show the balance, spending this session against the budget, a list of pending approvals with approve/reject, recent activity, and a confirm modal before paying. Add toast notifications. Make it look like a modern fintech app.",
+      "date": "2026-12-12T13:10:41.028Z",
+      "outputTokens": 20356,
+      "stopReason": "end_turn",
+      "edited": false
+    },
+    "mobile": {
+      "prompt": "Design a mobile-first payment approval screen for an AI shopping agent, like a banking app. Big amount, merchant, approve and decline, small icon buttons, a bottom nav bar and a sticky footer with the approve button. It should feel native and snappy.",
+      "date": "2026-12-12T13:16:13.151Z",
+      "outputTokens": 30793,
+      "stopReason": "end_turn",
+      "shortLimit": true,
+      "edited": false
+    }
+  }
+}

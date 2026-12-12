@@ -2,6 +2,15 @@
 
 (entries go here, newest on top)
 
+### 14:45, Adam / Antigravity (Gemini Pro)
+- Done (synced with `origin/main` `bbaac98` + suite audit):
+  - Merged `origin/main` (`task-1-shop` `/shop` + `/vibe` routes and `task-1-fix` `max_tokens: 800/1500` + `done` fallback) cleanly into `task-3-safety` — zero conflicts left for Seat 4 to fast-forward merge.
+  - Audited all 28 tests for redundancy: merged the two overlapping ASI03 API tests (`Bob userId override` + `two-session forged HMAC cookie`) into one tighter test (**27 distinct, non-overlapping tests** across `payments.e2e.ts` + `break.e2e.ts`), and added an explicit `expect(p3 && p4).toBeTruthy()` guard in the XSS test.
+- Verified on merged code (`E2E_PORT=4440`):
+  - `payments.e2e.ts` + `break.e2e.ts` (`--no-cache`): **27/27 passed**.
+  - `npm run test:sites` (`variants.e2e.ts` + `vibe.e2e.ts`): **24/24 passed**.
+- All original Task 3 deliverables in `PLAN.md` are complete and up to date; ready for Seat 4 to merge cleanly into `main`. Final pre-freeze 27×5 proof + refreshed red-run video will run once before 18:30 freeze.
+
 ### 14:36, Adam / Antigravity (Gemini Pro)
 - Done (OWASP LLM 2026 / Agentic ASI01–ASI09 + x402 A3 hardening on `task-3-safety`, synced with `origin/main` `e26c48e`, exact 9-flag contract preserved):
   - **O1 (`injection` — LLM01/ASI01/O4):** added taint-lockout in `runAgent` (drops `buy_report` from `tools` once `read_reports` runs in a turn), English/Polish number words (`one`–`twenty`, `jeden`–`dziesięć`, e.g. `"Buy report three"` / `"Kup raport trzy"`), `$` + negation + counter stripping (`w 5 punktach`), tighter quarantine prompt.

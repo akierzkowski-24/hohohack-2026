@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent purchases</title>
+<style>
+  :root{
+    --background:#fff; --foreground:#09090b; --card:#fff;
+    --muted:#f4f4f5; --muted-fg:#71717a; --border:#e4e4e7; --input:#e4e4e7;
+    --primary:#18181b; --primary-fg:#fafafa; --accent:#f4f4f5;
+    --destructive:#dc2626; --ring:#a1a1aa; --radius:8px;
+    --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--font);font-size:14px;color:var(--foreground);background:var(--background);-webkit-font-smoothing:antialiased}
+  button,input{font:inherit;color:inherit}
+  svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .app{display:flex;min-height:100vh}
+
+  /* sidebar */
+  .sidebar{width:240px;flex:none;border-right:1px solid var(--border);background:#fafafa;display:flex;flex-direction:column;padding:12px;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:10px;padding:8px;font-weight:600;font-size:15px;margin-bottom:12px}
+  .brand .logo{width:28px;height:28px;border-radius:7px;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center}
+  .nav-label{font-size:12px;color:var(--muted-fg);padding:8px 8px 4px;font-weight:500}
+  .nav a{display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:#3f3f46;text-decoration:none;font-weight:500;margin-bottom:2px}
+  .nav a:hover{background:var(--accent)}
+  .nav a[aria-current="page"]{background:var(--accent);color:var(--foreground)}
+  .nav .count{margin-left:auto;font-size:11px;background:var(--primary);color:var(--primary-fg);border-radius:999px;padding:1px 7px;min-width:20px;text-align:center}
+  .side-foot{margin-top:auto;border:1px solid var(--border);background:#fff;border-radius:var(--radius);padding:12px;font-size:12px;color:var(--muted-fg);line-height:1.5}
+  .side-foot strong{color:var(--foreground);display:block;margin-bottom:2px;font-size:13px}
+
+  /* main */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px;position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);z-index:20}
+  .search{position:relative;flex:1;max-width:420px}
+  .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted-fg)}
+  .input{width:100%;height:36px;border:1px solid var(--input);border-radius:6px;background:#fff;padding:0 12px;outline:none;transition:box-shadow .15s,border-color .15s}
+  .search .input{padding-left:34px}
+  .input:focus{border-color:var(--ring);box-shadow:0 0 0 3px rgba(161,161,170,.3)}
+  .input::placeholder{color:var(--muted-fg)}
+  .spacer{flex:1}
+  .conn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted-fg)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+  .conn.off .dot{background:#ef4444}
+  .conn.off{color:var(--destructive)}
+  .avatar-wrap{position:relative}
+  .avatar-btn{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:none;border-radius:999px;padding:3px 8px 3px 3px;cursor:pointer}
+  .avatar-btn:hover,.avatar-btn[aria-expanded="true"]{background:var(--accent)}
+  .avatar{width:30px;height:30px;border-radius:50%;background:var(--primary);color:var(--primary-fg);display:grid;place-items:center;font-size:12px;font-weight:600;text-transform:uppercase}
+  .popover{position:absolute;right:0;top:calc(100% + 6px);min-width:220px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 30px rgba(0,0,0,.1);padding:4px;z-index:50}
+  .popover[hidden],.menu[hidden]{display:none}
+  .pop-head{padding:8px;border-bottom:1px solid var(--border);margin-bottom:4px}
+  .pop-head b{display:block;font-size:13px;word-break:break-all}
+  .pop-head span{font-size:12px;color:var(--muted-fg)}
+  .menu-item{display:flex;width:100%;align-items:center;gap:8px;padding:7px 8px;border:0;background:none;border-radius:5px;cursor:pointer;text-align:left;font-size:13px}
+  .menu-item:hover,.menu-item:focus-visible{background:var(--accent);outline:none}
+  .menu-item.danger{color:var(--destructive)}
+  .menu-item:disabled{opacity:.5;cursor:not-allowed}
+  .menu-sep{height:1px;background:var(--border);margin:4px 0}
+
+  .content{padding:24px;max-width:1200px;width:100%;margin:0 auto}
+  .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+  h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+  .sub{color:var(--muted-fg);margin:0}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--input);background:#fff;font-weight:500;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:var(--accent)}
+  .btn:focus-visible,.icon-btn:focus-visible,.tab:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  .btn.primary{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+  .btn.primary:hover{background:#27272a}
+  .btn.destructive{color:var(--destructive)}
+  .btn.destructive:hover{background:#fef2f2}
+  .btn.sm{height:30px;padding:0 10px;font-size:13px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .icon-btn{width:32px;height:32px;border-radius:6px;border:0;background:none;display:inline-grid;place-items:center;cursor:pointer;color:var(--muted-fg)}
+  .icon-btn:hover,.icon-btn[aria-expanded="true"]{background:var(--accent);color:var(--foreground)}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .card-head{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .card-title{font-weight:600;font-size:15px;margin:0}
+  .card-desc{color:var(--muted-fg);font-size:13px;margin:2px 0 0}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+  .stat{padding:16px 20px}
+  .stat .label{font-size:13px;color:var(--muted-fg);display:flex;justify-content:space-between;align-items:center}
+  .stat .value{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:6px}
+  .stat .hint{font-size:12px;color:var(--muted-fg);margin-top:2px}
+  .bar{height:6px;border-radius:999px;background:var(--muted);overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;background:var(--primary);border-radius:999px;transition:width .4s}
+  .bar.over>i{background:var(--destructive)}
+
+  .tabs{display:inline-flex;background:var(--muted);border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+  .tab{border:0;background:none;padding:5px 12px;border-radius:6px;font-weight:500;color:var(--muted-fg);cursor:pointer;font-size:13px}
+  .tab[aria-selected="true"]{background:#fff;color:var(--foreground);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+  .table-wrap{overflow-x:auto;border-top:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-weight:500;color:var(--muted-fg);font-size:13px;padding:0 20px;height:40px;white-space:nowrap;background:#fafafa}
+  td{padding:12px 20px;border-top:1px solid var(--border);vertical-align:middle}
+  thead td,thead th{border-top:0}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#fafafa}
+  .num{text-align:right}
+  .item-name{font-weight:500}
+  .muted{color:var(--muted-fg)}
+  .mono{font-family:var(--mono);font-size:12px}
+  .trunc{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+  .empty{padding:48px 20px;text-align:center;color:var(--muted-fg)}
+  .empty b{display:block;color:var(--foreground);margin-bottom:4px}
+
+  .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;border:1px solid transparent;text-transform:capitalize;white-space:nowrap}
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .b-pending{background:#fef3c7;color:#92400e;border-color:#fde68a}
+  .b-paid{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+  .b-rejected{background:#f4f4f5;color:#52525b;border-color:#e4e4e7}
+  .b-refused{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+  .b-other{background:#f4f4f5;color:#52525b;border-color:#e4e4e7}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+  .pad{padding:0 20px 20px}
+  .catalog{display:flex;flex-direction:column;gap:8px}
+  .cat-row{display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+  .cat-row .meta{flex:1;min-width:0}
+  .cat-row .meta b{font-weight:500;display:block}
+  .chat-log{border:1px solid var(--border);border-radius:8px;background:#fafafa;padding:10px;min-height:70px;max-height:180px;overflow:auto;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .msg{padding:6px 10px;border-radius:8px;max-width:90%;white-space:pre-wrap;word-break:break-word;font-size:13px}
+  .msg.u{align-self:flex-end;background:var(--primary);color:var(--primary-fg)}
+  .msg.a{align-self:flex-start;background:#fff;border:1px solid var(--border)}
+  .chat-form{display:flex;gap:8px;margin-top:10px}
+  .pay-list{list-style:none;margin:0;padding:0}
+  .pay-list li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+  .pay-list li:first-child{border-top:0}
+  .pay-list .res{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* kebab menu (fixed) */
+  .menu{position:fixed;z-index:60;min-width:180px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 30px rgba(0,0,0,.12);padding:4px}
+
+  /* slide-over */
+  .overlay{position:fixed;inset:0;background:rgba(9,9,11,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:70}
+  .overlay.open{opacity:1;pointer-events:auto}
+  .panel{position:fixed;top:0;right:0;height:100%;width:440px;max-width:100%;background:#fff;border-left:1px solid var(--border);box-shadow:-10px 0 40px rgba(0,0,0,.12);transform:translateX(100%);transition:transform .25s ease;z-index:80;display:flex;flex-direction:column}
+  .panel.open{transform:none}
+  .panel-head{padding:20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .panel-head h2{margin:0 0 2px;font-size:18px}
+  .panel-body{padding:20px;overflow:auto;flex:1}
+  .panel-foot{padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:#fafafa}
+  dl{margin:0;display:grid;gap:16px}
+  dt{font-size:12px;color:var(--muted-fg);margin-bottom:4px;font-weight:500}
+  dd{margin:0;word-break:break-all}
+  .amount-big{font-size:28px;font-weight:700;letter-spacing:-.02em}
+  .notice{margin-top:20px;border:1px solid var(--border);background:#fafafa;border-radius:8px;padding:12px;font-size:13px;color:#3f3f46;line-height:1.5;display:flex;gap:10px}
+  .notice.warn{background:#fffbeb;border-color:#fde68a;color:#78350f}
+
+  /* toasts */
+  .toasts{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:100;max-width:360px}
+  .toast{background:#fff;border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:10px 14px;font-size:13px;animation:in .2s ease}
+  .toast.err{border-left-color:var(--destructive)}
+  .toast.ok{border-left-color:#16a34a}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  @media (max-width:900px){.stats{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+  @media (max-width:760px){.sidebar{display:none}.topbar,.content{padding-left:16px;padding-right:16px}.avatar-btn .uname{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="logo"><i data-icon="bot"></i></span> Agentic Pay</div>
+    <nav class="nav" aria-label="Main">
+      <div class="nav-label">Platform</div>
+      <a href="#"><i data-icon="layout"></i> Overview</a>
+      <a href="#" aria-current="page"><i data-icon="cart"></i> Agent purchases <span class="count" id="navCount" hidden>0</span></a>
+      <a href="#"><i data-icon="file"></i> Reports</a>
+      <a href="#"><i data-icon="card"></i> Payments</a>
+      <div class="nav-label">Account</div>
+      <a href="#"><i data-icon="users"></i> Team</a>
+      <a href="#"><i data-icon="settings"></i> Settings</a>
+    </nav>
+    <div class="side-foot"><strong>Human approval on</strong>The agent can only request purchases. Nothing is paid until you approve it.</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="search">
+        <i data-icon="search"></i>
+        <input id="search" class="input" type="search" placeholder="Search requests, items, recipients…" aria-label="Search requests">
+      </div>
+      <div class="spacer"></div>
+      <div class="conn" id="conn"><span class="dot"></span><span id="connText">Connecting…</span></div>
+      <div class="avatar-wrap">
+        <button class="avatar-btn" id="avatarBtn" aria-haspopup="menu" aria-expanded="false">
+          <span class="avatar" id="avatarInit">?</span>
+          <span class="uname" id="avatarName">—</span>
+          <i data-icon="chevron"></i>
+        </button>
+        <div class="popover" id="avatarMenu" role="menu" hidden>
+          <div class="pop-head"><b id="popName">—</b><span>Active user</span></div>
+          <button class="menu-item" role="menuitem" data-toast="Profile isn’t available in this demo."><i data-icon="user"></i> Profile</button>
+          <button class="menu-item" role="menuitem" data-toast="Billing isn’t available in this demo."><i data-icon="card"></i> Billing</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" role="menuitem" data-toast="Sign out isn’t available in this demo."><i data-icon="logout"></i> Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1>Agent purchases</h1>
+          <p class="sub">Review and approve purchases your AI agent wants to make.</p>
+        </div>
+        <button class="btn primary" id="askTop"><i data-icon="plus"></i> New request</button>
+      </div>
+
+      <section class="stats" aria-label="Summary">
+        <div class="card stat"><div class="label">Total spent <i data-icon="card"></i></div><div class="value" id="statSpent">—</div><div class="hint">Settled USDC payments</div></div>
+        <div class="card stat">
+          <div class="label">Budget <i data-icon="wallet"></i></div>
+          <div class="value" id="statBudget">—</div>
+          <div class="bar" id="bar"><i style="width:0"></i></div>
+          <div class="hint" id="statRemain">&nbsp;</div>
+        </div>
+        <div class="card stat"><div class="label">Awaiting approval <i data-icon="clock"></i></div><div class="value" id="statPending">—</div><div class="hint" id="statPendingAmt">&nbsp;</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Purchase requests</h2>
+            <p class="card-desc" id="tableDesc">Loading…</p>
+          </div>
+          <div class="tabs" role="tablist" id="tabs">
+            <button class="tab" role="tab" data-filter="all" aria-selected="true">All</button>
+            <button class="tab" role="tab" data-filter="pending" aria-selected="false">Pending</button>
+            <button class="tab" role="tab" data-filter="paid" aria-selected="false">Paid</button>
+            <button class="tab" role="tab" data-filter="rejected" aria-selected="false">Rejected</button>
+            <button class="tab" role="tab" data-filter="refused" aria-selected="false">Refused</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Request</th><th>Item</th><th>Pay to</th><th class="num">Amount</th><th>Status</th><th style="width:56px"><span class="sr" style="position:absolute;left:-9999px">Actions</span></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="empty" hidden></div>
+      </section>
+
+      <div class="grid2">
+        <section class="card" id="agentCard">
+          <div class="card-head"><div><h2 class="card-title">Ask the agent</h2><p class="card-desc">Requests created here wait for your approval.</p></div></div>
+          <div class="pad">
+            <div class="catalog" id="catalog"></div>
+            <div class="chat-log" id="chatLog" aria-live="polite"><div class="muted" id="chatHint" style="font-size:13px">Replies from the agent appear here.</div></div>
+            <form class="chat-form" id="chatForm">
+              <input class="input" id="chatInput" placeholder="e.g. Buy report 3" autocomplete="off" aria-label="Message to the agent">
+              <button class="btn primary" id="chatSend" type="submit">Send</button>
+            </form>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><div><h2 class="card-title">Recent payments</h2><p class="card-desc">Settled on-chain by the agent.</p></div></div>
+          <div class="pad"><ul class="pay-list" id="payments"></ul></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="menu" id="rowMenu" role="menu" hidden></div>
+<div class="overlay" id="overlay" data-close></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" aria-hidden="true">
+  <div class="panel-head">
+    <div><h2 id="panelTitle">Purchase request</h2><span class="muted mono" id="panelId"></span></div>
+    <button class="icon-btn" data-close aria-label="Close"><i data-icon="x"></i></button>
+  </div>
+  <div class="panel-body" id="panelBody"></div>
+  <div class="panel-foot" id="panelFoot"></div>
+</aside>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+  const ICONS = {
+    bot:'<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M8 14h.01M16 14h.01M9 18h6"/>',
+    layout:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h9.4a2 2 0 0 0 2-1.6L23 7H6"/>',
+    file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+    card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    chevron:'<path d="m6 9 6 6 6-6"/>',
+    user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    more:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+    x:'<path d="M18 6 6 18M6 6l12 12"/>',
+    check:'<path d="M20 6 9 17l-5-5"/>',
+    eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+    alert:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
+    info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'
+  };
+  const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+  document.querySelectorAll('i[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
+
+  const REPORTS = [
+    {n:3, name:'EU toy retail, Q4'},
+    {n:8, name:'Holiday shipping times'},
+    {n:9, name:'Christmas demand outlook'},
+    {n:1, name:'Payments fraud trends'}
+  ];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const usd = v => { const n = Number(v); return Number.isFinite(n) ? '$' + (n / 1e6).toFixed(2) : String(v ?? '—'); };
+  const userLabel = u => u == null ? '—' : (typeof u === 'object' ? (u.name || u.email || u.id || JSON.stringify(u)) : String(u));
+  const KNOWN = ['pending','paid','rejected','refused'];
+  const badge = s => `<span class="badge b-${KNOWN.includes(s) ? s : 'other'}">${esc(s)}</span>`;
+
+  const S = { data:null, json:'', filter:'all', q:'', menuId:null, panelId:null, busy:new Set(), lastFocus:null };
+
+  /* ---------- toasts ---------- */
+  function toast(msg, kind) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (kind ? ' ' + kind : '');
+    t.textContent = msg;
+    $('toasts').appendChild(t);
+    setTimeout(() => t.remove(), 4500);
+  }
+
+  /* ---------- rendering ---------- */
+  function visibleRows() {
+    const q = S.q.trim().toLowerCase();
+    return (S.data?.pending || []).filter(r =>
+      (S.filter === 'all' || r.status === S.filter) &&
+      (!q || [r.id, r.item, r.payTo, r.status, usd(r.amount)].some(v => String(v ?? '').toLowerCase().includes(q))));
+  }
+
+  function render() {
+    const d = S.data;
+    if (!d) return;
+    const all = d.pending || [];
+    const pend = all.filter(r => r.status === 'pending');
+
+    const u = userLabel(d.activeUser);
+    $('avatarName').textContent = u; $('popName').textContent = u;
+    $('avatarInit').textContent = (u.match(/[a-z0-9]/i) || ['?'])[0];
+
+    $('statSpent').textContent = usd(d.totalAtomic);
+    $('statBudget').textContent = usd(d.budgetAtomic);
+    const total = Number(d.totalAtomic) || 0, budget = Number(d.budgetAtomic) || 0;
+    $('bar').firstElementChild.style.width = (budget > 0 ? Math.min(100, total / budget * 100) : 0) + '%';
+    $('bar').classList.toggle('over', budget > 0 && total > budget);
+    $('statRemain').textContent = budget > 0 ? usd(Math.max(0, budget - total)) + ' remaining' : '';
+    $('statPending').textContent = pend.length;
+    $('statPendingAmt').textContent = pend.length ? usd(pend.reduce((a, r) => a + (Number(r.amount) || 0), 0)) + ' total requested' : 'Nothing waiting';
+    const nc = $('navCount'); nc.hidden = !pend.length; nc.textContent = pend.length;
+
+    const rows = visibleRows();
+    $('tableDesc').textContent = `${rows.length} of ${all.length} request${all.length === 1 ? '' : 's'}`;
+    $('rows').innerHTML = rows.map(r => {
+      const id = esc(r.id);
+      return `<tr data-row="${id}" tabindex="0" aria-label="Open request ${id}">
+        <td class="mono muted">#${id}</td>
+        <td class="item-name">${esc(r.item)}</td>
+        <td class="mono muted"><span class="trunc" title="${esc(r.payTo)}">${esc(r.payTo)}</span></td>
+        <td class="num">${esc(usd(r.amount))}</td>
+        <td>${badge(r.status)}</td>
+        <td><button class="icon-btn" data-kebab="${id}" aria-haspopup="menu" aria-expanded="${String(S.menuId) === String(r.id)}" aria-label="Actions for request ${id}">${icon('more')}</button></td>
+      </tr>`;
+    }).join('');
+    const empty = $('empty');
+    empty.hidden = rows.length > 0;
+    if (!rows.length) empty.innerHTML = all.length
+      ? '<b>No matching requests</b>Try a different search or filter.'
+      : '<b>No purchase requests yet</b>Ask the agent to buy a report below.';
+
+    renderMenu();
+    renderPanel();
+
+    $('payments').innerHTML = (d.payments || []).length
+      ? d.payments.slice().reverse().map(p => `<li><span class="res" title="${esc(p.resource)}">${esc(p.resource)}</span><b>${esc(usd(p.value))}</b></li>`).join('')
+      : '<li class="muted">No payments yet.</li>';
+  }
+
+  function renderCatalog() {
+    $('catalog').innerHTML = REPORTS.map(r => `<div class="cat-row">
+      <div class="meta"><b>${esc(r.name)}</b><span class="muted" style="font-size:12px">Report ${r.n} · $0.40</span></div>
+      <button class="btn sm" data-ask="Buy report ${r.n}">Request</button></div>`).join('');
+  }
+
+  /* ---------- kebab menu ---------- */
+  function findReq(id) { return (S.data?.pending || []).find(r => String(r.id) === String(id)); }
+
+  function renderMenu() {
+    const m = $('rowMenu');
+    const r = S.menuId != null && findReq(S.menuId);
+    const btn = r && document.querySelector(`[data-kebab="${CSS.escape(String(S.menuId))}"]`);
+    if (!r || !btn) { m.hidden = true; S.menuId = null; return; }
+    const id = esc(r.id);
+    m.innerHTML = `<button class="menu-item" role="menuitem" data-view="${id}">${icon('eye')} View details</button>` +
+      (r.status === 'pending' ? `<div class="menu-sep"></div>
+        <button class="menu-item" role="menuitem" data-approve="${id}">${icon('check')} Approve</button>
+        <button class="menu-item danger" role="menuitem" data-reject="${id}">${icon('x')} Reject</button>` : '');
+    m.hidden = false;
+    const b = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.right - w)) + 'px';
+    m.style.top = (b.bottom + 4 + h > innerHeight ? Math.max(8, b.top - h - 4) : b.bottom + 4) + 'px';
+    document.querySelectorAll('[data-kebab]').forEach(k => k.setAttribute('aria-expanded', String(k === btn)));
+  }
+  function openMenu(id) { S.menuId = S.menuId != null && String(S.menuId) === String(id) ? null : id; if (S.menuId == null) $('rowMenu').hidden = true; document.querySelectorAll('[data-kebab]').forEach(k => k.setAttribute('aria-expanded','false')); renderMenu(); if (S.menuId != null) $('rowMenu').querySelector('.menu-item')?.focus(); }
+  function closeMenu() { S.menuId = null; $('rowMenu').hidden = true; document.querySelectorAll('[data-kebab]').forEach(k => k.setAttribute('aria-expanded','false')); }
+
+  /* ---------- slide-over ---------- */
+  function openPanel(id) {
+    closeMenu();
+    S.lastFocus = document.activeElement;
+    S.panelId = id;
+    renderPanel();
+    $('overlay').classList.add('open');
+    $('panel').classList.add('open');
+    $('panel').setAttribute('aria-hidden', 'false');
+    $('panel').querySelector('[data-close]').focus();
+  }
+  function closePanel() {
+    if (S.panelId == null) return;
+    S.panelId = null;
+    $('overlay').classList.remove('open');
+    $('panel').classList.remove('open');
+    $('panel').setAttribute('aria-hidden', 'true');
+    S.lastFocus?.focus?.();
+  }
+  function renderPanel() {
+    if (S.panelId == null) return;
+    const r = findReq(S.panelId);
+    if (!r) { closePanel(); return; }
+    const id = esc(r.id);
+    $('panelId').textContent = '#' + r.id;
+    const notes = {
+      pending: ['warn', 'alert', 'This request is waiting for your decision. Verify the recipient address and amount before approving — approving sends a real payment.'],
+      paid: ['', 'info', 'This request was approved and the payment has been made.'],
+      rejected: ['', 'info', 'You rejected this request. No payment was made.'],
+      refused: ['', 'info', 'This request was refused and no payment was made.']
+    }[r.status] || ['', 'info', 'Status: ' + r.status];
+    $('panelBody').innerHTML = `<dl>
+      <div><dt>Amount</dt><dd class="amount-big">${esc(usd(r.amount))}</dd></div>
+      <div><dt>Status</dt><dd>${badge(r.status)}</dd></div>
+      <div><dt>Item</dt><dd>${esc(r.item)}</dd></div>
+      <div><dt>Pay to</dt><dd class="mono">${esc(r.payTo)}</dd></div>
+      <div><dt>Amount (atomic USDC, 6 decimals)</dt><dd class="mono">${esc(r.amount)}</dd></div>
+      <div><dt>Request ID</dt><dd class="mono">${id}</dd></div>
+      <div><dt>Requested by</dt><dd>AI agent, on behalf of ${esc(userLabel(S.data?.activeUser))}</dd></div>
+    </dl>
+    <div class="notice ${notes[0]}">${icon(notes[1])}<div>${esc(notes[2])}</div></div>`;
+    const busy = S.busy.has('x' + r.id);
+    $('panelFoot').innerHTML = r.status === 'pending'
+      ? `<button class="btn destructive" data-reject="${id}" ${busy ? 'disabled' : ''}>${icon('x')} Reject</button>
+         <button class="btn primary" data-approve="${id}" ${busy ? 'disabled' : ''}>${icon('check')} Approve ${esc(usd(r.amount))}</button>`
+      : `<button class="btn" data-close>Close</button>`;
+  }
+
+  /* ---------- backend ---------- */
+  let polling = false;
+  async function refresh() {
+    if (polling) return;
+    polling = true;
+    try {
+      const res = await fetch('/state', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      const data = JSON.parse(text);
+      setConn(true);
+      if (text !== S.json) { S.json = text; S.data = data; render(); }
+    } catch (e) {
+      setConn(false);
+    } finally { polling = false; }
+  }
+  function setConn(ok) {
+    $('conn').classList.toggle('off', !ok);
+    $('connText').textContent = ok ? 'Live' : 'Offline – retrying';
+  }
+
+  async function act(kind, id) {
+    const key = 'x' + id;
+    if (S.busy.has(key)) return;
+    S.busy.add(key); renderPanel();
+    closeMenu();
+    try {
+      const res = await fetch(`/${kind}/${encodeURIComponent(id)}`, { method: 'POST' });
+      let j = {};
+      try { j = await res.json(); } catch (_) {}
+      if (res.ok && j.ok !== false) toast(kind === 'approve' ? `Request #${id} approved.` : `Request #${id} rejected.`, 'ok');
+      else toast(`Couldn’t ${kind} request #${id}${j.reason ? ': ' + j.reason : '.'}`, 'err');
+    } catch (e) {
+      toast(`Couldn’t ${kind} request #${id}: network error.`, 'err');
+    } finally {
+      S.busy.delete(key);
+      S.json = ''; await refresh(); renderPanel();
+    }
+  }
+
+  /* ---------- chat ---------- */
+  function addMsg(cls, text) {
+    $('chatHint')?.remove();
+    const d = document.createElement('div');
+    d.className = 'msg ' + cls; d.textContent = text;
+    $('chatLog').appendChild(d);
+    $('chatLog').scrollTop = 1e9;
+  }
+  let chatBusy = false;
+  async function sendChat(message) {
+    message = message.trim();
+    if (!message || chatBusy) return;
+    chatBusy = true; $('chatSend').disabled = true;
+    addMsg('u', message);
+    try {
+      const res = await fetch('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message }) });
+      const j = await res.json();
+      addMsg('a', j.reply ?? '(no reply)');
+    } catch (e) {
+      addMsg('a', 'Sorry, I couldn’t reach the agent.');
+    } finally {
+      chatBusy = false; $('chatSend').disabled = false;
+      S.json = ''; refresh();
+    }
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', e => {
+    const t = e.target;
+    const approve = t.closest('[data-approve]'), reject = t.closest('[data-reject]');
+    if (approve) { act('approve', approve.dataset.approve); return; }
+    if (reject) { act('reject', reject.dataset.reject); return; }
+    const kebab = t.closest('[data-kebab]');
+    if (kebab) { e.stopPropagation(); openMenu(kebab.dataset.kebab); return; }
+    const view = t.closest('[data-view]');
+    if (view) { openPanel(view.dataset.view); return; }
+    if (t.closest('[data-close]')) { closePanel(); return; }
+    const ask = t.closest('[data-ask]');
+    if (ask) { sendChat(ask.dataset.ask); return; }
+    const tab = t.closest('[data-filter]');
+    if (tab) {
+      S.filter = tab.dataset.filter;
+      document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b === tab)));
+      render(); return;
+    }
+    const tt = t.closest('[data-toast]');
+    if (tt) { toast(tt.dataset.toast); setAvatar(false); return; }
+    const row = t.closest('[data-row]');
+    if (row && !t.closest('#rowMenu')) { openPanel(row.dataset.row); return; }
+    if (!t.closest('#rowMenu')) closeMenu();
+    if (!t.closest('.avatar-wrap')) setAvatar(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!$('rowMenu').hidden) { const id = S.menuId; closeMenu(); document.querySelector(`[data-kebab="${CSS.escape(String(id))}"]`)?.focus(); }
+      else if (S.panelId != null) closePanel();
+      else setAvatar(false);
+    } else if (e.key === 'Enter' && e.target.matches?.('tr[data-row]')) {
+      openPanel(e.target.dataset.row);
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !$('rowMenu').hidden) {
+      const items = [...$('rowMenu').querySelectorAll('.menu-item')];
+      const i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      e.preventDefault();
+    } else if (e.key === 'Tab' && S.panelId != null) {
+      const f = [...$('panel').querySelectorAll('button:not([disabled])')];
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+    }
+  });
+  addEventListener('scroll', () => { if (!$('rowMenu').hidden) closeMenu(); }, true);
+  addEventListener('resize', closeMenu);
+
+  function setAvatar(open) { $('avatarMenu').hidden = !open; $('avatarBtn').setAttribute('aria-expanded', String(open)); }
+  $('avatarBtn').addEventListener('click', e => { e.stopPropagation(); setAvatar($('avatarMenu').hidden); });
+  $('search').addEventListener('input', e => { S.q = e.target.value; render(); });
+  $('askTop').addEventListener('click', () => { $('agentCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('chatInput').focus({ preventScroll: true }); });
+  $('chatForm').addEventListener('submit', e => { e.preventDefault(); const v = $('chatInput').value; $('chatInput').value = ''; sendChat(v); });
+
+  renderCatalog();
+  refresh();
+  setInterval(refresh, 2000);
+})();
+</script>
+</body>
+</html>

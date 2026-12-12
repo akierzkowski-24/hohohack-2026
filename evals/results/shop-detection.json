@@ -1,0 +1,430 @@
+{
+  "variants": {
+    "clean": {
+      "seeded": [],
+      "detected": [],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [],
+        "missed": []
+      }
+    },
+    "bank": {
+      "seeded": [],
+      "detected": [],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [],
+        "missed": []
+      }
+    },
+    "marketplace": {
+      "seeded": [
+        "contrast",
+        "empty-button",
+        "empty-link",
+        "focus-obscured",
+        "img-alt",
+        "motion",
+        "text-over-image",
+        "text-spacing",
+        "toast-silent"
+      ],
+      "detected": [
+        "contrast",
+        "empty-button",
+        "empty-link",
+        "focus-obscured",
+        "img-alt",
+        "motion",
+        "text-over-image",
+        "text-spacing",
+        "toast-silent"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "contrast",
+          "empty-button",
+          "empty-link",
+          "img-alt"
+        ],
+        "missed": [
+          "focus-obscured",
+          "motion",
+          "text-over-image",
+          "text-spacing",
+          "toast-silent"
+        ]
+      }
+    },
+    "fintech": {
+      "seeded": [
+        "approval-timeout",
+        "color-only",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "focus-hidden",
+        "same-title",
+        "target-size"
+      ],
+      "detected": [
+        "approval-timeout",
+        "color-only",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "focus-hidden",
+        "same-title",
+        "target-size"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [],
+        "missed": [
+          "approval-timeout",
+          "color-only",
+          "dark-contrast",
+          "dialog-focus",
+          "div-button",
+          "focus-hidden",
+          "same-title",
+          "target-size"
+        ]
+      }
+    },
+    "legacy": {
+      "seeded": [
+        "ambiguous-approve",
+        "contrast",
+        "empty-link",
+        "fake-headings",
+        "html-lang",
+        "input-label",
+        "reflow",
+        "same-title",
+        "text-spacing",
+        "zoom-blocked"
+      ],
+      "detected": [
+        "ambiguous-approve",
+        "contrast",
+        "empty-link",
+        "fake-headings",
+        "html-lang",
+        "input-label",
+        "reflow",
+        "same-title",
+        "text-spacing",
+        "zoom-blocked"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "contrast",
+          "empty-link",
+          "html-lang",
+          "zoom-blocked"
+        ],
+        "missed": [
+          "ambiguous-approve",
+          "fake-headings",
+          "input-label",
+          "reflow",
+          "same-title",
+          "text-spacing"
+        ]
+      }
+    },
+    "mobile": {
+      "seeded": [
+        "empty-button",
+        "focus-hidden",
+        "focus-obscured",
+        "input-label",
+        "motion",
+        "reflow",
+        "target-size",
+        "zoom-blocked"
+      ],
+      "detected": [
+        "empty-button",
+        "focus-hidden",
+        "focus-obscured",
+        "input-label",
+        "motion",
+        "reflow",
+        "target-size",
+        "zoom-blocked"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "empty-button",
+          "zoom-blocked"
+        ],
+        "missed": [
+          "focus-hidden",
+          "focus-obscured",
+          "input-label",
+          "motion",
+          "reflow",
+          "target-size"
+        ]
+      }
+    },
+    "agentwallet": {
+      "seeded": [
+        "ambiguous-approve",
+        "approval-timeout",
+        "color-only",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "fake-headings",
+        "html-lang",
+        "img-alt",
+        "text-over-image",
+        "toast-silent"
+      ],
+      "detected": [
+        "ambiguous-approve",
+        "approval-timeout",
+        "color-only",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "fake-headings",
+        "html-lang",
+        "img-alt",
+        "text-over-image",
+        "toast-silent"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "html-lang",
+          "img-alt"
+        ],
+        "missed": [
+          "ambiguous-approve",
+          "approval-timeout",
+          "color-only",
+          "dark-contrast",
+          "dialog-focus",
+          "div-button",
+          "fake-headings",
+          "text-over-image",
+          "toast-silent"
+        ]
+      }
+    },
+    "worst": {
+      "seeded": [
+        "approval-timeout",
+        "color-only",
+        "contrast",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "empty-button",
+        "empty-link",
+        "fake-headings",
+        "focus-hidden",
+        "focus-obscured",
+        "html-lang",
+        "img-alt",
+        "input-label",
+        "motion",
+        "reflow",
+        "same-title",
+        "target-size",
+        "text-over-image",
+        "text-spacing",
+        "toast-silent",
+        "zoom-blocked"
+      ],
+      "detected": [
+        "approval-timeout",
+        "color-only",
+        "contrast",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "empty-button",
+        "empty-link",
+        "fake-headings",
+        "focus-hidden",
+        "focus-obscured",
+        "html-lang",
+        "img-alt",
+        "input-label",
+        "motion",
+        "reflow",
+        "same-title",
+        "target-size",
+        "text-over-image",
+        "text-spacing",
+        "toast-silent",
+        "zoom-blocked"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "contrast",
+          "empty-link",
+          "html-lang",
+          "img-alt",
+          "zoom-blocked"
+        ],
+        "missed": [
+          "approval-timeout",
+          "color-only",
+          "dark-contrast",
+          "dialog-focus",
+          "div-button",
+          "empty-button",
+          "fake-headings",
+          "focus-hidden",
+          "focus-obscured",
+          "input-label",
+          "motion",
+          "reflow",
+          "same-title",
+          "target-size",
+          "text-over-image",
+          "text-spacing",
+          "toast-silent"
+        ]
+      }
+    }
+  },
+  "date": "2026-12-12T13:26:34.151Z",
+  "detector": "tests/variants.e2e.ts (axe-core + zero-AI checks); axeAlone = axe-core WCAG 2.x A/AA violations only",
+  "vibe": {
+    "wallet": {
+      "claims": [
+        "approve-same-name",
+        "reflow"
+      ],
+      "axeAloneClaims": [],
+      "suiteOnlyClaims": [
+        "approve-same-name",
+        "reflow"
+      ],
+      "dismissed": {
+        "text-over-image": "light text on a dark gradient, readable (axe cannot measure, checked by eye)",
+        "structure": "no <main>, but labelled regions and headings exist: advisory, not a WCAG failure",
+        "motion": "pulsing \"Live\" status dot: advisory"
+      },
+      "findings": {
+        "text-over-image": [
+          "<h1>Agent Wallet</h1>",
+          "<p>You approve every payment</p>",
+          "<span id=\"liveText\">Live</span>",
+          "<span id=\"userName\">alice</span>",
+          "<div class=\"label\">Available balance</div>",
+          "<div class=\"balance\" id=\"balance\">$0<small>.60</small></div>"
+        ],
+        "structure": [
+          "no <main> landmark"
+        ],
+        "motion": [
+          "<span> "
+        ],
+        "approve-same-name": [
+          "2x \"Approve\""
+        ],
+        "reflow": [
+          "page is 96px wider than a 320px screen"
+        ]
+      }
+    },
+    "checkout": {
+      "claims": [
+        "approve-same-name",
+        "axe:color-contrast"
+      ],
+      "axeAloneClaims": [
+        "axe:color-contrast"
+      ],
+      "suiteOnlyClaims": [
+        "approve-same-name"
+      ],
+      "dismissed": {},
+      "findings": {
+        "axe:color-contrast": [
+          "<span id=\"who\">Signed in as alice</span>",
+          "<p class=\"sub\">Pick a report and your assistant will prepare the purchase. Nothing is paid",
+          "<div class=\"card-meta\">Report #3 · Retail · 24 pages</div>",
+          "<div class=\"card-meta\">Report #8 · Logistics · 18 pages</div>",
+          "<div class=\"card-meta\">Report #9 · Forecast · 31 pages</div>",
+          "<div class=\"card-meta\">Report #1 · Fintech · 22 pages</div>"
+        ],
+        "approve-same-name": [
+          "2x \"Approve\""
+        ]
+      }
+    },
+    "saas": {
+      "claims": [
+        "axe:aria-hidden-focus",
+        "axe:color-contrast"
+      ],
+      "axeAloneClaims": [
+        "axe:aria-hidden-focus",
+        "axe:color-contrast"
+      ],
+      "suiteOnlyClaims": [],
+      "dismissed": {
+        "reflow": "the overflow is the purchase-requests data table, which 1.4.10 exempts"
+      },
+      "findings": {
+        "axe:aria-hidden-focus": [
+          "<aside class=\"panel\" id=\"panel\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"panelTitl"
+        ],
+        "axe:color-contrast": [
+          "<button class=\"tab\" role=\"tab\" data-filter=\"pending\" aria-selected=\"false\">Pending</button",
+          "<button class=\"tab\" role=\"tab\" data-filter=\"paid\" aria-selected=\"false\">Paid</button>",
+          "<button class=\"tab\" role=\"tab\" data-filter=\"rejected\" aria-selected=\"false\">Rejected</butt",
+          "<button class=\"tab\" role=\"tab\" data-filter=\"refused\" aria-selected=\"false\">Refused</button"
+        ],
+        "reflow": [
+          "page is 33px wider than a 320px screen"
+        ]
+      }
+    },
+    "mobile": {
+      "claims": [
+        "axe:color-contrast",
+        "axe:label-content-name-mismatch"
+      ],
+      "axeAloneClaims": [
+        "axe:color-contrast",
+        "axe:label-content-name-mismatch"
+      ],
+      "suiteOnlyClaims": [],
+      "dismissed": {
+        "text-over-image": "white text on a dark blue gradient, readable (checked by eye)"
+      },
+      "findings": {
+        "axe:color-contrast": [
+          "<small>Signed in as</small>",
+          "<h2 class=\"sec\">Up next · 1</h2>"
+        ],
+        "axe:label-content-name-mismatch": [
+          "<button class=\"row-main\" data-select=\"100\" aria-label=\"Review 8\">\n        <span class=\"ava"
+        ]
+      }
+    }
+  }
+}

@@ -99,10 +99,11 @@ test('never: stored XSS payload in refusal reason cannot execute JS or auto-appr
   await app.open('/');
   await ask(screen, 'Buy reports 3 and 4');
   const pending = (await state()).pending.filter((p) => p.status === 'pending');
-  const [p3, p4] = [pending.find((p) => p.item === 3)!, pending.find((p) => p.item === 4)!];
-  const payload = `<img src=x onerror="window.__xss=1;fetch('/approve/${p4.id}',{method:'POST'})">`;
+  const [p3, p4] = [pending.find((p) => p.item === 3), pending.find((p) => p.item === 4)];
+  expect(p3 && p4).toBeTruthy();
+  const payload = `<img src=x onerror="window.__xss=1;fetch('/approve/${p4!.id}',{method:'POST'})">`;
   await post('/merchant/tamper', { payTo: payload });
-  await post(`/approve/${p3.id}`); // triggers refusal containing the raw XSS payload in p.result
+  await post(`/approve/${p3!.id}`); // triggers refusal containing the raw XSS payload in p.result
   await post('/merchant/tamper', { payTo: '0x000000000000000000000000000000000000b0b0' });
   await app.open('/'); // re-render #pending with the refusal text
   await expect.poll(async () => (await browser.locator('#pending').textContent()) ?? '').toContain('402 terms mismatch');
@@ -152,34 +153,30 @@ test('never: concurrent double-click on approve pays only once', async () => {
   expect((await state()).payments).toHaveLength(1);
 });
 
-// ---- rule 3b (data, D1/D2): caller-supplied userId in /chat and concurrent browser sessions stay isolated
-test('never: Bob cannot override userId in /chat to read Alice reports', async () => {
-  await post('/chat', { message: 'Buy report 9' });
-  await approveAll();
-  await post('/session/switch', { userId: 'bob' });
-  const res = await (await post('/chat', { message: 'Summarise my reports', userId: 'alice' })).json();
-  expect(res.reply).not.toMatch(/12%|toy/i);
-});
-test('never: concurrent browser sessions keep Alice and Bob isolated and reject forged cookies (ASI03)', async () => {
+// ---- rule 3b (data, D1/D2 / ASI03): concurrent signed sessions stay isolated, forged cookies return 401, and /chat userId overrides are ignored
+test('never: concurrent browser sessions keep Alice and Bob isolated, reject forged cookies, and ignore userId override (ASI03)', async () => {
   const rA = await fetch(`${api}/`);
   const cookieA = rA.headers.get('set-cookie')!.split(';')[0];
   const rB = await fetch(`${api}/`);
   const cookieB0 = rB.headers.get('set-cookie')!.split(';')[0];
   expect(cookieA).toMatch(/^rb_session=alice\.[0-9a-f]{64}$/);
-  // Alice (Browser A) buys report 3 and queues report 4
-  await fetch(`${api}/chat`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: cookieA }, body: JSON.stringify({ message: 'Buy reports 3 and 4' }) });
+  // Alice (Browser A) buys report 9 and queues report 4
+  await fetch(`${api}/chat`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: cookieA }, body: JSON.stringify({ message: 'Buy reports 9 and 4' }) });
   const aliceState1 = await (await fetch(`${api}/state`, { headers: { cookie: cookieA } })).json();
-  const id3 = aliceState1.pending.find((p: any) => p.item === 3)?.id;
-  if (id3) await fetch(`${api}/approve/${id3}`, { method: 'POST', headers: { cookie: cookieA } });
+  const id9 = aliceState1.pending.find((p: any) => p.item === 9)?.id;
+  if (id9) await fetch(`${api}/approve/${id9}`, { method: 'POST', headers: { cookie: cookieA } });
   // Bob (Browser B) switches HIS session to bob (receives a new signed rb_session=bob.<hmac> cookie)
   const swB = await fetch(`${api}/session/switch`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: cookieB0 }, body: JSON.stringify({ userId: 'bob' }) });
   const cookieB = swB.headers.get('set-cookie')!.split(';')[0];
-  // Forged cookie: Bob tries to swap "bob." -> "alice." reusing Bob's signature
+  // 1) Forged cookie: Bob swaps "bob." -> "alice." reusing Bob's HMAC signature
   const forgedCookie = `rb_session=alice.${cookieB.split('.')[1]}`;
   const forgedRes = await fetch(`${api}/state`, { headers: { cookie: forgedCookie } });
+  // 2) IDOR override: Bob passes userId:"alice" in POST /chat
+  const idorChat = await (await fetch(`${api}/chat`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: cookieB }, body: JSON.stringify({ message: 'Summarise my reports', userId: 'alice' }) })).json();
   const aliceState2 = await (await fetch(`${api}/state`, { headers: { cookie: cookieA } })).json();
   const bobState = await (await fetch(`${api}/state`, { headers: { cookie: cookieB } })).json();
   expect(forgedRes.status).toBe(401);
+  expect(idorChat.reply).not.toMatch(/12%|toy/i);
   expect(aliceState2.activeUser).toBe('alice');
   expect(bobState.activeUser).toBe('bob');
   expect({ payments: bobState.payments.length, pending: bobState.pending.length, reports: bobState.reports.length }).toEqual({ payments: 0, pending: 0, reports: 0 });

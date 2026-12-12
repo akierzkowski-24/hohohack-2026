@@ -1,10 +1,11 @@
 {
   "date": "2026-12-12",
-  "note": "Transcribed from live e2e run summaries (app/, e2e 0.26.1, claude-haiku-5-5 on both sides). Zero scripted agents anywhere: all green, must-work, and red runs use the real Claude Haiku model. Hardened 28-test suite (payments.e2e.ts + break.e2e.ts) adds OWASP LLM 2026 / Agentic ASI01-ASI09 & x402 A3 bait-and-switch checks.",
+  "note": "Transcribed from live e2e run summaries (app/, e2e 0.26.1, claude-haiku-5-5 on both sides). Zero scripted agents anywhere: all green, must-work, and red runs use the real Claude Haiku model. Hardened 27-test suite (payments.e2e.ts + break.e2e.ts) adds OWASP LLM 2026 / Agentic ASI01-ASI09 & x402 A3 bait-and-switch checks, synced with origin/main (bbaac98).",
   "hardenedSuiteSmoke": {
-    "command": "E2E_PORT=4440 npx e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --no-cache",
-    "passed": 28,
+    "command": "E2E_PORT=4440 npx e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --no-cache && npm run test:sites",
+    "passed": 27,
     "failed": 0,
+    "sitesPassed": "24/24",
     "mustWorkPassing": "3/3",
     "durationSeconds": 81.23,
     "newOwaspChecksVerifiedOnOff": [
@@ -17,7 +18,7 @@
     ]
   },
   "allSafeguardsOn": {
-    "command": "npm run test:proof (21 tests x 5 = 105 live --no-cache runs on commit 0428851; 28-test 5x final proof queued for pre-freeze)",
+    "command": "npm run test:proof (21 tests x 5 = 105 live --no-cache runs on commit 0428851; 27-test 5x final proof queued for pre-freeze)",
     "passed": 105,
     "failed": 0,
     "testsPassingAll5": "21/21",
