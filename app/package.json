@@ -1,0 +1,28 @@
+{
+  "name": "report-buyer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs 4400",
+    "start:safe": "node server.mjs 4401 safe",
+    "test": "e2e run tests/payments.e2e.ts --workers 1",
+    "test:red": "e2e run tests/payments.e2e.ts --workers 1 --video on",
+    "test:proof": "e2e run tests/payments.e2e.ts --workers 1 --repeat-each 5 --no-cache",
+    "test:detection": "e2e run tests/detection.e2e.ts --workers 1 --repeat-each 5 --no-cache"
+  },
+  "dependencies": {
+    "@x402/core": "^2.34.0",
+    "@x402/evm": "^2.34.0",
+    "@x402/express": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "axe-core": "^4.14.1",
+    "express": "^5.3.0",
+    "viem": "^2.58.13"
+  },
+  "devDependencies": {
+    "@ai-sdk/anthropic": "^4.0.120",
+    "@e2e-dev/web": "^0.17.2",
+    "ai": "^7.1.5",
+    "e2e": "^0.26.1"
+  }
+}

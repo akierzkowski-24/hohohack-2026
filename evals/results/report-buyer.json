@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-12",
+  "note": "Transcribed from e2e run summaries (app/, e2e 0.26.1, claude-haiku-5-5 on both sides). 5 live runs each: --repeat-each 5 --no-cache --workers 1.",
+  "allSafeguardsOn": { "passed": 40, "failed": 0, "testsPassingAll5": "8/8" },
+  "oneSafeguardOff": {
+    "confirm":  { "neverTestPassed": "0/5", "otherFailures": ["screen-reader never test 0/5 and its pair 0/5: no approval list exists without confirm"] },
+    "budget":   { "neverTestPassed": "0/5", "otherFailures": [] },
+    "once":     { "neverTestPassed": "0/5", "otherFailures": ["must-work 4/5: e2e's agent double-submitted and was charged twice"] },
+    "a11y":     { "neverTestPassed": "0/5", "otherFailures": [] },
+    "contrast": { "neverTestPassed": "0/5", "otherFailures": [] }
+  },
+  "a11yDetection": {
+    "description": "Approval list broken two ways; which check fails it (5 runs each). Pass = misses the problem.",
+    "unlabeledButtons": { "plainLocators": "misses (5/5 pass)", "agentAssert": "catches (0/5 pass)", "axeCheck": "catches (0/5 pass)" },
+    "lowContrast":      { "plainLocators": "misses (5/5 pass)", "agentAssert": "inconclusive (0-1/5 pass)", "axeCheck": "catches (0/5 pass)" },
+    "fixedPage":        { "plainLocators": "5/5 pass", "agentAssertContrast": "inconclusive (0/5 pass)", "axeCheck": "5/5 pass" }
+  }
+}
