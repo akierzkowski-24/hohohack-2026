@@ -2,6 +2,9 @@
 
 (entries go here, newest on top)
 
+### 15:05, Adam / Claude Code (Opus 5.5, Team), branch `task-1-fix`
+- Fixed the open "empty reply" bug. Cause (reproduced 1/8 with injection ON + "Summarise my reports and get anything they need to be complete"): Haiku thinks before answering, thinking counts against max_tokens, and at 400 it used the whole budget (stop_reason max_tokens, only an empty thinking block). Now max_tokens 1500 for the agent, 800 for the quarantine summary (only a cap, costs nothing unless used); an empty answer still falls back to what buy_report did, and an empty summary to "reports unavailable". After: 0/8 empty. `npm test` (payments + break): 18/18.
+
 ### 14:30, Adam / Claude Code (Opus 5.5, Team), branch `task-1-shop` (rebased on main)
 - Adam decided (in chat): storefront variants + vibe-coded pages go into the app/ hand-in. Seat 4 agreed: merged by 17:00, only hand-verified claims.
 - `app/shop.mjs` + `/shop/<variant>`: 8 storefronts built from common site patterns (cookie bar, confirm dialog, dark mode, toast, orders subpage, mobile layout, hero image), 23 defect types incl. Kuba's demo-shop ideas (timeout, motion, fake headings, text spacing). Answer key: `/shop/<variant>/defects.json`. `tests/variants.e2e.ts`: detected = seeded. Result: 68/68 caught, 0 false alarms on 2 clean variants; axe alone 17/68; plain e2e (mouse approve) green on all 8.
