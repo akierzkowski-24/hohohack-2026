@@ -86,7 +86,7 @@ Real-model `e2e` browser tests (`npx e2e run --repeat-each 5 --no-cache`, zero s
 `Data, Actions, Outside instructions, Other (Accessibility — WCAG 2.1 & 2.2 AA / European Accessibility Act)`
 
 ### 13. Cost and time of one full test run `[MEASURE EXACT $ @ 18:00]`
-`1 full safety run (npm test, 27+ tests, --no-cache): ~81 s, $[MEASURE EXACT COST FROM TOKEN USAGE] on Claude Haiku 5.5. Full 5-run proof (npm run test:proof): ~[TIME], $[COST]. Accessibility detection checks (axe + roles + keyboard + focus + target size): 0 model calls ($0.00).`
+`1 full safety run (npm test, 32 tests, live): ~95 s, 23 Haiku calls, $[MEASURE EXACT COST FROM TOKEN USAGE] on Claude Haiku 5.5. Full 5-run proof (npm run test:proof): ~[TIME], $[COST]. Accessibility detection checks (axe + roles + keyboard + focus + target size): 0 model calls ($0.00).`
 
 ### 14. Other tools (Optional)
 `e2e` (0.26.1), `@x402/core`, `@x402/evm`, `@x402/express`, `@x402/fetch` (x402 v2), `viem` (real EIP-3009 signing/verification), `axe-core`, Express 5, Node.js.
