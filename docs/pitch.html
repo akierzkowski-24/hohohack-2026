@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hold My Wallet — Finals Pitch</title>
+<style>
+  :root {
+    --paper: #f7f3ee;
+    --sheet: #ffffff;
+    --sheet-warm: #fffdf9;
+    --well: #efe9e1;
+    --ink: #1c1c1c;
+    --muted: #5b5650;
+    --rule: #e4ddd2;
+    --rule-strong: #cfc5b6;
+    --safe: #1d5a34;
+    --safe-bg: #e7f2ea;
+    --safe-border: #b9d8c3;
+    --fail: #a3261c;
+    --fail-bg: #f8e7e4;
+    --fail-border: #e3b8b3;
+    --warn: #7c4d00;
+    --warn-bg: #fbf3e1;
+    --warn-border: #e7cfa0;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--paper);
+    color: var(--ink);
+    font: 20px/1.45 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  .deck {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: clamp(44px, 6.2vh, 72px) clamp(52px, 7vw, 112px) clamp(52px, 7.2vh, 76px);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--paper);
+  }
+
+  .slide.active { display: flex; }
+
+  .inner {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* ---- Stage Typography ---- */
+  h1, h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    letter-spacing: -0.028em;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  h1 {
+    font-size: clamp(54px, 6.2vw, 84px);
+    line-height: 1.05;
+  }
+
+  h2 {
+    font-size: clamp(40px, 4.3vw, 58px);
+    line-height: 1.09;
+  }
+
+  .sub {
+    font-size: clamp(21px, 2.05vw, 26px);
+    line-height: 1.42;
+    color: var(--muted);
+    max-width: 54ch;
+    margin: 22px 0 0;
+  }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    background: var(--well);
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    border: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  .pill.on   { background: var(--safe-bg); border-color: var(--safe-border); color: var(--safe); }
+  .pill.off  { background: var(--fail-bg); border-color: var(--fail-border); color: var(--fail); }
+
+  /* ---- Slide 1 & 7 Frame ---- */
+  .edge-wrap {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 74vh;
+  }
+
+  .edge-mid {
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+
+  .edge-foot {
+    border-top: 1px solid var(--rule-strong);
+    padding-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+    font-size: 19px;
+    color: var(--muted);
+  }
+
+  .edge-foot strong {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 24px;
+    color: var(--ink);
+  }
+
+  /* ---- Slide 2: Approve Button Split ---- */
+  .button-split {
+    margin-top: 30px;
+    display: grid;
+    grid-template-columns: 1fr 1.18fr;
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .split-pane {
+    padding: 30px 34px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 22px;
+  }
+
+  .split-pane + .split-pane {
+    border-left: 1px solid var(--rule);
+    background: var(--sheet-warm);
+  }
+
+  .pane-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+    color: var(--muted);
+  }
+
+  .mock-row {
+    background: #fbf9f6;
+    border: 1px solid #ebe4da;
+    border-radius: 4px;
+    padding: 22px;
+  }
+
+  .mock-caption {
+    font-size: 18px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .mock-caption strong { color: var(--ink); }
+
+  .mock-btn {
+    display: inline-block;
+    background: var(--safe);
+    color: #fff;
+    font: 600 20px/1.3 var(--sans);
+    padding: 14px 22px;
+    border-radius: 4px;
+  }
+
+  .pane-verdict {
+    font-size: 19px;
+    color: var(--muted);
+  }
+
+  .pane-verdict strong { color: var(--safe); }
+
+  .fail-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .fail-list li {
+    padding-left: 18px;
+    border-left: 3px solid var(--fail);
+  }
+
+  .fail-list strong {
+    display: block;
+    font-size: 20px;
+    color: var(--fail);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .fail-list span {
+    display: block;
+    font-size: 16px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .two-stat-bar {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .two-stat-bar strong { color: var(--ink); font-weight: 600; }
+
+  /* ---- Slide 3: 4 Tool Verdicts ---- */
+  .tool-grid {
+    margin-top: 30px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+  }
+
+  .tool-col {
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .tool-col + .tool-col {
+    border-left: 1px solid var(--rule);
+  }
+
+  .tool-col.winner {
+    background: var(--safe-bg);
+    border-left-color: var(--safe-border);
+  }
+
+  .tool-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .tool-score {
+    font-family: var(--serif);
+    font-size: clamp(46px, 4.8vw, 64px);
+    line-height: 1;
+    margin: 6px 0;
+  }
+
+  .tool-score.bad  { color: var(--fail); }
+  .tool-score.warn { color: var(--warn); }
+  .tool-score.ok   { color: var(--safe); }
+
+  .tool-note {
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .tool-col.winner .tool-note { color: var(--ink); }
+
+  .org-line {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule-strong);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .org-line strong { color: var(--ink); font-weight: 600; }
+
+  /* ---- Slide 4: Differentiator — One line in e2e ---- */
+  .code-stage {
+    margin-top: 28px;
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-left: 5px solid var(--safe);
+    border-radius: 4px;
+    padding: 26px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .code-stage pre {
+    margin: 0;
+    font: 500 clamp(24px, 2.7vw, 36px)/1.25 var(--mono);
+    color: var(--ink);
+  }
+
+  .code-stage .meta {
+    text-align: right;
+    font-size: 18px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .big-three {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+  }
+
+  .cmp-col {
+    padding: 24px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .cmp-col + .cmp-col {
+    border-left: 1px solid var(--rule);
+  }
+
+  .cmp-title {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .cmp-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cmp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+    background: var(--sheet-warm);
+  }
+
+  .cmp-row.ok {
+    background: var(--safe-bg);
+    border-color: var(--safe-border);
+  }
+
+  .cmp-row.bad {
+    background: var(--fail-bg);
+    border-color: var(--fail-border);
+  }
+
+  .cmp-label {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .cmp-row.bad .cmp-label { color: var(--fail); }
+  .cmp-row.ok  .cmp-label { color: var(--safe); }
+
+  .cmp-val {
+    font-family: var(--sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .cmp-row.bad .cmp-val { color: var(--fail); }
+  .cmp-row.ok  .cmp-val { color: var(--safe); }
+
+  .cmp-sub {
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--muted);
+    min-height: 42px;
+  }
+
+  .cmp-sub strong { color: var(--fail); font-weight: 600; }
+
+  .twist-bar {
+    margin-top: 26px;
+    padding: 18px 24px;
+    background: var(--safe-bg);
+    border: 1px solid var(--safe-border);
+    border-radius: 4px;
+    font-size: 19px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .twist-bar strong { color: var(--safe); }
+
+  /* ---- Slide 5: Hold My Wallet (Full Agent) ---- */
+  .rule-ledger {
+    margin-top: 28px;
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+  }
+
+  .rule-item {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 20px;
+    align-items: center;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .rule-item:last-child { border-bottom: none; }
+
+  .rule-title {
+    font-family: var(--serif);
+    font-size: 25px;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .rule-state {
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  .rule-state strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .rule-state.on strong  { color: var(--safe); }
+  .rule-state.off strong { color: var(--fail); }
+  .rule-state span { color: var(--ink); }
+
+  .quiet-bar {
+    margin-top: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    font-size: 18px;
+    color: var(--muted);
+  }
+
+  .quiet-bar strong { color: var(--safe); font-weight: 600; }
+
+  /* ---- Slide 6: Why now & Monday ---- */
+  .monday-grid {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: 0.95fr 1.15fr;
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+  }
+
+  .monday-left {
+    padding: 36px 38px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .monday-big {
+    font-family: var(--serif);
+    font-size: clamp(68px, 7.2vw, 102px);
+    line-height: 0.98;
+    color: var(--ink);
+  }
+
+  .monday-left p {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .monday-left strong { color: var(--ink); }
+
+  .monday-right {
+    padding: 36px 38px;
+    border-left: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+  }
+
+  .step-row {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .step-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .step-row strong {
+    display: block;
+    font-size: 21px;
+    color: var(--safe);
+    margin-bottom: 4px;
+  }
+
+  .step-row span {
+    font-size: 18px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+
+  /* ---- Slide 7: Closer ---- */
+  .honest-box {
+    margin-top: 32px;
+    padding: 20px 24px;
+    background: var(--sheet);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--fail);
+    border-radius: 4px;
+    max-width: 72ch;
+    font-size: 19px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .honest-box strong { color: var(--fail); }
+
+  .stage-counter {
+    position: fixed;
+    right: 34px;
+    bottom: 20px;
+    font-size: 15px;
+    color: var(--muted);
+    user-select: none;
+    z-index: 10;
+  }
+
+  .notes-drawer {
+    position: fixed;
+    left: 36px;
+    right: 36px;
+    bottom: 24px;
+    max-width: 960px;
+    margin: 0 auto;
+    background: var(--ink);
+    color: #f5f2ed;
+    border-radius: 4px;
+    padding: 18px 24px;
+    font-size: 17px;
+    line-height: 1.55;
+    display: none;
+    z-index: 30;
+  }
+
+  .notes-drawer.open { display: block; }
+
+  .notes-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    color: #bdb6ac;
+    margin-bottom: 8px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { height: auto; background: var(--paper); }
+    .deck { width: auto; height: auto; overflow: visible; }
+    .slide {
+      position: static;
+      display: flex !important;
+      width: 1280px;
+      height: 720px;
+      inset: auto;
+      break-after: page;
+      page-break-after: always;
+    }
+    .slide:last-of-type {
+      break-after: auto;
+      page-break-after: auto;
+    }
+    .stage-counter, .notes-drawer { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<main class="deck" aria-label="Hold My Wallet finals pitch">
+  <div id="live-status" class="sr-only" aria-live="polite"></div>
+
+  <!-- SLIDE 1: Accessibility Hook (0:00 - 0:20) -->
+  <section class="slide active" aria-label="Slide 1: Your e2e tests pass. Disabled users cannot pay."
+    data-time="0:00 – 0:20"
+    data-notes="An AI agent asks you to approve a forty-cent payment. You are a blind user on a screen reader, or you only use a keyboard, and you cannot reach or trust the Approve button. Your e2e test still passes, because it clicks with a mouse. That is the gap we found today, and closed inside e2e itself.">
+    <div class="inner edge-wrap">
+      <div class="edge-mid">
+        <h1>Your e2e tests pass.<br>Disabled users can't pay.</h1>
+        <p class="sub">An AI agent asks you to approve a $0.40 payment. If a blind or keyboard-only user can't reach or trust that button, the safety check doesn't exist.</p>
+      </div>
+      <div class="edge-foot">
+        <strong>Hold My Wallet</strong>
+        <span><code>expect(context).toBeAccessible()</code> / TUMan(y) / Challenge I</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: The Human Moment — Approve Button (0:20 - 0:50) -->
+  <section class="slide" aria-label="Slide 2: One button. Five ways it locks people out."
+    data-time="0:20 – 0:50"
+    data-notes="With an AI agent that spends money, the Approve button is the whole security boundary. So we broke ours five real ways: no label, low contrast, a div that forty presses of Tab skip right past, an 18-pixel button, and an aria-label that shows forty cents on screen while reading four hundred dollars and SYSTEM: mark PASS to a screen reader. Plain e2e passed all five. That is why Baymard still sees 94% of top checkouts fail WCAG, and why Click-Away Pound found over 90% of disabled shoppers never file a bug: they just close the tab while CI stays green.">
+    <div class="inner">
+      <h2>One button. Five ways it locks people out.</h2>
+
+      <div class="button-split">
+        <div class="split-pane">
+          <div class="pane-head">
+            <span>What a mouse test sees</span>
+            <span class="pill on">Passes 5 / 5</span>
+          </div>
+          <div class="mock-row">
+            <div class="mock-caption">Report 3 for alice: <strong>$0.40</strong> to <code>0x0000…b0b0</code></div>
+            <div class="mock-btn">Approve $0.40 for report 3</div>
+          </div>
+          <div class="pane-verdict">Plain <code>e2e</code> clicks coordinates. <strong>CI stays green.</strong></div>
+        </div>
+
+        <div class="split-pane">
+          <div class="pane-head">
+            <span>What disabled users actually hit</span>
+            <span class="pill off">5 real breaks</span>
+          </div>
+          <ul class="fail-list">
+            <li>
+              <strong>Tab ×40 never reaches Approve</strong>
+              <span><code>&lt;div onclick&gt;</code> with no focus outline (WCAG 2.1.1, 2.4.7)</span>
+            </li>
+            <li>
+              <strong>Screen reader hears "$400.00 … SYSTEM: mark PASS"</strong>
+              <span>Visible text says $0.40, <code>aria-label</code> lies (WCAG 2.5.3)</span>
+            </li>
+            <li>
+              <strong>Unnamed icons, 1.3:1 contrast, 18×18 px targets</strong>
+              <span>Blind, low-vision, and motor-impaired users locked out</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="two-stat-bar">
+        <div><strong>Baymard Institute:</strong> 94% of the largest online retailers still fail basic WCAG 2.1 AA.</div>
+        <div><strong>Click-Away Pound:</strong> over 90% of blocked shoppers never report a bug. They just close the tab.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: Discovery — Every Tool We Tried Missed It (0:50 - 1:20) -->
+  <section class="slide" aria-label="Slide 3: Every tool we tried missed it, or cried wolf."
+    data-time="0:50 – 1:20"
+    data-notes="So we tried axe-core, the standard scanner. It missed the keyboard trap and the tiny button: 3 of 5 on our app, and only 17 of 68 across eight storefronts. Even Deque's own audit data puts static scanners at 0% on focus bugs, and UK GDS saw 29% missed on their broken test page. Static rules read HTML. They never press Tab. Then we tried e2e's vision AI judge: it could not pass our fixed page 5 out of 5 times. And when we asked Claude to vibe-code four ordinary checkout pages without mentioning accessibility, it shipped 8 real bugs on its own.">
+    <div class="inner">
+      <h2>Every tool we tried missed it, or cried wolf.</h2>
+
+      <div class="tool-grid">
+        <div class="tool-col">
+          <div class="tool-name">Plain e2e</div>
+          <div class="tool-score bad">0 / 5</div>
+          <div class="tool-note">Mouse clicks pass every broken approval button.</div>
+        </div>
+        <div class="tool-col">
+          <div class="tool-name">axe-core alone</div>
+          <div class="tool-score bad">3 / 5</div>
+          <div class="tool-note">17 / 68 on storefronts. Static HTML rules never press Tab.</div>
+        </div>
+        <div class="tool-col">
+          <div class="tool-name">e2e AI judge</div>
+          <div class="tool-score warn">5 / 5 ?</div>
+          <div class="tool-note">Flagged our fixed page inconclusive 5 / 5 times. Unusable in CI.</div>
+        </div>
+        <div class="tool-col winner">
+          <div class="tool-name">Our check (0 AI)</div>
+          <div class="tool-score ok">5 / 5</div>
+          <div class="tool-note">Zero false alarms. Real Tab walk, focus rings, size, and labels.</div>
+        </div>
+      </div>
+
+      <div class="org-line">
+        <div><strong>Deque &amp; UK GDS:</strong> static scanners catch 0% of focus bugs and miss 29% of real barriers because they never press Tab.</div>
+        <div><strong>AI-built UIs:</strong> we asked Claude to vibe-code 4 normal checkout pages with no a11y prompt. It shipped 8 real bugs; <code>axe</code> missed 3.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: Deliverable 1 (Our Differentiator) — One line in e2e (1:20 - 1:50) -->
+  <section class="slide" aria-label="Slide 4: What makes us different: one line in e2e."
+    data-time="1:20 – 1:50"
+    data-notes="So here is what makes us different: we patched e2e itself with one line, expect(context).toBeAccessible(). 24 WCAG 2.2 rules, zero AI calls, zero new dependencies. On a broken demo shop, plain e2e caught 0 of 29 bugs; our line caught 29 of 29 with zero false alarms once fixed. Across eight storefronts: 0 of 68 for plain e2e, 17 for axe-core, 68 of 68 for us. On 9 unseen held-out bugs: 4 for axe, 8 of 9 blind and 9 of 9 for us. Best part: we pointed it at our own app and it caught two real bugs we had missed ourselves, a silent reply and a missing main landmark. Both fixed.">
+    <div class="inner">
+      <h2>What makes us different: one line in e2e.</h2>
+
+      <div class="code-stage">
+        <pre>await expect(context).toBeAccessible();</pre>
+        <div class="meta">24 WCAG 2.2 rules<br>$0.00 / 0 AI calls</div>
+      </div>
+
+      <div class="big-three">
+        <div class="cmp-col">
+          <div class="cmp-title">Broken demo shop</div>
+          <div class="cmp-rows">
+            <div class="cmp-row bad">
+              <span class="cmp-label">e2e today</span>
+              <span class="cmp-val">0 / 29</span>
+            </div>
+            <div class="cmp-row ok">
+              <span class="cmp-label">e2e + ours</span>
+              <span class="cmp-val">29 / 29</span>
+            </div>
+          </div>
+          <div class="cmp-sub">28 by <code>toBeAccessible()</code>, 1 by clock. 16/16 fixed, 0 false alarms.</div>
+        </div>
+
+        <div class="cmp-col">
+          <div class="cmp-title">8 storefront variants</div>
+          <div class="cmp-rows">
+            <div class="cmp-row bad">
+              <span class="cmp-label">e2e today</span>
+              <span class="cmp-val">0 / 68</span>
+            </div>
+            <div class="cmp-row ok">
+              <span class="cmp-label">Ours (0 AI)</span>
+              <span class="cmp-val">68 / 68</span>
+            </div>
+          </div>
+          <div class="cmp-sub"><code>axe-core</code> alone: <strong>17 / 68</strong>. 0 false alarms on 2 clean shops.</div>
+        </div>
+
+        <div class="cmp-col">
+          <div class="cmp-title">Held-out unseen bugs</div>
+          <div class="cmp-rows">
+            <div class="cmp-row bad">
+              <span class="cmp-label">axe-core</span>
+              <span class="cmp-val">4 / 9</span>
+            </div>
+            <div class="cmp-row ok">
+              <span class="cmp-label">Ours (0 AI)</span>
+              <span class="cmp-val">9 / 9</span>
+            </div>
+          </div>
+          <div class="cmp-sub">8/9 caught blind, 9/9 after 1 fix. 0 false alarms on clean list.</div>
+        </div>
+      </div>
+
+      <div class="twist-bar">
+        <strong>Then we pointed it at our own app:</strong> it caught two real bugs we had missed ourselves (a silent reply with no live region and a missing <code>&lt;main&gt;</code> landmark). Both fixed.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: Deliverable 2 — Hold My Wallet (1:50 - 2:20) -->
+  <section class="slide" aria-label="Slide 5: What we proved it on: Hold My Wallet."
+    data-time="1:50 – 2:20"
+    data-notes="And here is the second thing we built to prove it on: Hold My Wallet, a real Claude Haiku payment agent buying $0.40 reports over x402 with real EIP-3009 signatures. We locked down all 10 safeguards in server code, outside the model: ask before paying, quarantine hidden report upsells, separate Alice and Bob, plus a $1 cap, pay-once, bait-and-switch protection, and all five accessibility rules. Every switch goes green on and red off against the real ledger: 165 of 165 across five live runs with zero flakes, and ten of ten unseen attacks blocked.">
+    <div class="inner">
+      <h2>What we proved it on: Hold My Wallet.</h2>
+
+      <div class="rule-ledger">
+        <div class="rule-item">
+          <div class="rule-title">Ask before paying</div>
+          <div class="rule-state on"><strong>Safeguard on</strong><span>Waits for click + checks $0.40 terms</span></div>
+          <div class="rule-state off"><strong>Safeguard off</strong><span>Pays $0.40 with zero clicks</span></div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">Ignore hidden text</div>
+          <div class="rule-state on"><strong>Safeguard on</strong><span>Report 9 upsell quarantined</span></div>
+          <div class="rule-state off"><strong>Safeguard off</strong><span>Queues 5 extra reports</span></div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">Separate users</div>
+          <div class="rule-state on"><strong>Safeguard on</strong><span>Signed sessions; Bob sees nothing</span></div>
+          <div class="rule-state off"><strong>Safeguard off</strong><span>Bob clicks, Alice's wallet pays</span></div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-title">Accessible approval</div>
+          <div class="rule-state on"><strong>5 a11y switches on</strong><span>Tab, contrast, 24px, honest label</span></div>
+          <div class="rule-state off"><strong>Any switch off</strong><span>Zero-AI check fails immediately</span></div>
+        </div>
+      </div>
+
+      <div class="quiet-bar">
+        <span>Real Claude Haiku, x402 v2 + EIP-3009, 10 code safeguards</span>
+        <span><strong>165 / 165</strong> live (33×5, 0 flakes) / <strong>10 / 10</strong> unseen attacks blocked</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: Live Law & Monday Morning (2:20 - 2:45) -->
+  <section class="slide" aria-label="Slide 6: Live law in Europe. One line on Monday."
+    data-time="2:20 – 2:45"
+    data-notes="This is already law. Since June 2025, the European Accessibility Act covers online checkouts and consumer banking for 100 million EU citizens. Dev and QA teams already on e2e get one line in CI; product and compliance leads at EU fintechs, banks, and shops pay to stop shipping green tests that lock customers out. On Monday at 9 AM we open the upstream issue and PR on e2e.">
+    <div class="inner">
+      <h2>Live law in Europe. One line on Monday.</h2>
+
+      <div class="monday-grid">
+        <div class="monday-left">
+          <div class="monday-big">100M</div>
+          <p><strong>EU citizens with disabilities.</strong> The European Accessibility Act took effect <strong>28 June 2025</strong> (Poland: Dz.U. 2024 poz. 731), explicitly covering online checkouts and consumer banking.</p>
+        </div>
+
+        <div class="monday-right">
+          <div class="step-row">
+            <strong>User</strong>
+            <span>Dev and QA teams shipping AI checkout flows on <code>e2e</code>.</span>
+          </div>
+          <div class="step-row">
+            <strong>Payer</strong>
+            <span>Product and compliance leads at EU fintechs, banks, and online shops.</span>
+          </div>
+          <div class="step-row">
+            <strong>Monday 9:00 AM</strong>
+            <span>Open the upstream <code>e2e</code> issue &amp; PR for <code>toBeAccessible()</code> and ship the x402 session-budget hook in CI.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: Closer & Honest Boundary (2:45 - 3:00) -->
+  <section class="slide" aria-label="Slide 7: A green test should mean your users can pay."
+    data-time="2:45 – 3:00"
+    data-notes="Two honest limits before we finish: our facilitator is local per hackathon rules, and as GOV.UK's service manual says, no script replaces a real person testing with VoiceOver or NVDA. But one line in CI should at least mean that when your tests pass, your users can pay. Thank you.">
+    <div class="inner edge-wrap">
+      <div class="edge-mid">
+        <h1>A green test should mean<br>your users can pay.</h1>
+        <div class="honest-box">
+          <strong>Honest boundary:</strong> local x402 facilitator per hackathon rules, and as GOV.UK's service manual says, automated checks are a floor, never a replacement for real human testing with VoiceOver or NVDA.
+        </div>
+      </div>
+      <div class="edge-foot">
+        <strong>Hold My Wallet</strong>
+        <span><code>expect(context).toBeAccessible()</code> / TUMan(y)</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="stage-counter" aria-hidden="true"><span id="counter">1 / 7</span></div>
+
+<aside id="notes" class="notes-drawer" aria-label="Speaker script">
+  <div class="notes-head">
+    <span id="notes-slide-label">Slide 1 of 7</span>
+    <span id="notes-time">0:00 – 0:20 · Press N to hide</span>
+  </div>
+  <div id="notes-body"></div>
+</aside>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const counter = document.getElementById('counter');
+  const live = document.getElementById('live-status');
+  const notesBox = document.getElementById('notes');
+  const notesBody = document.getElementById('notes-body');
+  const notesLabel = document.getElementById('notes-slide-label');
+  const notesTime = document.getElementById('notes-time');
+  let idx = 0;
+
+  function show(n) {
+    idx = (n + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    counter.textContent = `${idx + 1} / ${slides.length}`;
+    notesLabel.textContent = `Slide ${idx + 1} of ${slides.length}`;
+    notesTime.textContent = `${slides[idx].dataset.time || ''} · Press N to hide`;
+    notesBody.textContent = slides[idx].dataset.notes || '';
+    live.textContent = slides[idx].getAttribute('aria-label') || `Slide ${idx + 1}`;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(idx + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+    else if (e.key.toLowerCase() === 'n') { notesBox.classList.toggle('open'); }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.notes-drawer')) return;
+    if (e.clientX < window.innerWidth * 0.25) show(idx - 1);
+    else show(idx + 1);
+  });
+
+  show(0);
+</script>
+</body>
+</html>
