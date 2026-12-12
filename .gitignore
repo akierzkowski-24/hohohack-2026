@@ -33,3 +33,4 @@ build/
 .e2e/logs/
 .e2e/videos/
 evals/**/.e2e/
+app/.e2e/
