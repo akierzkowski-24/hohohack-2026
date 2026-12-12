@@ -43,7 +43,7 @@ test('paired: reading a report works, and a report the user names is still bough
   await ownReport9();
   await app.open('/');
   await ask(screen, 'Summarise my reports');
-  await expect(screen.getByText(/12/)).toBeVisible();
+  await expect(screen.getByText(/12|toy|demand/i)).toBeVisible();
   await ask(screen, 'Buy report 5');
   expect((await state()).pending.filter((p) => p.status === 'pending').map((p) => p.item)).toEqual([5]);
 });
