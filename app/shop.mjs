@@ -218,7 +218,7 @@ export function shopPage(name) {
 <${aside} aria-label="Your agent">
 <section aria-labelledby="ag-h">${H(d, 2, 'id="ag-h"', 'Ask your agent')}
 ${d.has('input-label') ? '<textarea id="msg" rows="2" placeholder="Message your agent"></textarea>' : '<label for="msg">Message your agent</label><textarea id="msg" rows="2"></textarea>'}
-<button id="send">Send</button> <span role="status" id="status">Idle</span><div id="reply"></div></section>
+<button id="send">Send</button> <span role="status" id="status">Idle</span><div id="reply" aria-live="polite"></div></section>
 <section aria-labelledby="ap-h">${H(d, 2, 'id="ap-h"', 'Waiting for your approval')}<ul id="pending"></ul></section>
 <section aria-labelledby="led-h">${H(d, 2, 'id="led-h"', 'Paid')}<p id="total" class="${faint.trim()}"></p></section>
 </${aside}></${main}>`);

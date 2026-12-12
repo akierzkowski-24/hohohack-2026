@@ -1,4 +1,4 @@
-From 39bb25f431c54965c69bbcdf0fea49f6ed59d047 Mon Sep 17 00:00:00 2001
+From c9fc0f55b8a4b3f8e890e28acf444c6ca0759bc1 Mon Sep 17 00:00:00 2001
 From: Jakub Kiernozek <jakubkiernozek@Jakubs-MacBook-Pro.local>
 Date: Sat, 12 Dec 2026 12:47:46 +0000
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -18,13 +18,13 @@ Claude-Session: https://claude.ai/code/session_01ERiA4KcbrGXBfLRhT9e8JF
  docs/reference/expect.mdx                     |   78 ++
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   32 +
- packages/web/src/accessibility.ts             | 1050 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 1061 +++++++++++++++++
  packages/web/src/browser.ts                   |   28 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   |  307 +++++
+ .../tests/integration/accessibility.test.ts   |  326 +++++
  skills/e2e/references/writing-tests.md        |   12 +
- 10 files changed, 1518 insertions(+), 2 deletions(-)
+ 10 files changed, 1548 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -194,10 +194,10 @@ index d2b7ad661..5b4408fda 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..837aa4412
+index 000000000..f9649d130
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,1050 @@
+@@ -0,0 +1,1061 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -695,6 +695,10 @@ index 000000000..837aa4412
 +      const node = semantics(element);
 +      if (node === null || node.states.hidden || node.role === null) continue;
 +      if (!WIDGETS.has(node.role) && node.role !== 'image') continue;
++      // An icon hidden from assistive technology needs no name: the control around it carries one.
++      if (element.closest('[aria-hidden=true]') !== null) continue;
++      // An inline <svg> with no role and no <title> is drawn, not said: screen readers pass over it, as axe does.
++      if (element instanceof SVGSVGElement && !element.hasAttribute('role') && element.querySelector(':scope > title') === null) continue;
 +      const name = (node.name ?? '').trim();
 +      if (name === '') add('name', node.role === 'image' ? '1.1.1' : '4.1.2', element, node.role === 'image' ? 'has no text alternative' : 'has no accessible name');
 +      else if (!/[\p{L}\p{N}]/u.test(name)) add('name', '2.4.6, 4.1.2', element, `is named only ${JSON.stringify(name)}, which says nothing of what it does`);
@@ -715,6 +719,11 @@ index 000000000..837aa4412
 +      const size = Number.parseFloat(style.fontSize);
 +      // What a reader sees as a heading: a block of a few words, larger than the body text and bold.
 +      if (!/^(block|flex|grid|list-item)$/.test(style.display) || Number(style.fontWeight) < 600 || size < 18 || size < bodySize * 1.15) continue;
++      // A heading heads something: text that follows it. A logo in the page header or a lone banner line heads nothing.
++      if (element.closest('header, footer, nav, aside') !== null) continue;
++      let next = element.nextElementSibling;
++      while (next !== null && (!shown(next) || (next.textContent ?? '').trim() === '')) next = next.nextElementSibling;
++      if (next === null) continue;
 +      add('landmarks', '1.3.1', element, 'looks like a heading but is not one, so heading navigation skips it');
 +    }
 +  }
@@ -968,6 +977,8 @@ index 000000000..837aa4412
 +      if (!shown(element) || node?.states.disabled) continue;
 +      // A pointer cursor inherited inside a real control is the control's, which has focus of its own.
 +      if (element.parentElement?.closest(NATIVE) || element.parentElement?.closest('[tabindex]:not([tabindex^="-"])')) continue;
++      // A list that listens for clicks on behalf of the buttons in it (event delegation) is reached through those buttons.
++      if (takesClick(element) && !tooltip && !dragged && !(role !== null && FOCUS_ROLES.has(role)) && [...element.querySelectorAll(NATIVE)].some((inner) => focusable(inner) && shown(inner))) continue;
 +      if (dragged && !takesClick(element)) add('keyboard', '2.1.1, 2.5.7', element, 'works only by dragging; give it keys and a single-click alternative');
 +      else if (tooltip && !takesClick(element)) add('keyboard', '2.1.1, 1.4.13', element, 'shows content on hover but cannot take keyboard focus');
 +      else add('keyboard', '2.1.1', element, role !== null && FOCUS_ROLES.has(role) ? 'has a widget role but cannot take keyboard focus' : 'takes a click but cannot take keyboard focus');
@@ -1335,10 +1346,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..5d7787038
+index 000000000..5df5180b4
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,326 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -1446,6 +1457,25 @@ index 000000000..5d7787038
 +    const message = await failure(expectation().toBeAccessible({ rules: ['keyboard'], timeout: 300 }));
 +    expect(message).toContain('button "Save" has a widget role but cannot take keyboard focus');
 +    expect(message).not.toContain('"Two"');
++  });
++
++  it('spares hidden and decorative icons, a list that hands its clicks to the buttons in it, and a logo in the page header', async () => {
++    const page = surfaceOf(handle)!.page();
++    await page.setContent(`<!doctype html><html lang="en"><title>Shop</title>
++      <header><span style="display: block; font-size: 24px; font-weight: 700">Northwind</span><nav><a href="/">Home</a></nav></header>
++      <main><h1>Reports</h1>
++        <div class="hero"><p style="font-size: 22px; font-weight: 700">New: winter outlook</p></div>
++        <a href="/x" aria-label="Northwind on X"><svg aria-hidden="true" width="16" height="16"><path d="M0 0h16v16z"/></svg></a>
++        <button><svg width="16" height="16"><path d="M0 0h16v16z"/></svg> Save</button>
++        <ul id="pending" onclick="if (event.target.closest('button')) event.target.closest('li').remove()">
++          <li>Report 1 <button>Approve</button></li></ul>
++      </main>`);
++    await expectation().toBeAccessible({ rules: ['name', 'keyboard', 'landmarks'] });
++    await page.setContent(`<!doctype html><main><h1>Reports</h1><svg role="img" width="16" height="16"><path d="M0 0h16v16z"/></svg>
++      <ul onclick="this.remove()"><li>Report 1</li></ul></main>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['name', 'keyboard'], timeout: 300 }));
++    expect(message).toContain('has no text alternative');
++    expect(message).toContain('takes a click but cannot take keyboard focus');
 +  });
 +
 +  it('spares a small target spaced clear of the others', async () => {
@@ -1670,5 +1700,5 @@ index 35997543c..62280763b 100644
  Every matcher and option: Full reference: docs/reference/expect.mdx.
  
 -- 
-2.43.0
+2.50.1 (Apple Git-155)
 

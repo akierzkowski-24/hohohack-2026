@@ -60,7 +60,7 @@ Real-model `e2e` browser tests (`npx e2e run --repeat-each 5 --no-cache`, zero s
 - 3 "must work" journeys + 9 individually toggleable code-level safeguards (`POST /flags`), all 9/9 proven 0/5 red OFF with paired normal requests 5/5 green (`evals/results/report-buyer.json`). `[UPDATE: add final frozen 27+ test 5/5 all-ON count]`
 - `npx e2e explore` discovery: safeguards OFF surfaced 7 issues automatically; safeguards ON held ledger spend at $0.00 (`docs/open-gaps.md`).
 - 4-column accessibility detection matrix (`evals/results/a11y-detection.json`, 5 live runs/row): our combined zero-AI suite catches 4/4 defect classes 5/5 with 0 false alarms, while plain locators miss 4/4, `axe-core` misses keyboard traps + 18×18 px targets, and `agent.assert` flags the fixed page 5/5 inconclusive.
-- Beyond one page (`npm run test:sites`): 8 seeded storefronts (68/68 caught vs 17/68 axe alone) + 4 unedited Sonnet vibe-coded pages (8 hand-verified findings, 3 axe misses) (`evals/results/shop-detection.json`) + upstream `expect(context).toBeAccessible()` 24-rule patch (`contrib/e2e-to-be-accessible/`).
+- Beyond one page (`npm run test:sites`): 8 seeded storefronts (68/68 caught vs 17/68 axe alone) + 4 unedited Sonnet vibe-coded pages (8 hand-verified findings, 3 axe misses) (`evals/results/shop-detection.json`) + upstream `expect(context).toBeAccessible()` 24-rule patch (`contrib/e2e-to-be-accessible/`): 29/29 demo-shop bugs, 0 false alarms on the fixed shop, one command `npm run contrib:demo`.
 
 ### 9. Repository link (public GitHub)
 `https://github.com/akierzkowski-24/hohohack-2026`

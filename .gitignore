@@ -28,3 +28,5 @@ build/
 .e2e/videos/
 evals/**/.e2e/
 app/.e2e/
+# contrib demo build (npm run contrib:demo)
+.contrib-demo/

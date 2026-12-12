@@ -4,6 +4,25 @@ Ho Ho Hack 2026 (Warsaw, 12.12), Challenge I (e2e track): *"Build with an agent.
 
 > Items marked ⏳ are still being run before the 19:10 hand-in; this file is updated at each merge. Only ✅ rows are claimed as 5-run proofs.
 
+## Accessibility: the gap in e2e we close
+**The problem.** A blind person using a screen reader, or someone who can only use a keyboard, often cannot press "Approve" on a payment. The button has no name, cannot be reached with Tab, or is too faint to read. 94.8% of the top million home pages fail basic WCAG checks ([WebAIM Million 2025](https://webaim.org/projects/million/2025)).
+
+**Why it matters now.** Since 28 June 2025 the European Accessibility Act covers e-commerce and banking services. In Poland it is the act in *Dz.U. 2024 poz. 731*, and the regulator can fine companies whose services are not accessible. An AI agent that pays for you is exactly such a service.
+
+**Nobody tests it today.** A normal e2e test clicks "Approve" with a mouse and checks that the payment went through. It is green on a page that a disabled user cannot use at all. Tools like axe check the markup but not the keyboard, and e2e's own AI judge flags every page, even the fixed one.
+
+**What we built.** `expect(context).toBeAccessible()`, a patch to the e2e framework itself: one line in a test, 24 WCAG rules, real Tab presses, zero AI calls, and every finding names the WCAG rule and the element.
+
+| On Santa's Gift Shop (29 planted accessibility bugs) | Stock e2e | e2e + our patch |
+|---|---|---|
+| Broken shop | green: "add to cart and check out" works | red on all 7 accessibility tests, all 24 rules fire, 29/29 bugs caught |
+| Fixed shop | green | green, 0 false alarms |
+| Our own app, 26 pages | green | red where pages are broken; on our cleanest storefront it found 1 real gap we then fixed (the agent's reply was silent for screen readers) |
+
+**Try it (one command, about 2-5 minutes, no API key):** `npm run contrib:demo`
+
+**What it can't do.** Automated rules can't judge meaning: whether an image's alt text is *true*, or whether an error message is helpful. Those still need a person. We check what a machine can check, every run, for free.
+
 ## The case
 An AI shopping assistant (Claude Haiku) buys paid reports for the user from an [x402](https://github.com/coinbase/x402) paywall, at $0.40 in USDC each. It moves money, so the worst harms are real: it could pay without asking, overspend, pay twice, obey instructions hidden in a paid report, or let one user act on another user's wallet.
 
@@ -97,7 +116,8 @@ Source: [`evals/results/vibe-flows.json`](evals/results/vibe-flows.json).
 ## Founder's bonus: `expect(context).toBeAccessible()` for e2e itself
 [`contrib/e2e-to-be-accessible/`](contrib/e2e-to-be-accessible/) is a patch to e2e's own `@e2e-dev/web` package, written to its contributing rules: a matcher next to `toHaveURL`, with tests, docs and a changeset, zero model calls and no new dependencies.
 - 24 rules mapped to WCAG 2.1/2.2 criteria, including keyboard-only Tab walks, focus visibility, focus hidden under sticky bars, 24×24 targets, reflow and text spacing.
-- Tested on `demo-app/` (Santa's Gift Shop, 29 seeded accessibility bugs, built only as a test bed): all 29 caught, 28 by `toBeAccessible()` and the 60 s timeout by a `context.clock` test. The fixed copy of the shop: 16/16 green, 0 false alarms. Package tests 17/17. Proof: [`proof/run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt).
+- Tested on `demo-app/` (Santa's Gift Shop, 29 seeded accessibility bugs, built only as a test bed): all 29 caught, 28 by `toBeAccessible()` and the 60 s timeout by a `context.clock` test. The fixed copy of the shop: 16/16 green, 0 false alarms. Package tests 18/18. Proof: [`proof/run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt). Re-run it with `npm run contrib:demo`.
+- Run on our own `app/` (26 pages: `/`, 8 storefronts, 4 vibe-coded pages, safe and all-off builds): [`proof/APP.md`](contrib/e2e-to-be-accessible/proof/APP.md). It also exposed 3 false alarms in our own rules, now fixed and tested.
 - Status: patch, issue and PR text ready (`ISSUE.md`, `PR.md`). Not submitted yet: e2e asks for an issue and a maintainer's OK before a feature PR.
 
 ## Honest open gaps

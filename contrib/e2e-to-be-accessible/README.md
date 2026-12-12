@@ -1,6 +1,12 @@
+**Summary (EN).** `expect(context).toBeAccessible()` is a contribution to the e2e framework (`@e2e-dev/web`) that audits the live page against 24 WCAG 2.2 rules with zero model calls and no new dependencies.
+On the Santa demo shop it catches all 29 planted accessibility bugs, fails every page of the broken shop and passes all 16 tests on the fixed one.
+Run against our own `app/` (26 pages, safe and all-off builds), it fails the pages built with defects (16 to 47 findings each), and on `/shop/clean` and `/shop/bank` it found one real gap, the agent's reply was not in a live region (WCAG 4.1.3); we fixed it in the app and both pages are now green.
+That run exposed three false alarms in the rules (hidden icons, event delegation, a logo read as a heading); they are fixed and covered by an integration test, and the demo shop verdicts did not change.
+Proof: `proof/APP.md` for `app/`, `proof/run-summary.txt` for the demo shop; `npm run contrib:demo` re-runs the demo shop from a clean clone.
+
 # Wkład do e2e: `expect(context).toBeAccessible()`
 
-Poprawka do samego frameworka e2e (pakiet `@e2e-dev/web`), zrobiona według ich AGENTS.md / CONTRIBUTING.md: matcher obok `toHaveURL`/`toHaveTitle`/`toHaveClass`, ten sam `poll`/`step`, ten sam czytnik nazw co `getByRole`, testy integracyjne w ich stylu, dokumentacja (guide + reference), skill `skills/e2e`, changeset. Zero wywołań modelu, bez nowych zależności. 10 plików, +1518 linii.
+Poprawka do samego frameworka e2e (pakiet `@e2e-dev/web`), zrobiona według ich AGENTS.md / CONTRIBUTING.md: matcher obok `toHaveURL`/`toHaveTitle`/`toHaveClass`, ten sam `poll`/`step`, ten sam czytnik nazw co `getByRole`, testy integracyjne w ich stylu, dokumentacja (guide + reference), skill `skills/e2e`, changeset. Zero wywołań modelu, bez nowych zależności. 10 plików, +1548 linii.
 
 | Reguła | WCAG | Łapie w sklepie (BUGS.md) |
 |---|---|---|

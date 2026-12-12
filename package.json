@@ -19,6 +19,7 @@
     "test:detection": "npm --prefix app run test:detection",
     "a11y:audit": "cd app && node a11y-audit.mjs",
     "test:sites": "npm --prefix app run test:sites",
-    "test:flows": "npm --prefix app run test:flows"
+    "test:flows": "npm --prefix app run test:flows",
+    "contrib:demo": "bash contrib/e2e-to-be-accessible/demo.sh"
   }
 }

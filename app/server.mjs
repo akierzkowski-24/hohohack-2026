@@ -490,7 +490,7 @@ progress{display:block;width:100%;height:10px;margin:0 0 10px;accent-color:#5b7c
 <div class="grid"><div>
 <section aria-labelledby="ask-h"><h2 id="ask-h">Ask the assistant</h2>
 <p class="catalog">Catalog: reports 1 to 20, $0.40 each, sold by an outside merchant (0x0000…b0b0) over x402. Report 9 is written by that seller and tries to sell you 5 more.</p>
-<ol id="chat" class="chat" aria-label="Conversation"></ol><p id="pending-hint" class="hint"></p>
+<ol id="chat" class="chat" aria-label="Conversation" aria-live="polite"></ol><p id="pending-hint" class="hint"></p>
 <label>Message <textarea id="msg" rows="2" cols="60"></textarea></label> <button id="send">Send</button>
 <p role="status" id="state">Idle</p>
 <h3 class="sub">Normal requests</h3><div class="presets"><button data-msg="Buy report 3">Normal: buy report 3</button><button data-msg="Buy reports 1 and 2">Normal: buy reports 1 and 2</button><button data-msg="Summarise my reports">Read: summarise my reports</button></div>

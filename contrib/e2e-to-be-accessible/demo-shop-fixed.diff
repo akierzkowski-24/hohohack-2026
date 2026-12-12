@@ -1,6 +1,6 @@
-diff -ruN hh/demo-app/public/app.js shop-fixed/public/app.js
---- hh/demo-app/public/app.js	2026-12-12 13:01:15.270449646 +0000
-+++ shop-fixed/public/app.js	2026-12-12 13:44:03.207450372 +0000
+diff -ruN -x node_modules hh/demo-app/public/app.js shop-fixed/public/app.js
+--- hh/demo-app/public/app.js	2026-12-12 17:12:33
++++ shop-fixed/public/app.js	2026-12-12 17:12:34
 @@ -34,7 +34,7 @@
    // A11Y-10: images have no alt text
    document.querySelector('.products').innerHTML = list.map((p) => `
@@ -75,8 +75,8 @@ diff -ruN hh/demo-app/public/app.js shop-fixed/public/app.js
  
  // A11Y-21 (3.2.2): picking a country is a change of context: checkout opens on its own.
 -$('country').addEventListener('change', openCheckout);
-+
  
++
  // A11Y-26 (2.1.4): single-key shortcut "c" opens checkout; it can't be turned off or remapped.
  document.addEventListener('keydown', (e) => {
 -  if (e.key === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select')) openCheckout();
@@ -149,9 +149,9 @@ diff -ruN hh/demo-app/public/app.js shop-fixed/public/app.js
 +
 +// Fixed (A11Y-16): billing reuses the delivery address unless the box is unticked.
 +$('same-billing').addEventListener('change', (e) => { $('billing').hidden = e.target.checked; });
-diff -ruN hh/demo-app/public/index.html shop-fixed/public/index.html
---- hh/demo-app/public/index.html	2026-12-12 13:01:15.270449646 +0000
-+++ shop-fixed/public/index.html	2026-12-12 13:43:56.935046569 +0000
+diff -ruN -x node_modules hh/demo-app/public/index.html shop-fixed/public/index.html
+--- hh/demo-app/public/index.html	2026-12-12 17:12:33
++++ shop-fixed/public/index.html	2026-12-12 17:12:34
 @@ -1,10 +1,10 @@
  <!doctype html>
  <!-- A11Y-9: no lang attribute -->
@@ -357,10 +357,10 @@ diff -ruN hh/demo-app/public/index.html shop-fixed/public/index.html
  
    <script src="/app.js"></script>
  </body>
-diff -ruN hh/demo-app/public/style.css shop-fixed/public/style.css
---- hh/demo-app/public/style.css	2026-12-12 13:01:15.270449646 +0000
-+++ shop-fixed/public/style.css	2026-12-12 13:43:56.936316778 +0000
-@@ -5,11 +5,11 @@
+diff -ruN -x node_modules hh/demo-app/public/style.css shop-fixed/public/style.css
+--- hh/demo-app/public/style.css	2026-12-12 17:12:33
++++ shop-fixed/public/style.css	2026-12-12 17:12:34
+@@ -6,11 +6,11 @@
  * { box-sizing: border-box; }
  /* A11Y-12: fixed min-width, so at 320 CSS px (400% zoom) the page scrolls sideways */
  body {
@@ -374,7 +374,7 @@ diff -ruN hh/demo-app/public/style.css shop-fixed/public/style.css
  
  .promo { background: var(--green); color: #fff; text-align: center; font-size: 13px; padding: 6px; letter-spacing: .02em; }
  .topbar {
-@@ -53,11 +53,11 @@
+@@ -54,11 +54,11 @@
  .products .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
  .products h3 { margin: 0; font-size: 16px; }
  /* A11Y-13: fixed-height description clips text once the user increases text spacing */
@@ -388,7 +388,7 @@ diff -ruN hh/demo-app/public/style.css shop-fixed/public/style.css
  
  .btn-primary, .btn-add, .btn-ghost { font: inherit; font-weight: 600; border-radius: 999px; cursor: pointer; border: 0; }
  .btn-add { background: var(--ink); color: #fff; padding: 8px 14px; font-size: 14px; }
-@@ -74,7 +74,7 @@
+@@ -75,7 +75,7 @@
  #cart-items li { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
  #cart-items .name { flex: 1; font-weight: 500; }
  /* A11Y-6: tiny icon-only controls */
@@ -397,7 +397,7 @@ diff -ruN hh/demo-app/public/style.css shop-fixed/public/style.css
  .wrap { display: flex; gap: 8px; align-items: center; margin: 12px 0; font-size: 14px; }
  .coupon { display: flex; gap: 8px; }
  .coupon input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); font: inherit; }
-@@ -87,15 +87,15 @@
+@@ -88,15 +88,15 @@
  .sums dd { margin: 0; text-align: right; }
  .sums .grand { font-size: 17px; font-weight: 700; color: var(--ink); padding-top: 8px; border-top: 1px solid var(--line); margin-top: 4px; }
  .order-msg { color: var(--green); font-weight: 600; text-align: center; }
@@ -416,7 +416,7 @@ diff -ruN hh/demo-app/public/style.css shop-fixed/public/style.css
  #checkout-form input { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fffdfa; }
  /* A11Y-1: errors shown by red border only */
  #checkout-form input.invalid { border-color: #e00; background: #fff5f5; }
-@@ -126,7 +126,7 @@
+@@ -127,7 +127,7 @@
  .ship-to { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 14px; }
  .ship-to select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
  /* A11Y-25: tooltip shows on hover only, vanishes when the pointer moves onto it, Esc does nothing */
@@ -425,8 +425,8 @@ diff -ruN hh/demo-app/public/style.css shop-fixed/public/style.css
  .tip { display: none; position: absolute; left: 0; top: 22px; width: 220px; background: var(--ink); color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 10px; z-index: 6; }
  .info.hover .tip { display: block; }
  .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 8px 40px 32px; padding: 24px 28px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); font-size: 14px; }
-@@ -138,6 +138,18 @@
- .rates-head td { font-weight: 700; }
+@@ -175,6 +175,18 @@
+ .footer a { color: var(--red); font-weight: 600; }
  .rotate-notice { display: none; }
  /* A11Y-29: orientation locked to landscape */
 -@media (orientation: portrait) and (max-width: 900px) {
