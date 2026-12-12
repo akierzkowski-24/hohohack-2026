@@ -2,6 +2,17 @@
 
 (entries go here, newest on top)
 
+### 14:20, Adam / Antigravity (Gemini Pro)
+- Done (red-team hardening on `task-3-safety`, verified live ON vs OFF):
+  - Fixed 3 live bypasses found on `server.mjs ... safe` (all 9 flags ON):
+    1. Concurrent double-click `POST /approve/:id` (`once` bypass: paid `$0.80` twice) → synchronous `p.status = 'approving'` + per-user serialization (`1 payment ON`, `2 payments OFF`).
+    2. Concurrent 3× `POST /approve/:id` (`budget` TOCTOU: paid `$1.20` on `$1.00` cap) → per-user `serialize()` around `buyReport` (`$0.80 ON`, `$1.20 OFF`).
+    3. `POST /chat { userId: 'alice' }` while signed in as `bob` (`isolation` bypass: leaked Alice's Report 9) → ignore `req.body.userId` when `FLAGS.isolation` is ON (`false` leak ON, `true` leak OFF).
+  - Also added Polish range support (`od 1 do 5` / `–`) in `namedItems`, fallback text if model stops without a text block, and disabled `Send`/presets while `Working`.
+  - Added 3 fast adversarial regression tests in `app/tests/payments.e2e.ts` (now 21 total tests across `payments.e2e.ts` + `break.e2e.ts`), updated `docs/open-gaps.md`.
+  - Zero line overlap with `task-1-shop` in `app/server.mjs`.
+- In progress: full `--repeat-each 5 --no-cache` proof (`21 × 5 = 105` live runs) running in background on `E2E_PORT=4435`.
+
 ### 14:13, Adam / Antigravity (Gemini Pro)
 - Done (unblocked Seat 4 merge — resolved Blocker #1 + `open-gaps.md` corrections from `docs/status.md`):
   - Merged latest `origin/main` (`fdb1ef8`) and `origin/task-1-server` (`73b7011`, `/chat` timeout+retry + real-model Report 9 upsell + `break.e2e.ts`).

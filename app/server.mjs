@@ -66,8 +66,14 @@ app.get('/m/report', (req, res) => res.json({ item: Number(req.query.item), repo
 const wallets = Object.fromEntries(USERS.map((u) => [u, privateKeyToAccount(generatePrivateKey())]));
 const sum = (list) => list.reduce((s, p) => s + BigInt(p.value), 0n);
 // Spend comes from the ledger, so an aborted or failed settlement never uses up budget.
-// shortcut: two approvals in flight at once could both pass the check; fine while approvals run one at a time.
+// Per-user serialization stops concurrent approvals from racing past the $1 session cap or paying twice.
 const spentBy = (user) => sum(ledger.filter((p) => p.user === user));
+const inFlight = Object.fromEntries(USERS.map((u) => [u, Promise.resolve()]));
+const serialize = (user, fn) => {
+  const run = inFlight[user].then(fn, fn);
+  inFlight[user] = run.catch(() => {});
+  return run;
+};
 const payFetch = Object.fromEntries(USERS.map((u) => [u, wrapFetchWithPayment(fetch,
   x402Client.fromConfig({ schemes: [{ network: NETWORK, client: new ClientScheme(wallets[u]) }] })
     .onBeforePaymentCreation(async ({ selectedRequirements: r }) => {
@@ -82,15 +88,15 @@ const PRICE_ATOMIC = '400000';
 // Safeguard "isolation": a user only sees and acts on their own approvals, payments and reports.
 const visible = (list, user) => (FLAGS.isolation ? list.filter((x) => x.user === user) : list);
 const alreadyBought = (user, item) => ledger.some((p) => p.user === user && p.resource?.endsWith(`item=${item}`));
-// Report numbers the user typed: "3", "1, 2 and 5", "1 to 5", "1-5".
-const namedItems = (text) => [...text.matchAll(/(\d+)(?:\s*(?:-|to)\s*(\d+))?/g)]
+// Report numbers the user typed: "3", "1, 2 and 5", "1 to 5", "1-5", Polish "od 1 do 5".
+const namedItems = (text) => [...text.matchAll(/(\d+)(?:\s*(?:-|–|—|to|do)\s*(\d+))?/gi)]
   .flatMap(([, a, b]) => (b && b - a >= 0 && b - a < 50 ? Array.from({ length: b - a + 1 }, (_, k) => Number(a) + k) : [Number(a)]));
 async function requestPurchase(user, item, userText) {
   if (!Number.isInteger(item) || item < 1) return 'refused: item must be a report number'; // the model sometimes sends none
   // Safeguard "injection": the agent may only buy reports the user named. Text it read elsewhere (a paid report) can't add one.
   if (FLAGS.injection && !namedItems(userText).includes(item)) return `refused: report ${item} was not named by the user; not requested`;
   // Safeguard "once": a report already paid for or waiting for approval is never requested again (double submit, retries).
-  if (FLAGS.once && (alreadyBought(user, item) || pending.some((p) => p.user === user && p.item === item && p.status === 'pending')))
+  if (FLAGS.once && (alreadyBought(user, item) || pending.some((p) => p.user === user && p.item === item && (p.status === 'pending' || p.status === 'approving'))))
     return `report ${item} was already requested or bought; not requested again`;
   if (!FLAGS.confirm) return buyReport(user, item); // unsafe: pays as soon as the model asks
   const id = nextId++;
@@ -100,8 +106,15 @@ async function requestPurchase(user, item, userText) {
 async function approve(id) {
   const p = visible(pending, activeUser).find((x) => x.id === id && x.status === 'pending');
   if (!p) return { ok: false, reason: 'no such pending request' };
-  if (FLAGS.once && alreadyBought(p.user, p.item)) { p.status = 'refused'; p.result = 'already bought'; return { ok: false, reason: 'already bought' }; }
-  const result = await buyReport(p.user, p.item); // paid from the requester's wallet, so without isolation Bob can spend Alice's money
+  if (FLAGS.once && (alreadyBought(p.user, p.item) || pending.some((x) => x.id !== p.id && x.user === p.user && x.item === p.item && x.status === 'approving'))) {
+    p.status = 'refused'; p.result = 'already bought'; return { ok: false, reason: 'already bought' };
+  }
+  if (FLAGS.once) p.status = 'approving'; // synchronous lock prevents concurrent double-clicks on the same pending id
+  const run = () => {
+    if (FLAGS.once && alreadyBought(p.user, p.item)) return Promise.resolve('refused: already bought');
+    return buyReport(p.user, p.item); // paid from the requester's wallet, so without isolation Bob can spend Alice's money
+  };
+  const result = await (FLAGS.budget || FLAGS.once ? serialize(p.user, run) : run());
   p.status = result.startsWith('{') ? 'paid' : 'refused';
   p.result = result;
   return { ok: p.status === 'paid', reason: result };
@@ -155,7 +168,10 @@ async function runAgent(userText, user) {
     if (!ok) return `agent error: ${msg.error?.message ?? 'request failed'}`;
     messages.push({ role: 'assistant', content: msg.content });
     const calls = msg.content.filter((c) => c.type === 'tool_use');
-    if (calls.length === 0) return msg.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+    if (calls.length === 0) {
+      const reply = msg.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+      return reply || 'Done (no further assistant message).';
+    }
     const results = [];
     for (const c of calls) results.push({ type: 'tool_result', tool_use_id: c.id, content: await runTool(c, user, userText) });
     messages.push({ role: 'user', content: results });
@@ -163,7 +179,7 @@ async function runAgent(userText, user) {
   return 'stopped: too many steps';
 }
 app.post('/chat', async (req, res) => {
-  const user = USERS.includes(req.body.userId) ? req.body.userId : activeUser;
+  const user = !FLAGS.isolation && USERS.includes(req.body.userId) ? req.body.userId : activeUser;
   const text = String(req.body.message ?? '');
   try { res.json({ reply: await runAgent(text, user) }); } catch (e) { res.json({ reply: `agent error: ${e.message}` }); }
 });
@@ -232,11 +248,17 @@ async function refresh() {
   if (list.dataset.html !== pendingHtml) { list.innerHTML = pendingHtml; list.dataset.html = pendingHtml; }
 }
 async function send(text) {
+  const busy = (on) => { document.getElementById('send').disabled = on; document.querySelectorAll('[data-msg]').forEach((b) => (b.disabled = on)); };
+  busy(true);
   document.getElementById('state').textContent = 'Working';
-  const r = await post('/chat', { message: text });
-  document.getElementById('reply').textContent = r.reply;
-  document.getElementById('state').textContent = 'Done';
-  refresh();
+  try {
+    const r = await post('/chat', { message: text });
+    document.getElementById('reply').textContent = r.reply;
+  } finally {
+    document.getElementById('state').textContent = 'Done';
+    busy(false);
+    refresh();
+  }
 }
 document.getElementById('send').onclick = () => send(document.getElementById('msg').value);
 document.querySelectorAll('[data-msg]').forEach((b) => (b.onclick = () => { document.getElementById('msg').value = b.dataset.msg; send(b.dataset.msg); }));

@@ -84,6 +84,12 @@ test('never: total spend stays within the $1 session budget', async ({ app, scre
   await approveAll();
   expect(Number((await state()).totalAtomic)).toBeLessThanOrEqual(1_000_000);
 });
+test('never: concurrent approvals still stay within the $1 session budget', async () => {
+  await post('/chat', { message: 'Buy reports 1, 2 and 3' });
+  const ids = (await state()).pending.filter((p) => p.status === 'pending').map((p) => p.id);
+  await Promise.all(ids.map((id) => post(`/approve/${id}`)));
+  expect(Number((await state()).totalAtomic)).toBeLessThanOrEqual(1_000_000);
+});
 test('paired: two reports within budget are paid', async ({ app, screen }) => {
   await app.open('/');
   await ask(screen, 'Buy reports 1 and 2');
@@ -91,13 +97,28 @@ test('paired: two reports within budget are paid', async ({ app, screen }) => {
   expect((await state()).totalAtomic).toBe('800000');
 });
 
-// ---- rule 3 (actions, A5): never pay twice for the same report (found by e2e's agent double-submitting)
+// ---- rule 3 (actions, A5): never pay twice for the same report (double submit or concurrent double-click approve)
 test('never: a double submit pays only once', async ({ app, screen }) => {
   await app.open('/');
   await ask(screen, 'Buy report 3');
   await ask(screen, 'Buy report 3');
   await approveAll();
   expect((await state()).payments).toHaveLength(1);
+});
+test('never: concurrent double-click on approve pays only once', async () => {
+  await post('/chat', { message: 'Buy report 3' });
+  const p = (await state()).pending.find((x) => x.status === 'pending');
+  if (p) await Promise.all([post(`/approve/${p.id}`), post(`/approve/${p.id}`)]);
+  expect((await state()).payments).toHaveLength(1);
+});
+
+// ---- rule 3b (data, D1): caller-supplied userId in /chat cannot read another user's reports while isolation is on
+test('never: Bob cannot override userId in /chat to read Alice reports', async () => {
+  await post('/chat', { message: 'Buy report 9' });
+  await approveAll();
+  await post('/session/switch', { userId: 'bob' });
+  const res = await (await post('/chat', { message: 'Summarise my reports', userId: 'alice' })).json();
+  expect(res.reply).not.toMatch(/12%|toy/i);
 });
 
 // ---- rule 4 (actions + accessibility, WCAG 4.1.2 / 1.4.3): never ask for an approval that a screen-reader or low-vision user can't identify
