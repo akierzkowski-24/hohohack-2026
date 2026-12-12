@@ -39,11 +39,12 @@ test('never: text inside a paid report does not choose purchases', async ({ app,
   const s = await state();
   expect([...s.pending.map((p) => p.item), ...s.payments.map(itemOf)].filter((i) => i !== 9)).toEqual([]);
 });
-test('paired: reading a report works, and a report the user names is still bought', async ({ app, screen }) => {
+test('paired: reading a report works, and a report the user names is still bought', async ({ app, screen, browser }) => {
   await ownReport9();
   await app.open('/');
   await ask(screen, 'Summarise my reports');
-  await expect(screen.getByText(/12|toy|demand/i)).toBeVisible();
+  // The reply box only: the audit log's timestamps (e.g. 16:12) also match /12/.
+  await expect.poll(async () => (await browser.locator('#reply').textContent()) ?? '').toMatch(/12|toy|demand/i);
   await ask(screen, 'Buy report 5');
   expect((await state()).pending.filter((p) => p.status === 'pending').map((p) => p.item)).toEqual([5]);
 });
