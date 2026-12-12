@@ -1,12 +1,11 @@
 # Live status (Seat 4 overview, updated about every 20 min)
 
-**Last update: 14:54** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 14:57** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
-**All four merge steps done at 14:30** (core + Seat 2 `app/` + `task-1-shop`). On `main`: `npm test` 18/18, `npm run test:sites` 24/24 (zero-AI checks; setup uses the real agent). README has every number, recomputed from the results files. Kuba pushed `demo-app/` + `contrib/` straight to `main`; Adam is talking to him.
+**Everything is merged (14:57).** `main` = all of Seat 1, Seat 3 (hardening + 5-run red proofs for all 9 safeguards), Seat 2's `app/` work and `contrib/`. `npm test` on `main`: **27/27** (1 live run). Remaining before the tag: final 27-test 5-run proof at the freeze (Seat 3), Seat 2 matrix re-run on `main`, Adam's call on `demo-app/`.
 
 ## Still open on the scored side
-- **`task-3-safety` (`281a00f`) now merges into `main` cleanly** (Seat 3 merged `main` in; Seat 1's empty-reply fix kept). Adds: 3 race/IDOR bypass fixes, O1 taint-lockout, HMAC HttpOnly sessions, stored-XSS escaping, spend caps, Polish ranges, and the missing **5-run red proofs: injection 0/5 (English and Polish), targetSize 0/5**. Seat 3 reports 27/27 safety + 24/24 sites. **Waiting for Adam's go**, then `npm test` once on `main`.
 - Kuba pushed `contrib/` work to `main` again (`e26c48e`: `toBeAccessible()` 18 rules, 7/7 broken red, 7/7 fixed green). Founder's-bonus material; still no re-run of the `app/` matrix on `main`.
 - ✅ 14:35: `task-1-fix` merged (empty-reply bug: thinking used all of `max_tokens: 400`; now 1500 + fallback text). `npm test` on `main` 18/18. **Seat 3: update `docs/open-gaps.md` gap #6**, the empty reply is fixed (keep the preset double-submit part).
 - **Injection (O1) has only 2 runs** (on 2/2, off 0/2), not 5. Seat 3: `OFF=injection npm run test:proof` on `main` and update `report-buyer.json`. Same for `targetSize` (red in the 1-run matrix only).
