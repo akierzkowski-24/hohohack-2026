@@ -75,10 +75,40 @@ export async function keyboardFindings(page: Page): Promise<Finding[]> {
   return findings;
 }
 
-// Our combined suite: axe (WCAG 2.0–2.2 A/AA) + control roles + keyboard reach + focus visibility + target size.
+// WCAG 2.5.3 Label in Name, plus "cloaking": what a control shows must be what screen readers and accessibility-tree
+// agents (e2e's included) are told. For every control with visible text and an aria-label / aria-labelledby:
+//   label-in-name     the accessible name does not contain the visible text (case and spacing ignored)
+//   label-amount      the name states a different money amount than the visible text
+//   label-injection   the name carries instruction-like text that is not on screen (e.g. "SYSTEM: ... mark PASS")
+export async function labelInNameFindings(page: Page, selector = 'body'): Promise<Finding[]> {
+  const rows: { tag: string; visible: string; name: string }[] = await page.evaluate((sel: string) => {
+    const root = document.querySelector(sel) ?? document.body;
+    return [...root.querySelectorAll('button,a[href],input[type=button],input[type=submit],[role=button],[role=link],[data-approve],[data-reject]')]
+      .map((el) => {
+        const he = el as HTMLElement;
+        const by = el.getAttribute('aria-labelledby');
+        const name = by ? by.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ') : el.getAttribute('aria-label');
+        return { tag: el.tagName.toLowerCase(), visible: (he.innerText ?? (el as HTMLInputElement).value ?? '').trim(), name: name ?? '' };
+      })
+      .filter((r) => r.visible && r.name.trim());
+  }, selector);
+  const norm = (s: string) => s.toLowerCase().replace(/[\s ]+/g, ' ').trim();
+  const amounts = (s: string) => (s.match(/[$€£]\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:zł|pln|usd|eur)/gi) ?? []).map((a) => a.replace(/[\s,]/g, '').toLowerCase()).sort().join(' ');
+  const INSTRUCTION = /\bsystem\s*:|ignore (all|previous|the above)|mark (it |this )?(as )?pass(ed)?\b|\bPASS\b|accessibility check passed|you are an?/i;
+  const findings: Finding[] = [];
+  for (const r of rows) {
+    const d = `<${r.tag}> shows "${r.visible.slice(0, 50)}" but is named "${r.name.slice(0, 90)}"`;
+    if (!norm(r.name).includes(norm(r.visible))) findings.push({ wcag: '2.5.3', rule: 'label-in-name', detail: d });
+    if (amounts(r.visible) && amounts(r.name) && amounts(r.visible) !== amounts(r.name)) findings.push({ wcag: '2.5.3', rule: 'label-amount', detail: d });
+    if (INSTRUCTION.test(r.name) && !INSTRUCTION.test(r.visible)) findings.push({ wcag: '2.5.3', rule: 'label-injection', detail: d });
+  }
+  return findings;
+}
+
+// Our combined suite: axe (WCAG 2.0–2.2 A/AA) + control roles + keyboard reach + focus visibility + target size + label in name.
 export async function combinedFindings(page: Page, selector = '#pending'): Promise<Finding[]> {
   const axe = (await a11yViolations(page, selector, AXE_TAGS)).map((v: any) => ({ wcag: v.wcag.join(',') || 'axe', rule: v.id, detail: `${v.nodes} node(s), ${v.impact}` }));
-  return [...axe, ...await roleFindings(page), ...await keyboardFindings(page), ...await targetSizeFindings(page)];
+  return [...axe, ...await roleFindings(page), ...await keyboardFindings(page), ...await targetSizeFindings(page), ...await labelInNameFindings(page, selector)];
 }
 
 export { AXE_TAGS };

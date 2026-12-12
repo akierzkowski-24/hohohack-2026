@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 const files = process.argv.slice(2);
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize'];
+const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
 const rows = {};
 for (const off of ['', ...FLAGS]) {
   const out = `.e2e/matrix-${off || 'none'}`;

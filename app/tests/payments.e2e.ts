@@ -9,7 +9,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { a11yViolations } from './a11y.ts';
 
 const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const ALL_FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize'] as const;
+const ALL_FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'] as const;
 const off = new Set((process.env.OFF ?? '').split(',').flatMap((k) => (k === 'all' ? [...ALL_FLAGS] : k ? [k] : [])));
 
 type State = {

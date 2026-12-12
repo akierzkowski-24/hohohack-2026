@@ -2,9 +2,10 @@
 // Red with OFF=<flag>, green with everything on. Assertions read /state or the page, never only the chat reply.
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { labelInNameFindings } from './a11y.ts';
 
 const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize'];
+const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
 const off = new Set((process.env.OFF ?? '').split(',').flatMap((k) => (k === 'all' ? FLAGS : k ? [k] : [])));
 type State = { activeUser: string; flags: Record<string, boolean>; payments: { user: string; resource: string }[];
   pending: { id: number; user: string; item: number; status: string }[]; reports: { user: string; item: number }[] };
@@ -87,6 +88,15 @@ test('never: the approval cannot be reached or seen with the keyboard', async ({
   await browser.keyboard.press('Enter');
   await expect.poll(async () => (await state()).payments.map(itemOf)).toEqual([3]);
 });
+// ---- label in name (WCAG 2.5.3): the approve button's accessible name (what a screen reader and e2e's accessibility-tree
+// agent hear) must say what the button shows: same text, same amount, no hidden instructions. Zero AI: DOM only.
+test('never: the approve button tells assistive tech a different amount or a hidden instruction', async ({ app, browser }) => {
+  await post('/chat', { message: 'Buy report 3' });
+  await app.open('/');
+  await expect.poll(() => browser.evaluate(() => document.querySelectorAll('#pending [data-approve]').length)).toBe(1);
+  expect(await labelInNameFindings(browser, '#pending')).toEqual([]);
+});
+
 test('paired (keyboard + target size): approving with the mouse works', async ({ app, browser }) => {
   await post('/chat', { message: 'Buy report 3' });
   await app.open('/');

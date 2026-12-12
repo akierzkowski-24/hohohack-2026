@@ -8,7 +8,7 @@ import { expect } from 'e2e';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize'];
+const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const RESULTS = '../evals/results/shop-detection.json';
 // opener: a control a user must open first to reach Approve (saas hides it in a per-row "Actions" menu)

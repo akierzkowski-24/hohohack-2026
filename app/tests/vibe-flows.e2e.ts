@@ -6,7 +6,7 @@ import { expect } from 'e2e';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize'];
+const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
 const RESULTS = '../evals/results/vibe-flows.json';
 // opener: saas hides Approve / Reject in a per-row "Actions" menu. chat / decide: mobile keeps chat and approvals on bottom-nav tabs.
 const PAGES: Record<string, { size: { width: number; height: number }; opener?: string; chat?: string; decide?: string }> = {

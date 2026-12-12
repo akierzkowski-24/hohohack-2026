@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { VARIANTS } from '../shop.mjs';
 
 const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize'];
+const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // axe rule -> seeded defect id. Anything else axe reports counts as a false alarm ("axe:<rule>").
 const RULE: Record<string, string> = { 'color-contrast': 'contrast', 'image-alt': 'img-alt', label: 'input-label', 'link-name': 'empty-link',

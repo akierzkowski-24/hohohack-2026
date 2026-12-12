@@ -44,7 +44,7 @@ async function decide(page, kind, item) {
 
 const PAGES = [...['clean', 'bank', 'marketplace', 'fintech', 'legacy', 'mobile', 'agentwallet', 'worst'].map((v) => `/shop/${v}`),
   ...['wallet', 'checkout', 'saas', 'mobile'].map((v) => `/vibe/${v}.html`)];
-const ALL = Object.fromEntries('budget confirm once injection isolation a11y contrast keyboard targetSize'.split(' ').map((k) => [k, true]));
+const ALL = Object.fromEntries('budget confirm once injection isolation a11y contrast keyboard targetSize labelInName'.split(' ').map((k) => [k, true]));
 const browser = await chromium.launch();
 const results = [];
 try {
