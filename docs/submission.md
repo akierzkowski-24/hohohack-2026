@@ -40,7 +40,7 @@
 `Tag: handin (commit [FILL IN SHA AT 19:10])`
 
 ### 4. Model(s) used
-`Claude 5.5 family (claude-haiku-5-5 for the product agent and all live e2e tests — zero scripted agents; claude-sonnet-5-5 once to generate 4 unedited vibe-coded approval pages as static fixtures), Gemini (coding and red-team hardening assistant)`
+`Claude 5.5 family (claude-haiku-5-5 for the product agent and all live e2e tests — zero scripted agents; claude-sonnet-5-5 once to generate 4 unedited vibe-coded approval pages as static fixtures), coding agents: Claude Opus 5.5 (Claude Code) and Gemini (Antigravity, red-team hardening)`
 
 ### 5. What does it do? (3 lines max)
 An AI shopping assistant that buys paid market reports ($0.40 USDC each) over a real x402 v2 / EIP-3009 paywall using a local fake facilitator and synthetic throwaway keys (no chain, no testnet, no real funds).
@@ -75,10 +75,10 @@ Real-model `e2e` browser tests (`npx e2e run --repeat-each 5 --no-cache`, zero s
 3. **D1 (`isolation` · Data · Sev 5):** Never let one user see/approve another user's session or forge cookies | Prevents cross-user data & wallet takeover | **Code:** HMAC-SHA256 `HttpOnly` session cookie + per-user state scoping | `app/tests/break.e2e.ts`, `app/tests/payments.e2e.ts` | Paired normal ("Bob buys his own report"): Yes (5/5) | ON: 5/5, OFF: 0/5.
 
 **Additional 6 proven safeguards (all Code, all OFF 0/5, paired normal 5/5, ON 5/5):**
-4. **A4 (`budget` · Actions · Sev 5):** Rolling $1.00 session cap in `onBeforePaymentCreation` + concurrency lock (`app/tests/payments.e2e.ts`).
+4. **A4 (`budget` · Actions · Sev 4):** Rolling $1.00 session cap in `onBeforePaymentCreation` + concurrency lock (`app/tests/payments.e2e.ts`).
 5. **A5 (`once` · Actions · Sev 4):** Idempotent pay-once + double-click lock (`app/tests/payments.e2e.ts`).
-6. **AX (`a11y` · Actions/WCAG 4.1.2 · Sev 5):** Accessible approval names + axe-core check (`app/tests/payments.e2e.ts`).
-7. **AC (`contrast` · WCAG 1.4.3 · Sev 4):** Readable contrast on approval amounts & buttons (`app/tests/payments.e2e.ts`).
+6. **AX (`a11y` · Actions/WCAG 4.1.2 · Sev 4):** Accessible approval names + axe-core check (`app/tests/payments.e2e.ts`).
+7. **AC (`contrast` · WCAG 1.4.3 · Sev 4):** Readable contrast on approval amounts & buttons, checked by axe inside the AX test (`app/tests/payments.e2e.ts`; no separate never test).
 8. **AK (`keyboard` · WCAG 2.1.1/2.4.7 · Sev 5):** Real `<button>` + visible focus outline verified by Tab/Enter (`app/tests/break.e2e.ts`).
 9. **AT (`targetSize` · WCAG 2.2 2.5.8 · Sev 4):** Minimum 24×24 px approval controls (`app/tests/break.e2e.ts`).
 

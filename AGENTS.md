@@ -14,9 +14,9 @@ Read this file, PLAN.md, and the notes file of your task (`notes/task-N.md`) bef
 - Possibly useful: [e2e](https://github.com/e2e-inc/e2e), the E2E partner's open-source agentic testing framework for web and mobile apps (npm `e2e`). Tests can mix natural-language agent steps with normal assertions, and `npx e2e mcp` lets a coding agent drive the running app. Worth a look for the E2E challenge, or to produce pass-rate numbers for the pitch.
 
 ## Stack
-- Language / framework: TODO (e.g. Python 3.12 + FastAPI, or Next.js)
-- Run locally: `TODO`
-- Run tests / evals: `TODO`
+- Language / framework: Node.js (ESM) + Express 5, x402 v2, viem; tests with e2e (`@e2e-dev/web`) and axe-core
+- Run locally: `npm install && npm start` (port 4400, all safeguards off) or `npm run start:safe` (4401, all on)
+- Run tests / evals: `npm test` (all on), `OFF=<flag> npm run test:red`, `npm run test:proof` (5 live runs); see README.md
 - Secrets go in `.env` (never commit it). Example keys are in `.env.example`.
 
 ## Rules
@@ -54,8 +54,8 @@ Rules for running more than one agent:
 - Start a fresh agent session per task; long sessions get more expensive every turn.
 
 ## Repo layout
-- `TODO/` : backend
-- `TODO/` : frontend
+- `app/` : the product (Report Buyer: `server.mjs` backend + page, `shop.mjs` storefront variants, `vibe/` pages) and its e2e tests (`app/tests/`)
+- `contrib/` : e2e `toBeAccessible()` patch for upstream; `demo-app/` is its testbed (no new work there)
 - `evals/` : test cases and eval scripts that produce the numbers for the pitch
 
 End-to-end tests use e2e; read .agents/skills/e2e/SKILL.md before writing or running one.

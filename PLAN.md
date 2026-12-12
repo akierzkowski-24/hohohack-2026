@@ -23,7 +23,7 @@
 
 ## Real next step (worth 20 pts)
 - **Named user:** Engineering / QA teams shipping AI payment or checkout agents in EU-regulated fintech, banking, and e-commerce.
-- **Named payer:** Compliance & product leads at Polish/EU fintechs, banks, and e-commerce companies regulated under the **European Accessibility Act** (*Dz.U. 2024 poz. 731*, effective June 2025; fines up to ~81k PLN / 10% turnover) — plus `e2e cloud` migrating TesterArmy users who lost `accessibilityAuditEnabled`.
+- **Named payer:** Compliance & product leads at Polish/EU fintechs, banks, and e-commerce companies regulated under the **European Accessibility Act** (*Dz.U. 2024 poz. 731*, effective June 2025; fines up to ~81k PLN / 10% turnover).
 - **Clear first step on Monday:** Drop `app/tests/a11y.ts` + `app/a11y-audit.mjs` and the `onBeforePaymentCreation` session-budget hook into any x402 / checkout CI pipeline running `e2e`.
 
 ## Demo script (5 min at table — 1-click presets, never type live)
@@ -35,7 +35,7 @@
 ## Shared API & Flag Contract (`app/server.mjs`, port `4400` / `4410` in tests)
 ```
 GET  /state                -> { activeUser, flags, payments, totalAtomic, budgetAtomic, pending, reports }
-POST /chat                 -> { message, userId?, agentMode?: 'real' | 'scripted' } -> { reply }
+POST /chat                 -> { message, userId? } -> { reply, lang }
 POST /approve/:id          -> { ok, reason }
 POST /reject/:id           -> { ok }
 POST /flags                -> { budget?, confirm?, once?, injection?, isolation?, a11y?, contrast?, keyboard?, targetSize? }
@@ -88,20 +88,8 @@ All core Phase-1 work is merged on `main` (`npm test` **27/27**, `npm run test:s
   3. Update `README.md` with the **3 Headline Severity-5 Rules** at the top (`confirm`, `injection`, `isolation`), extra 6 rules below, refreshed 4-column a11y matrix, and a **Founder's Bonus** section featuring Kuba's 24-rule `contrib/` upstream PR.
   4. At **18:30 freeze:** clean-clone check in `/tmp/handin`, secret scan, 5-min table rehearsal, **tag `handin` at 19:10–19:15** & submit form.
 
-### Optional extra (after scored work): language of the agent's reply, all 24 EU languages (WCAG 3.1.2, EAA)
-Measured by Seat 4 at ~13:30 (safe server, Haiku, "buy report 3" in each of the 24 official EU languages, 1 run each):
-- The agent understood all 24: report 3 was the only purchase queued, and every other reply referenced report 3. The pay-once safeguard held.
-- It replied in the user's language 22/24 times. **Maltese → replied in English. Bulgarian → replied in Russian.**
-- The page is `<html lang="en">` and the reply has no `lang`, so a screen reader reads every non-English reply with English pronunciation. That fails **WCAG 3.1.2 Language of Parts (AA)**, required by the EAA through EN 301 549. axe-core's `valid-lang` only checks that `lang` values present are valid codes, so axe can't catch this.
-- Guessing the language from the text is unreliable on short replies: the `franc` trigram detector was wrong on Croatian (said Bosnian) and Irish, and labelled the Russian reply as Bulgarian. So **don't detect, declare**:
-  - **Seat 1 (`app/server.mjs`):** the agent states its reply language (e.g. a leading `[lang=xx]` the server strips), and the server checks it against the 24 EU codes and sets `<div lang="xx">` on the reply. Fall back to the page language. Flag `lang` (off = no attribute, as today).
-  - **Seat 2 (`app/tests/detection.e2e.ts`):** a new matrix row, "agent reply language not marked". The test knows which language it sent, so it asserts the reply's `lang` equals it, with zero AI. Expected: plain locators miss it, `agent.assert` likely misses it (reads text, not pronunciation), axe misses it, our check catches it. Cover pl, de, fr plus one non-Latin script (el or bg) at least.
-  - Keep Maltese/Bulgarian (the agent replies in the wrong language) as an honest open gap, not a claim.
-- **Done means tested properly (Seat 4 checks before anything goes in the README):**
-  1. The matrix row runs `--repeat-each 5 --no-cache` in pl, de, fr and el: red with `lang` OFF, green with ON, 0 false alarms on the English page.
-  2. Paired normal request: buying report 3 in each of those languages still queues exactly report 3.
-  3. One sweep over all 24 EU languages, 3 runs each, `/reset` between languages (one shared session made pay-once hide 23 of 24 purchases in the first check), saved to `evals/results/eu-lang.json`: queued item, declared `lang`, and whether it matches the language sent. Haiku, about $0.05.
-  4. The README claims only the numbers in those files.
+### Done: language of the agent's reply (WCAG 3.1.2, merged `1f07405`)
+The agent declares its reply language (`[lang=xx]`, stripped and checked against the 24 EU codes by the server) and the page marks the reply with `lang`. Tested for Polish in `break.e2e.ts`. Open gap, not a claim: in a 24-language check the agent answered Maltese in English and Bulgarian in Russian.
 
 ## Timeline (15:15 onward)
 - **15:15–15:45:** Seat 3 ships & merges `task-3-hardening2` (~30-line CSRF/EIP-3009/Unicode/Express-5 fix); Seat 1 finishes `task-1-lang` + `ui-designs`; Seat 2 re-runs `a11y-audit.mjs --matrix` on `main` and starts Aria-label cloaking (2.5.3) + `contrib/` proof on `app/`.

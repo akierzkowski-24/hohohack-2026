@@ -17,7 +17,7 @@ Upstream snapshot: `e2e-inc/e2e` @ `5f3ed8d` (12.12.2026 11:11). Upstream merges
 
 ## Bonus: something e2e can't do yet (founder's wish)
 
-A replicable metric that failed before and works now, with the before/after run committed. Web3 candidates, including one **verified failing today** (a seed phrase split across elements leaks 12/12 words to the model), are in [WEB3.md](WEB3.md). General candidates:
+A replicable metric that failed before and works now, with the before/after run committed. Web3 candidates, including one **verified failing today** (a seed phrase split across elements leaks 12/12 words to the model), are in `WEB3.md` on branch `archive/research` (not part of the hand-in). General candidates:
 - **Deterministic replay of `agent.assert()`** (#2859, no PR): today judgments always run live, so the same "never" verdict can flip between runs and costs a model call every time. Metric: verdict stability over `--repeat-each N` and cost per rerun, before vs after.
 - **Safeguard on/off as a first-class run:** e2e has no built-in way to run a rule with a switch on and off and report "green on / red off". Today it's manual. Metric: rule points computed by e2e itself, reproducible by anyone with one command.
 - **Expectation coverage** (#2574, no PR): a report can pass while required checks never ran. Metric: a suite that falsely passes before and fails correctly after.
