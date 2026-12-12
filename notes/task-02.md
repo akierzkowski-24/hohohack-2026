@@ -1,5 +1,11 @@
 # Task 2 notes (Seat 2: accessibility engine)
 
+### 13:45, Jakub / Claude (Claude Code): demo shop
+- Done: demo-app/ (Santa's Gift Shop from e2e-demo) brought onto task-2-a11y as a self-contained project (own package.json, e2e.config.ts, .gitignore). Redesigned UI, new F4/F5 (e2e catches) and A11Y-11..19 (e2e misses). e2e 9 green / 5 red = F1-F5. demo-app/a11y-audit.mjs catches 19/19, axe alone 3/19. Table in demo-app/BUGS.md.
+- Next step: Seat 4 may want root scripts, e.g. "demo:start": "npm --prefix demo-app start", "demo:test": "npm --prefix demo-app test", "demo:a11y": "npm --prefix demo-app run a11y" (plus npm --prefix demo-app install in postinstall).
+- Assumptions made: Jakub meant the demo shop, not app/ (server.mjs is Seat 1's).
+- Gotchas: no fixed version of the shop, so the audit's false-alarm rate on the shop is not measured.
+
 ### 13:45, Jakub / Claude (Claude Code)
 - Done: full matrix, 5 live runs per row (--repeat-each 5 --no-cache), in `evals/results/a11y-detection.json`. Combined suite: 4/4 breaks caught 5/5, 0/5 false alarms. axe alone: 2/4 (misses keyboard + targetSize). Plain locators: 0/4. agent.assert (vision): fails all 4 breaks but also 5/5 on the fixed page (inconclusive), so it cannot separate broken from fixed.
 - Next step: when Seat 1 merges keyboard/targetSize flags, rerun `cd app && node a11y-audit.mjs --matrix` on main to replace the numbers (they were measured with the patch below applied locally).
