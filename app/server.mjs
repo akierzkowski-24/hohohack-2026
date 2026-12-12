@@ -369,25 +369,8 @@ app.post('/reset', (req, res) => {
 });
 app.get('/', (req, res) => {
   if (!verifySession(cookieOf(req, 'rb_session'))) setSessionCookie(res, 'alice');
-  res.type('html').send(req.query.look === 'calm' ? PAGE.replace('</style>', CALM + '</style>') : PAGE);
+  res.type('html').send(PAGE);
 });
-// Opt-in light look (/?look=calm): calm, editorial finance style. CSS only, same page; the default page tests and evidence use is unchanged.
-// The seeded defects (.faint, .tiny, .nofocus, icon-only) keep failing in this look too.
-const CALM = `
-:root{color-scheme:light}body{background:#f7f3ee;color:#1c1c1c;font:16px/1.6 system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;padding:28px 20px 56px}
-h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.02em}h1{font-size:34px}h2{font-size:22px;margin:0 0 14px}
-h3.sub{color:#5b5650;letter-spacing:.08em}.who,.hint,.catalog,#state,#total,label,nav{color:#5b5650}.who strong{color:#1c1c1c}
-a{color:#1c1c1c;text-underline-offset:3px}section{background:#fff;border:1px solid #e4ddd2;border-radius:4px;padding:24px}
-button{color:#1c1c1c;background:#efe9e1;border:1px solid #ddd4c7;border-radius:4px}button:hover{background:#e6ded3}
-#send{background:#1c1c1c;border-color:#1c1c1c;color:#fff;font-weight:600}
-.on{background:#e7f2ea;border-color:#b9d8c3;color:#1d5a34}.off{background:#f8e7e4;border-color:#e3b8b3;color:#8a2a22}
-textarea{background:#fff;color:#1c1c1c;border-color:#d9d1c5}progress{accent-color:#1c1c1c}
-.chat li,#pending li{background:#fbf9f6;border-color:#ebe4da}.chat li.you{background:#f1ebe3}.chat b{color:#5b5650}
-#pending [data-approve]{background:#1d5a34;border-color:#1d5a34;color:#fff}
-#audit li{color:#5b5650}#audit .blocked b{color:#a3261c}#audit .paid b{color:#1d6b3f}#audit .signature b,#audit .quote b{color:#2f4f8f}
-#chat:empty::before,#pending:empty::before,#reports:empty::before,#ledger:empty::before,#audit:empty::before{color:#5b5650}
-.faint{color:#d6d0c8}button.faint,#pending [data-approve].faint{background:#f5f1eb;border-color:#ede7de;color:#d6d0c8}
-`;
 // Storefront variants with seeded accessibility defects (task 2 detection targets), see shop.mjs.
 // Demo navigation: a way back to the main page, added while serving. The page files and generators stay unedited.
 const BACK = '<style>[data-demo-back] a:focus-visible{outline:2px solid #fff!important;outline-offset:2px}</style><p data-demo-back style="margin:0;padding:6px 12px;background:#111;border-bottom:1px solid #444;font:600 14px/1.4 system-ui,sans-serif"><a href="/" style="display:inline-block;min-height:24px;padding:2px 4px;color:#fff;text-decoration:underline">← Back to Report buyer</a></p>';
