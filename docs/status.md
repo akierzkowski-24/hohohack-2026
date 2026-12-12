@@ -1,15 +1,15 @@
 # Live status (Seat 4 overview, updated about every 20 min)
 
-**Last update: 15:14** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 15:34** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
-**Everything is merged (14:57).** `main` = all of Seat 1, Seat 3 (hardening + 5-run red proofs for all 9 safeguards), Seat 2's `app/` work and `contrib/`. `npm test` on `main`: **27/27** (1 live run). Remaining before the tag: final 27-test 5-run proof at the freeze (Seat 3), Seat 2 matrix re-run on `main`, Adam's call on `demo-app/`.
+`main` (`96ed251`): everything merged incl. `task-1-lang` (reply `lang`, WCAG 3.1.2 + thinking-signature fix). `npm test` **28/28**. Flag matrix re-run on `main`: each safeguard red only on its own never test. Plan grew at 15:15 (`34d6d7b`): 3 more branches before 17:30, see `docs/demo-checklist.md`.
 
-## Next phase (from 15:10): no new scope
-- Seat 1: reply-language fix (WCAG 3.1.2, `lang` on the agent's reply, no new flag), branch `task-1-lang`, time box 16:30. Not pushed yet.
-- Someone has a new branch `ui-designs` (local, in the main checkout, uncommitted `server.mjs` edits + `app/tests/vibe-flows.e2e.ts`). Not on origin yet; tell Seat 4 before merging, and keep it to bug fixes / UI.
-- Seat 3: final 27-test `--repeat-each 5 --no-cache` proof at the freeze.
-- Team: pitch script around 3 rules (confirm, injection, isolation) + the a11y matrix; one-sentence product answer ("a test kit that proves an AI agent's payment approvals can't be tricked and work for everyone; Report Buyer is where we prove it"); check whether the form needs one ≤2 min red-run video (we have 6 separate clips); decide `demo-app/`.
+## Waiting to merge (each: rebased on `main`, `npm test` green, Adam's go)
+- `ui-designs` (dark wallet main page, `test:flows` 40/40): reports 28/28 + 24/24 + 40/40 on `main`; a11y matrix re-run on the restyled page, verdicts identical (Seat 4 checked). **Local only, waiting for Adam's go to push.**
+- `task-3-hardening2` (CSRF, EIP-3009 expiry/nonce, Unicode/taint, body guard): due 15:45, not pushed.
+- `task-1-ui` (audit log + UI polish) and `task-2-a11y-final` (matrix re-run on `main`, label-in-name 2.5.3, `contrib/` EN summary): due 17:30, not pushed.
+- Rule: anything not green by 17:30 stays out. Seat 3's final 5× proof must include `OFF=injection` (the taint-lockout changed after its last red proof).
 
 ## Still open on the scored side
 - Kuba pushed `contrib/` work to `main` again (`e26c48e`: `toBeAccessible()` 18 rules, 7/7 broken red, 7/7 fixed green). Founder's-bonus material; still no re-run of the `app/` matrix on `main`.
