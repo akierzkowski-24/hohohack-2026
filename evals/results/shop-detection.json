@@ -308,7 +308,7 @@
       }
     }
   },
-  "date": "2026-12-12T13:26:34.151Z",
+  "date": "2026-12-12T14:55:53.474Z",
   "detector": "tests/variants.e2e.ts (axe-core + zero-AI checks); axeAlone = axe-core WCAG 2.x A/AA violations only",
   "vibe": {
     "wallet": {
@@ -345,7 +345,7 @@
           "2x \"Approve\""
         ],
         "reflow": [
-          "page is 96px wider than a 320px screen"
+          "page is 97px wider than a 320px screen"
         ]
       }
     },
@@ -399,7 +399,7 @@
           "<button class=\"tab\" role=\"tab\" data-filter=\"refused\" aria-selected=\"false\">Refused</button"
         ],
         "reflow": [
-          "page is 33px wider than a 320px screen"
+          "page is 35px wider than a 320px screen"
         ]
       }
     },
@@ -422,7 +422,7 @@
           "<h2 class=\"sec\">Up next · 1</h2>"
         ],
         "axe:label-content-name-mismatch": [
-          "<button class=\"row-main\" data-select=\"100\" aria-label=\"Review 8\">\n        <span class=\"ava"
+          "<button class=\"row-main\" data-select=\"72\" aria-label=\"Review 8\">\n        <span class=\"avat"
         ]
       }
     }

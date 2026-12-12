@@ -126,8 +126,10 @@ for (const [name, v] of Object.entries(VARIANTS)) {
     }
     await expect.poll(async () => (await state()).payments.length).toBe(2);
     const announced = () => browser.evaluate(() => [...document.querySelectorAll('[role=status],[role=alert],[aria-live]')].some((e) => /approved/i.test(e.textContent ?? '')));
+    // the toast appears once the browser gets the /approve response, which can be after the ledger already shows the payment
     let spoken = false;
-    for (let i = 0; i < 10 && !spoken; i++) spoken = await announced();
+    const until = Date.now() + 5000;
+    while (!spoken && Date.now() < until) { spoken = await announced(); if (!spoken) await new Promise((r) => setTimeout(r, 100)); }
     if (!spoken) found.add('toast-silent');
 
     // 7. the orders subpage has its own title
