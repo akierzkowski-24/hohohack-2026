@@ -6,6 +6,9 @@
 **All four merge steps done at 14:30** (core + Seat 2 `app/` + `task-1-shop`). On `main`: `npm test` 18/18, `npm run test:sites` 24/24 (zero model calls). README has every number, recomputed from the results files. Kuba pushed `demo-app/` + `contrib/` straight to `main`; Adam is talking to him.
 
 ## Still open on the scored side
+- **New on `task-3-safety` (not merged):** red-team hardening fixed 3 real bypasses with everything ON: double-click approve paid twice, 3 parallel approves beat the $1 budget ($1.20), and `/chat {userId:'alice'}` while signed in as Bob leaked Alice's report. Plus Polish ranges ("od 1 do 5") in the item parser and 3 regression tests. Proof: **105/105 (21 tests × 5 live, `--no-cache`)**. One small conflict with `task-1-fix` in `server.mjs` (both added an empty-reply fallback; keep main's, it says what was bought). **Seat 4 merges on Adam's go.**
+- Seat 3 still has uncommitted edits to `app/server.mjs` (Seat 1's file; Seat 1 is done, so fine, but commit them before the next merge).
+- Kuba pushed `contrib/` work to `main` again (`e26c48e`: `toBeAccessible()` 18 rules, 7/7 broken red, 7/7 fixed green). Founder's-bonus material; still no re-run of the `app/` matrix on `main`.
 - ✅ 14:35: `task-1-fix` merged (empty-reply bug: thinking used all of `max_tokens: 400`; now 1500 + fallback text). `npm test` on `main` 18/18. **Seat 3: update `docs/open-gaps.md` gap #6**, the empty reply is fixed (keep the preset double-submit part).
 - **Injection (O1) has only 2 runs** (on 2/2, off 0/2), not 5. Seat 3: `OFF=injection npm run test:proof` on `main` and update `report-buyer.json`. Same for `targetSize` (red in the 1-run matrix only).
 - Seat 2: re-run `cd app && node a11y-audit.mjs --matrix` on `main` (current numbers used a pre-merge server patch).
