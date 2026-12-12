@@ -66,7 +66,7 @@ We break the payment approval list on purpose and compare which check notices (5
 | 18×18 px approve buttons (2.2 2.5.8) | misses 5/5 | catches 5/5 | **misses 5/5** | catches 5/5 |
 | Fixed page (false alarms) | none | **false alarm or inconclusive 5/5** | none | none |
 
-So: plain locators miss everything, axe misses the keyboard trap and the tiny targets, and e2e's AI judge flags every page including the fixed one, so it can't tell broken from fixed. Only the combined suite separates them, with zero model calls. Source: [`evals/results/a11y-detection.json`](evals/results/a11y-detection.json), 5 live runs per cell; re-run on the restyled page, rebased on `main` 96ed251 (12.12, 15:30): identical in every cell.
+So: plain locators miss everything, axe misses the keyboard trap and the tiny targets, and e2e's AI judge flags every page including the fixed one, so it can't tell broken from fixed. Only the combined suite separates them, with zero model calls. Source: [`evals/results/a11y-detection.json`](evals/results/a11y-detection.json), 5 live runs per cell; re-run on merged `main` dab92de (12.12, 16:35, after the restyle and hardening merges): identical in every cell.
 
 The axe, keyboard, focus and target-size checks make zero model calls and return WCAG criterion ids.
 
