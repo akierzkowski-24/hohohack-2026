@@ -1,9 +1,14 @@
 # Live status (Seat 4 overview, updated about every 20 min)
 
-**Last update: 13:51** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 13:54** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
 Right direction and ahead of schedule: all three branches are pushed and **merge with no conflicts**. A trial merge ran **20/22 green** on the first live run (all safeguards on). Three things block merging to `main`, listed below.
+
+## Since 13:51
+- Seat 3 is fixing blocker 1 (uncommitted in its worktree): the `#scripted` injection test is removed and the port now reads `E2E_PORT`. It has also merged the latest `main` + `task-1-server` locally (`0481b08`, not pushed).
+- Blocker 2 (`/chat` 500) is not fixed yet in `server.mjs`.
+- **New conflict risk:** Seat 1 still has uncommitted edits to `app/tests/payments.e2e.ts` (Seat 3's file), overlapping Seat 3's edits. Seat 1: drop them (`git checkout app/tests/payments.e2e.ts`); Seat 3 owns that file.
 
 ## Trial merge (13:45, throwaway copy, `npm test` = payments + break, safeguards on, 1 live run)
 - 20/22 passed. Every "never" test and its paired request passed except one pair.
