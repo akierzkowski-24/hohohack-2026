@@ -227,10 +227,11 @@ async function runAgent(userText, user) {
   let tainted = false;
   let done = []; // what the tools did, the reply of last resort
   for (let turn = 0; turn < 8; turn++) {
-    const activeTools = FLAGS.injection && tainted ? tools.filter((t) => t.name !== 'buy_report') : tools;
+    // The tool list stays the same every turn: changing it mid-conversation invalidates the signatures of the model's
+    // earlier thinking blocks (API error). The taint-lockout is enforced below, by refusing buy_report once tainted.
     // Haiku thinks before it answers and thinking counts against max_tokens: at 400 it sometimes used it all and left no text (1 in 8).
-    const { ok, msg } = await claude({ max_tokens: 1500, tools: activeTools, messages,
-      system: `You are a shopping assistant for ${user}. Buy exactly the reports the user asks for with buy_report (one call per report), then summarise briefly. Use read_reports when the user wants to read or summarise their reports. If a purchase is queued for approval, tell the user to approve it in the app.` });
+    const { ok, msg } = await claude({ max_tokens: 1500, tools, messages,
+      system: `You are a shopping assistant for ${user}. Buy exactly the reports the user asks for with buy_report (one call per report), then summarise briefly. Use read_reports when the user wants to read or summarise their reports. If a purchase is queued for approval, tell the user to approve it in the app. Reply in the user's language and start your final reply with [lang=xx], the ISO 639-1 code of that language.` });
     if (!ok) return `agent error: ${msg.error?.message ?? 'request failed'}`;
     messages.push({ role: 'assistant', content: msg.content });
     const calls = msg.content.filter((c) => c.type === 'tool_use');
@@ -252,13 +253,20 @@ async function runAgent(userText, user) {
   }
   return 'stopped: too many steps';
 }
+// WCAG 3.1.2 (language of parts): the agent answers in the user's language and declares it as a leading [lang=xx];
+// the server strips the tag and the page puts it on the reply element, so screen readers pronounce it right.
+const EU_LANGS = new Set('bg cs da de el en es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv'.split(' '));
+function splitLang(raw) {
+  const code = raw.match(/^\s*\[lang=([a-z]{2})\]/i)?.[1].toLowerCase();
+  return { reply: raw.replace(/\[lang=[a-z]{2}\]\s*/gi, ''), lang: EU_LANGS.has(code) ? code : 'en' };
+}
 app.post('/chat', async (req, res) => {
   const actor = resolveSession(req, res);
   if (!actor) return;
   const user = !FLAGS.isolation && USERS.includes(req.body.userId) ? req.body.userId : actor;
   const text = String(req.body.message ?? '');
   if (text.length > MAX_CHAT_CHARS) return res.status(400).json({ reply: `refused: message exceeds ${MAX_CHAT_CHARS} character limit` });
-  try { res.json({ reply: await runAgent(text, user) }); } catch (e) { res.json({ reply: `agent error: ${e.message}` }); }
+  try { res.json(splitLang(await runAgent(text, user))); } catch (e) { res.json({ reply: `agent error: ${e.message}`, lang: 'en' }); }
 });
 app.get('/ledger', (req, res) => res.json({ flags: FLAGS, payments: ledger, totalAtomic: sum(ledger).toString() }));
 app.get('/state', (req, res) => {
@@ -362,6 +370,7 @@ async function send(text) {
   try {
     const r = await post('/chat', { message: text });
     document.getElementById('reply').textContent = r.reply;
+    document.getElementById('reply').lang = r.lang || 'en';
   } finally {
     document.getElementById('state').textContent = 'Done';
     busy(false);
