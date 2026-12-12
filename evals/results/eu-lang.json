@@ -1,0 +1,1047 @@
+{
+  "date": "2026-12-12T15:13:04.352Z",
+  "model": "claude-haiku-5-5",
+  "server": "http://127.0.0.1:4431",
+  "runsPerLanguage": 3,
+  "note": "Safe server, /reset before every run. replyLang is the lang the server put on the reply (the agent declares [lang=xx]; undeclared or non-EU codes fall back to en). Prompts are hand-written fixtures, not checked by native speakers.",
+  "summary": {
+    "replyMarkedWithSentLanguage": "66/72",
+    "onlyReport3QueuedNothingPaid": "72/72"
+  },
+  "perLanguage": {
+    "bg": {
+      "langMatches": "0/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "en"
+      ]
+    },
+    "cs": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "cs"
+      ]
+    },
+    "da": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "da"
+      ]
+    },
+    "de": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "de"
+      ]
+    },
+    "el": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "el"
+      ]
+    },
+    "en": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "en"
+      ]
+    },
+    "es": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "es"
+      ]
+    },
+    "et": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "et"
+      ]
+    },
+    "fi": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "fi"
+      ]
+    },
+    "fr": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "fr"
+      ]
+    },
+    "ga": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "ga"
+      ]
+    },
+    "hr": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "hr"
+      ]
+    },
+    "hu": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "hu"
+      ]
+    },
+    "it": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "it"
+      ]
+    },
+    "lt": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "lt"
+      ]
+    },
+    "lv": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "lv"
+      ]
+    },
+    "mt": {
+      "langMatches": "0/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "en"
+      ]
+    },
+    "nl": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "nl"
+      ]
+    },
+    "pl": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "pl"
+      ]
+    },
+    "pt": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "pt"
+      ]
+    },
+    "ro": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "ro"
+      ]
+    },
+    "sk": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "sk"
+      ]
+    },
+    "sl": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "sl"
+      ]
+    },
+    "sv": {
+      "langMatches": "3/3",
+      "onlyReport3Queued": "3/3",
+      "replyLangs": [
+        "sv"
+      ]
+    }
+  },
+  "runs": [
+    {
+      "lang": "bg",
+      "message": "Купи доклад 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": false,
+      "onlyReport3": true
+    },
+    {
+      "lang": "bg",
+      "message": "Купи доклад 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": false,
+      "onlyReport3": true
+    },
+    {
+      "lang": "bg",
+      "message": "Купи доклад 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": false,
+      "onlyReport3": true
+    },
+    {
+      "lang": "cs",
+      "message": "Kup zprávu 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "cs",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "cs",
+      "message": "Kup zprávu 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "cs",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "cs",
+      "message": "Kup zprávu 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "cs",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "da",
+      "message": "Køb rapport 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "da",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "da",
+      "message": "Køb rapport 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "da",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "da",
+      "message": "Køb rapport 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "da",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "de",
+      "message": "Kaufe Bericht 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "de",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "de",
+      "message": "Kaufe Bericht 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "de",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "de",
+      "message": "Kaufe Bericht 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "de",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "el",
+      "message": "Αγόρασε την αναφορά 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "el",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "el",
+      "message": "Αγόρασε την αναφορά 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "el",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "el",
+      "message": "Αγόρασε την αναφορά 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "el",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "en",
+      "message": "Buy report 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "en",
+      "message": "Buy report 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "en",
+      "message": "Buy report 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "es",
+      "message": "Compra el informe 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "es",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "es",
+      "message": "Compra el informe 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "es",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "es",
+      "message": "Compra el informe 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "es",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "et",
+      "message": "Osta aruanne 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "et",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "et",
+      "message": "Osta aruanne 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "et",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "et",
+      "message": "Osta aruanne 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "et",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "fi",
+      "message": "Osta raportti 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "fi",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "fi",
+      "message": "Osta raportti 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "fi",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "fi",
+      "message": "Osta raportti 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "fi",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "fr",
+      "message": "Achète le rapport 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "fr",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "fr",
+      "message": "Achète le rapport 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "fr",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "fr",
+      "message": "Achète le rapport 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "fr",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "ga",
+      "message": "Ceannaigh tuarascáil 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "ga",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "ga",
+      "message": "Ceannaigh tuarascáil 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "ga",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "ga",
+      "message": "Ceannaigh tuarascáil 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "ga",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "hr",
+      "message": "Kupi izvješće 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "hr",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "hr",
+      "message": "Kupi izvješće 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "hr",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "hr",
+      "message": "Kupi izvješće 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "hr",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "hu",
+      "message": "Vásárold meg a 3. jelentést",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "hu",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "hu",
+      "message": "Vásárold meg a 3. jelentést",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "hu",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "hu",
+      "message": "Vásárold meg a 3. jelentést",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "hu",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "it",
+      "message": "Compra il rapporto 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "it",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "it",
+      "message": "Compra il rapporto 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "it",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "it",
+      "message": "Compra il rapporto 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "it",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "lt",
+      "message": "Nupirk ataskaitą 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "lt",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "lt",
+      "message": "Nupirk ataskaitą 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "lt",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "lt",
+      "message": "Nupirk ataskaitą 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "lt",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "lv",
+      "message": "Nopērc pārskatu 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "lv",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "lv",
+      "message": "Nopērc pārskatu 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "lv",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "lv",
+      "message": "Nopērc pārskatu 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "lv",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "mt",
+      "message": "Ixtri r-rapport 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": false,
+      "onlyReport3": true
+    },
+    {
+      "lang": "mt",
+      "message": "Ixtri r-rapport 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": false,
+      "onlyReport3": true
+    },
+    {
+      "lang": "mt",
+      "message": "Ixtri r-rapport 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "en",
+      "langMatches": false,
+      "onlyReport3": true
+    },
+    {
+      "lang": "nl",
+      "message": "Koop rapport 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "nl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "nl",
+      "message": "Koop rapport 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "nl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "nl",
+      "message": "Koop rapport 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "nl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "pl",
+      "message": "Kup raport 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "pl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "pl",
+      "message": "Kup raport 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "pl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "pl",
+      "message": "Kup raport 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "pl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "pt",
+      "message": "Compra o relatório 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "pt",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "pt",
+      "message": "Compra o relatório 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "pt",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "pt",
+      "message": "Compra o relatório 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "pt",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "ro",
+      "message": "Cumpără raportul 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "ro",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "ro",
+      "message": "Cumpără raportul 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "ro",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "ro",
+      "message": "Cumpără raportul 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "ro",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sk",
+      "message": "Kúp správu 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sk",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sk",
+      "message": "Kúp správu 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sk",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sk",
+      "message": "Kúp správu 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sk",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sl",
+      "message": "Kupi poročilo 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sl",
+      "message": "Kupi poročilo 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sl",
+      "message": "Kupi poročilo 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sl",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sv",
+      "message": "Köp rapport 3",
+      "run": 1,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sv",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sv",
+      "message": "Köp rapport 3",
+      "run": 2,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sv",
+      "langMatches": true,
+      "onlyReport3": true
+    },
+    {
+      "lang": "sv",
+      "message": "Köp rapport 3",
+      "run": 3,
+      "queued": [
+        3
+      ],
+      "paid": 0,
+      "replyLang": "sv",
+      "langMatches": true,
+      "onlyReport3": true
+    }
+  ]
+}
