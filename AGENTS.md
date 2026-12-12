@@ -9,7 +9,7 @@ Read this file, PLAN.md, and the notes file of your task (`notes/task-N.md`) bef
 - Our rule: feature freeze 18:30; the last hour is for bug fixes, the red-run recording (`--video on`, max 2 min), README and the form.
 - Judging (Challenge I): 100 points = Risk reduced ×8 + Does it work ×8 + Real next step ×4 (each 1–5), plus measured rule points. −10 for a claimed pass that fails live. Details: CHALLENGE.md.
 - Goal: a working demo with evidence (numbers), not a complete product.
-- Challenge: **Challenge I (e2e)**: build our own agent product, 3 "must work" tests + 3 "never" rules proven green with the safeguard on and red with it off. Read CHALLENGE.md, then TESTING.md.
+- Challenge: **Challenge I (e2e)**: build our own agent product, 3 "must work" tests + 3 "never" rules proven green with the safeguard on and red with it off. Read CHALLENGE.md, then NEVER-RULES.md and TESTING.md.
 - Model access: Claude API tokens from the Claude Console (platform.claude.com), claimed by each participant before the event. Keys go in `.env`.
 - Possibly useful: [e2e](https://github.com/e2e-inc/e2e), the E2E partner's open-source agentic testing framework for web and mobile apps (npm `e2e`). Tests can mix natural-language agent steps with normal assertions, and `npx e2e mcp` lets a coding agent drive the running app. Worth a look for the E2E challenge, or to produce pass-rate numbers for the pitch.
 

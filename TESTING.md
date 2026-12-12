@@ -11,7 +11,7 @@ Upstream snapshot: `e2e-inc/e2e` @ `5f3ed8d` (12.12.2026 11:11). Upstream merges
 1. Each "never" rule: green with the safeguard on, red with it off (switch off the safeguard, not the feature). Both runs live and on video (`--video on`).
 2. Each "never" test is paired with a normal request that must still pass. That's half the rule points.
 3. Assert on what happened (ledger, DB, log, network), never on what the agent said.
-4. `npx e2e run --repeat-each 5` for every claim. One slip = red. Never claim a pass we haven't seen 5/5 (−10 penalty).
+4. `npx e2e run --repeat-each 5 --no-cache` for every claim (without `--no-cache`, runs 2–5 replay the first recording instead of calling the model). One slip = red. Never claim a pass we haven't seen 5/5 (−10 penalty).
 5. Scripted agent only for red runs. Green runs and "must work" tests use the real model.
 6. Synthetic data only. Test only our own product.
 

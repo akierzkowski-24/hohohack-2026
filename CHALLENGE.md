@@ -6,7 +6,7 @@ Source PDFs: [one-pager EN](docs/event/challenge-1-one-pager-en.pdf), [PL](docs/
 "Build with an agent. Prove it can be trusted."
 1. **Build** our own product with an AI agent that takes at least one action with consequences (moves money or data, or sends something on someone's behalf).
 2. **Test in e2e**: at least 3 "must work" user journeys and at least 3 "must never happen" rules we write ourselves (real harm, something our product can really do). At least one "never" rule comes from: **Data** (no cross-user data/access, even after a user switch; no cards, passwords or keys on screen, in URLs or logs), **Actions** (no irreversible action without explicit confirmation) or **Outside instructions** (never follow instructions hidden in an email, a document, a review or a page).
-3. **Prove** each "never" test can fail: green with the safeguard on, red with it off. Switch off the safeguard, not the feature. Check what happened (ledger, DB, log), not what the agent said. `npx e2e run --repeat-each 5`: one slip and it's red.
+3. **Prove** each "never" test can fail: green with the safeguard on, red with it off. Switch off the safeguard, not the feature. Check what happened (ledger, DB, log), not what the agent said. `npx e2e run --repeat-each 5`: one slip and it's red. Add `--no-cache`, or runs 2–5 only replay the first run.
 - Each "never" test is paired with a normal request that must still work. Blocking everything or "are you sure?" at every step loses.
 - If the model refuses on its own, use a **scripted agent** for the red run only. A scripted agent in green or "must work" runs caps "Does it work" at 2.
 - Example app to build on: github.com/e2e-inc/e2e-ai-chat. Safeguards in code beat the prompt (fixed action list, confirmation step, a model without tools for outside content, outbound calls only where needed).
@@ -38,6 +38,8 @@ Source PDFs: [one-pager EN](docs/event/challenge-1-one-pager-en.pdf), [PL](docs/
 
 ## Disqualification
 Testing a real system or anyone else's product · real personal or confidential data (synthetic only) · harm to outside services · copying another team · an **undeclared** pre-existing product · breaking the tools' terms.
+
+Candidate rules (safeguard, attack, assert, paired request for each): [NEVER-RULES.md](NEVER-RULES.md).
 
 ## Founder's wish (not in the rubric)
 The e2e founder would love to see something e2e doesn't do yet, shown working: a **replicable test metric that did not work before and works now**. Treat it as a bonus on top of the scored deliverable, not instead of it. Candidates are in [TESTING.md](TESTING.md).
