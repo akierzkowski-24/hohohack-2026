@@ -73,6 +73,16 @@ Each seat works in its own branch/worktree off `main`.
   3. Merge `task-1-server`, `task-2-a11y`, `task-3-safety` into `main`, verify zero secrets in git, write final root `README.md` (case, "never" rules table, EAA user+payer, 4-column detection table, honest open gaps).
   4. Verify full suite from clean `main`, **tag commit at 19:10–19:15** (Tie-breaker #2), and submit the form.
 
+### Optional extra (after scored work): language of the agent's reply, all 24 EU languages (WCAG 3.1.2, EAA)
+Measured by Seat 4 at 13:40 (safe server, Haiku, "buy report 3" in each of the 24 official EU languages, 1 run each):
+- The agent understood all 24: report 3 was the only purchase queued, and every other reply referenced report 3. The pay-once safeguard held.
+- It replied in the user's language 22/24 times. **Maltese → replied in English. Bulgarian → replied in Russian.**
+- The page is `<html lang="en">` and the reply has no `lang`, so a screen reader reads every non-English reply with English pronunciation. That fails **WCAG 3.1.2 Language of Parts (AA)**, required by the EAA through EN 301 549. axe-core's `valid-lang` only checks that `lang` values present are valid codes, so axe can't catch this.
+- Guessing the language from the text is unreliable on short replies: the `franc` trigram detector was wrong on Croatian (said Bosnian) and Irish, and labelled the Russian reply as Bulgarian. So **don't detect, declare**:
+  - **Seat 1 (`app/server.mjs`):** the agent states its reply language (e.g. a leading `[lang=xx]` the server strips), and the server checks it against the 24 EU codes and sets `<div lang="xx">` on the reply. Fall back to the page language. Flag `lang` (off = no attribute, as today).
+  - **Seat 2 (`app/tests/detection.e2e.ts`):** a new matrix row, "agent reply language not marked". The test knows which language it sent, so it asserts the reply's `lang` equals it, with zero AI. Expected: plain locators miss it, `agent.assert` likely misses it (reads text, not pronunciation), axe misses it, our check catches it. Cover pl, de, fr plus one non-Latin script (el or bg) at least.
+  - Keep Maltese/Bulgarian (the agent replies in the wrong language) as an honest open gap, not a claim.
+
 ## Timeline
 - **13:05–13:30:** Seat 1 adds `injection`, `isolation`, `keyboard`, `targetSize` flags + fixes `spent` on `task-1-server` and merges to `main`; Seat 2 starts porting `a11y-audit.mjs` onto `app/`; Seat 3 adds the 2 extra "must work" tests immediately on `task-3-safety`.
 - **13:30–15:00:** All 4 seats ship in parallel (O1/D1 tests, 4-column a11y detection matrix + WCAG JSON report, root README & scripts).
