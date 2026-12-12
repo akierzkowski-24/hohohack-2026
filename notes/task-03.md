@@ -11,7 +11,7 @@
   - Also added Polish range support (`od 1 do 5` / `–`) in `namedItems`, fallback text if model stops without a text block, and disabled `Send`/presets while `Working`.
   - Added 3 fast adversarial regression tests in `app/tests/payments.e2e.ts` (now 21 total tests across `payments.e2e.ts` + `break.e2e.ts`), updated `docs/open-gaps.md`.
   - Zero line overlap with `task-1-shop` in `app/server.mjs`.
-- In progress: full `--repeat-each 5 --no-cache` proof (`21 × 5 = 105` live runs) running in background on `E2E_PORT=4435`.
+- Verified (`0428851`): full `npm run test:proof` (`tests/payments.e2e.ts` + `tests/break.e2e.ts`, `--repeat-each 5 --no-cache --workers 1`) = **105/105 passed (21/21 tests passed all 5 live runs, 5m 29s, 0 flakes, 0 scripted agents)**. Recorded in `evals/results/report-buyer.json`.
 
 ### 14:13, Adam / Antigravity (Gemini Pro)
 - Done (unblocked Seat 4 merge — resolved Blocker #1 + `open-gaps.md` corrections from `docs/status.md`):
