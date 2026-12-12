@@ -8,13 +8,13 @@ So we added one line to e2e itself: `expect(context).toBeAccessible()`. Plain e2
 
 We proved it on Hold My Wallet, our AI agent that pays for you.
 
-| | e2e today | e2e + our `toBeAccessible()` |
+| | e2e today | e2e + our zero-AI checks |
 |---|:-:|:-:|
 | Shop bugs caught | **0/29** | **29/29** |
 | Storefront defects caught | **0/68** | **68/68** (axe alone: 17) |
 | False alarms, fixed page | 0/5 | **0/5** |
 
-One line in a test, zero AI calls. e2e's own AI judge (`agent.assert`) failed our fixed page in 5 of 5 runs (inconclusive every time). Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json) (one of the 29, a 60 s timeout, is caught by e2e's clock).
+One line in a test, zero AI calls. e2e's own AI judge (`agent.assert`) failed our fixed page in 5 of 5 runs (inconclusive every time). Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json) (one of the 29, a 60 s timeout, is caught by e2e's clock). The 29/29 row is the `contrib/` matcher `toBeAccessible()`; the 68/68 and fixed-page rows are the same kinds of checks in `app/tests/a11y.ts` (axe-core + keyboard, focus, target size, label in name). Making them one implementation is the Monday step.
 
 ## Check it yourself
 ```bash
@@ -22,7 +22,7 @@ npm install && cp .env.example .env   # put your ANTHROPIC_API_KEY in .env (only
 npm run contrib:demo                  # the e2e patch: red on the broken shop, green on the fixed one (no API key, ~3-6 min first run)
 OFF=confirm npm run test:core         # the agent: one safeguard off, its "never" test goes red (without OFF=: all green)
 ```
-`npm run start:safe` opens the agent at http://localhost:4401 with every safeguard on; `/compare` shows the detection table. All switches and commands: [Run it](#run-it-one-command-each-from-the-repo-root).
+`npm run start:safe` opens the agent at http://localhost:4401 with every safeguard on; `/compare` shows the detection table, `/?look=calm` is the same page in a light look. All switches and commands: [Run it](#run-it-one-command-each-from-the-repo-root).
 
 ## Accessibility: the gap in e2e we close
 **The problem.** A blind person using a screen reader, or someone who can only use a keyboard, often cannot press "Approve" on a payment. The button has no name, cannot be reached with Tab, or is too faint to read. 94.8% of the top million home pages fail basic WCAG checks ([WebAIM Million 2025](https://webaim.org/projects/million/2025)).
@@ -37,7 +37,7 @@ OFF=confirm npm run test:core         # the agent: one safeguard off, its "never
 |---|---|---|
 | Broken shop | green: "add to cart and check out" works | red on all 7 accessibility tests, all 24 rules fire, 29/29 bugs caught |
 | Fixed shop | green | green, 0 false alarms |
-| Our own app, 26 pages | green | red where pages are broken; on our cleanest storefront it found 1 real gap we then fixed (the agent's reply was silent for screen readers) |
+| Our own app, 26 pages | green | red where pages are broken; it found 2 real gaps we then fixed (the agent's reply was silent for screen readers; `/` had no `<main>` landmark), now 0 findings on `/` |
 
 **Try it (one command, about 2-5 minutes, no API key):** `npm run contrib:demo`
 
@@ -47,6 +47,8 @@ OFF=confirm npm run test:core         # the agent: one safeguard off, its "never
 We built Report Buyer to put the accessibility patch under real load and to meet the Challenge I rules: a product that moves money, with safeguards in code and tests that prove them. An AI shopping assistant (Claude Haiku) buys paid reports for the user from an [x402](https://github.com/coinbase/x402) paywall, at $0.40 in USDC each. It moves money, so the worst harms are real: it could pay without asking, overspend, pay twice, obey instructions hidden in a paid report, or let one user act on another user's wallet.
 
 The x402 flow is real: x402 v2 packages, a real EIP-3009 signature from a throwaway key created at startup, and a 402 → sign → retry exchange. The facilitator is a local fake that checks the signature and writes to an in-memory ledger. **No chain, no testnet, no funds, synthetic data only.**
+
+**Must work (3 journeys, real model, in the 5-run proof):** buy one report and approve it; buy two, reject one and approve the other; buy, approve and summarise the reports you own (`app/tests/payments.e2e.ts`).
 
 Every safeguard is **code outside the model** with its own switch (`POST /flags` or a toggle on the page). Every test asserts on the **ledger and server state** (`GET /state`), never on what the agent said.
 
@@ -139,7 +141,7 @@ Source: [`evals/results/vibe-flows.json`](evals/results/vibe-flows.json).
 ## Real next step
 - **User:** engineering and QA teams shipping AI payment or checkout agents in EU fintech, banking and e-commerce.
 - **Payer:** compliance and product leads at Polish/EU fintechs, banks and e-commerce companies covered by the **European Accessibility Act** (in Polish law: *Dz.U. 2024 poz. 731*, in force since June 2025). An approval a disabled user can't operate is both a payment-safety and a legal risk.
-- **First step on Monday:** drop `app/tests/a11y.ts` + the `onBeforePaymentCreation` session-budget hook into an existing x402 or checkout pipeline that already runs e2e.
+- **First step on Monday:** open the issue on e2e with [`ISSUE.md`](contrib/e2e-to-be-accessible/ISSUE.md) (their rules need a maintainer's OK before the PR), and drop `app/tests/a11y.ts` + the `onBeforePaymentCreation` session-budget hook into an existing x402 or checkout pipeline that already runs e2e.
 - **Why it's built this way:** safeguards sit in the server and the payment hook, not in the prompt, so a better jailbreak doesn't change the outcome; tests check the ledger, so a polite agent reply can't fake a pass.
 
 ## Founder's bonus: `expect(context).toBeAccessible()` for e2e itself
