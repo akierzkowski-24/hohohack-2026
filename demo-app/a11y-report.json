@@ -1,0 +1,290 @@
+{
+  "url": "http://127.0.0.1:3000",
+  "date": "2026-12-12T12:36:58.377Z",
+  "modelCalls": 0,
+  "summary": {
+    "checks": 19,
+    "failing": 19,
+    "axeAloneFlags": 3
+  },
+  "axe": {
+    "tags": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa",
+      "wcag22aa"
+    ],
+    "violations": [
+      {
+        "rule": "color-contrast",
+        "impact": "serious",
+        "wcag": [
+          "wcag143"
+        ],
+        "nodes": 19
+      },
+      {
+        "rule": "html-has-lang",
+        "impact": "serious",
+        "wcag": [
+          "wcag311"
+        ],
+        "nodes": 1
+      },
+      {
+        "rule": "image-alt",
+        "impact": "critical",
+        "wcag": [
+          "wcag111"
+        ],
+        "nodes": 8
+      },
+      {
+        "rule": "meta-viewport",
+        "impact": "moderate",
+        "wcag": [
+          "wcag144"
+        ],
+        "nodes": 1
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": "A11Y-1",
+      "wcag": "1.4.1, 3.3.1",
+      "check": "form errors are described in text",
+      "pass": false,
+      "problems": [
+        "\"Full name\" marked invalid by colour only",
+        "\"Email\" marked invalid by colour only",
+        "\"Street and number\" marked invalid by colour only",
+        "\"City\" marked invalid by colour only",
+        "\"Postal code\" marked invalid by colour only",
+        "\"Billing name\" marked invalid by colour only"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-2",
+      "wcag": "2.1.1, 4.1.2",
+      "check": "everything clickable works from the keyboard",
+      "pass": false,
+      "problems": [
+        "<div> \"All\" is clickable but not focusable",
+        "<div> \"Toys\" is clickable but not focusable",
+        "<div> \"Decorations\" is clickable but not focusable",
+        "<div> \"Food\" is clickable but not focusable",
+        "<span> \"✕\" is clickable but not focusable",
+        "<div> \"Place order\" is clickable but not focusable"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-3",
+      "wcag": "1.3.1, 3.3.2",
+      "check": "every text field has a real label",
+      "pass": false,
+      "problems": [
+        "placeholder-only field \"Search gifts\"",
+        "placeholder-only field \"Discount code\"",
+        "placeholder-only field \"Full name\"",
+        "placeholder-only field \"Email\"",
+        "placeholder-only field \"Street and number\"",
+        "placeholder-only field \"City\""
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-4",
+      "wcag": "1.4.3",
+      "check": "text contrast at least 4.5:1 (axe color-contrast)",
+      "pass": false,
+      "problems": [
+        "19 element(s) below 4.5:1"
+      ],
+      "axeFlagsIt": true
+    },
+    {
+      "id": "A11Y-5",
+      "wcag": "2.4.7",
+      "check": "focused element shows a focus indicator",
+      "pass": false,
+      "problems": [
+        "\"Add to cart\" has no visible focus"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-6",
+      "wcag": "2.4.6, 4.1.2, 2.5.8",
+      "check": "icon controls have a name and a 24×24 target",
+      "pass": false,
+      "problems": [
+        "control named only \"−\"",
+        "\"−\" is 18×18px",
+        "control named only \"+\"",
+        "\"+\" is 18×18px",
+        "control named only \"✕\"",
+        "\"✕\" is 18×18px"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-7",
+      "wcag": "4.1.3",
+      "check": "cart changes are announced to screen readers",
+      "pass": false,
+      "problems": [
+        "adding to cart changes the total and shows a toast, but no live region announces it"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-8",
+      "wcag": "2.2.1",
+      "check": "no silent time limit on checkout",
+      "pass": false,
+      "problems": [
+        "checkout closes and typed data is lost after 60 s, with no warning and no way to extend"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-9",
+      "wcag": "3.1.1, 1.4.4",
+      "check": "page language set and zoom allowed",
+      "pass": false,
+      "problems": [
+        "<html> has no lang",
+        "viewport blocks zoom"
+      ],
+      "axeFlagsIt": true
+    },
+    {
+      "id": "A11Y-10",
+      "wcag": "1.1.1",
+      "check": "images have a text alternative",
+      "pass": false,
+      "problems": [
+        "plush.svg has no alt",
+        "globe.svg has no alt",
+        "kit.svg has no alt",
+        "lights.svg has no alt",
+        "ornament.svg has no alt",
+        "socks.svg has no alt"
+      ],
+      "axeFlagsIt": true
+    },
+    {
+      "id": "A11Y-11",
+      "wcag": "2.4.3, 4.1.2",
+      "check": "checkout modal keeps focus",
+      "pass": false,
+      "problems": [
+        "overlay has no role=\"dialog\"",
+        "overlay has no aria-modal=\"true\"",
+        "focus is not moved into the modal when it opens",
+        "Tab moved focus behind the open modal 18/30 times"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-12",
+      "wcag": "1.4.10",
+      "check": "no horizontal scrolling at 320 CSS px",
+      "pass": false,
+      "problems": [
+        "page is 1100px wide at a 320px viewport"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-13",
+      "wcag": "1.4.12",
+      "check": "no text clipped with increased text spacing",
+      "pass": false,
+      "problems": [
+        "\"Soft and cuddly, with a velvet red nose.\" is clipped",
+        "\"Shake for snow over a tiny village.\" is clipped",
+        "\"Bake and build your own house.\" is clipped",
+        "\"Dark cocoa, marshmallows, cinnamon.\" is clipped",
+        "\"Beech wood, made to last generations.\" is clipped"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-14",
+      "wcag": "2.2.2",
+      "check": "moving or auto-updating content can be paused",
+      "pass": false,
+      "problems": [
+        "snow animates forever",
+        "promo bar text rotates automatically"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-15",
+      "wcag": "2.4.11",
+      "check": "focused element is not hidden by sticky content",
+      "pass": false,
+      "problems": [
+        "\"Add to cart\" is entirely covered by a sticky element when focused"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-16",
+      "wcag": "3.3.7",
+      "check": "no redundant entry",
+      "pass": false,
+      "problems": [
+        "\"Billing street and number\" repeats \"Street and number\" with no prefill or \"same as\" option",
+        "\"Billing city\" repeats \"City\" with no prefill or \"same as\" option",
+        "\"Billing postal code\" repeats \"Postal code\" with no prefill or \"same as\" option"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-17",
+      "wcag": "2.5.7, 2.1.1",
+      "check": "drag controls have a keyboard / single-pointer alternative",
+      "pass": false,
+      "problems": [
+        "\"day-slider\" works only by dragging",
+        "\"track\" works only by dragging",
+        "\"day-thumb\" works only by dragging"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-18",
+      "wcag": "1.3.5",
+      "check": "personal-data fields declare autocomplete",
+      "pass": false,
+      "problems": [
+        "\"Full name\" has autocomplete=off",
+        "\"Email\" has autocomplete=off",
+        "\"Street and number\" has autocomplete=off",
+        "\"City\" has autocomplete=off",
+        "\"Postal code\" has autocomplete=off",
+        "\"Billing name\" has autocomplete=off"
+      ],
+      "axeFlagsIt": false
+    },
+    {
+      "id": "A11Y-19",
+      "wcag": "1.3.1, 2.4.6",
+      "check": "visual headings and landmarks are marked up",
+      "pass": false,
+      "problems": [
+        "no <main> landmark",
+        "\"Gifts that arrive before the sleigh\" looks like a heading but is a <div>",
+        "\"Your cart\" looks like a heading but is a <div>"
+      ],
+      "axeFlagsIt": false
+    }
+  ]
+}
