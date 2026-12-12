@@ -1,9 +1,9 @@
 # Live status (Seat 4 overview, updated about every 20 min)
 
-**Last update: 14:20** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 14:30** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
-**Merged to `main` at 14:20:** `task-1-server` + `task-3-safety` + Seat 2's two `app/` commits (not `demo-app/`). Root `npm test` on merged `main`: **18/18 green** (1 live run). README updated from the results files.
+**All four merge steps done at 14:30** (core + Seat 2 `app/` + `task-1-shop`). On `main`: `npm test` 18/18, `npm run test:sites` 24/24 (zero model calls). README has every number, recomputed from the results files. Kuba pushed `demo-app/` + `contrib/` straight to `main`; Adam is talking to him.
 
 ## Still open on the scored side
 - **Injection (O1) has only 2 runs** (on 2/2, off 0/2), not 5. Seat 3: `OFF=injection npm run test:proof` on `main` and update `report-buyer.json`. Same for `targetSize` (red in the 1-run matrix only).
