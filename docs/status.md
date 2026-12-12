@@ -1,9 +1,9 @@
 # Live status (Seat 4 overview, updated about every 10 min)
 
-**Last update: 16:42** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 16:45** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
-`main`: everything merged (hardening2, task-1-ui audit log, ui-designs, task-1-wiring, Seat 3 proofs, Kuba's matrix re-run). `npm test` 32/32. All-on 5-run proof 160/160, flag matrix 32 × 10, a11y matrix re-run on `dab92de` with verdicts unchanged. In flight: Seat 1 `task-1-polish` (by 17:30), Kuba items 2–3 (by 17:30).
+`main`: everything merged (hardening2, task-1-ui audit log, ui-designs, task-1-wiring, Seat 3 proofs, Kuba's matrix re-run). `npm test` 32/32. All-on 5-run proof 160/160, flag matrix 32 × 10, a11y matrix re-run on `dab92de` with verdicts unchanged. `task-1-polish` merged 16:42 (`2f57e4a`: back link on 11 extra pages, labelled switches, grouped presets, reload once after 401; Seat 1 on the same `app/` code: 32/32, 24/24 with 0 shop-detection count changes, 12/12). **Seat 1 features done: bug fixes only.** In flight: Kuba items 2–3 (by 17:30).
 
 ## Against CHALLENGE.md
 | Requirement | Where we are |
@@ -22,15 +22,14 @@
 | At 19:30: product running, tests one command away, switch at hand, recording offline | ⏳ rehearsal 18:30–19:10; checker command: `OFF=<rule> npm run test:core` (3 headline rules + pairs only, avoids the 14 extra reds `OFF=confirm` gives on the full suite) |
 
 ## Waiting / in flight
-- Seat 1 `task-1-polish` (back strip on 12 extra pages, grouped presets, reload after 401): must not move any shop-detection count; message Seat 4 before push; hard stop 17:30.
 - Kuba `task-2-a11y-final` items 2–3 (label-in-name 2.5.3, `contrib/` EN summary), item 6 optional: by 17:30. Kuba pushes straight to `main`; fine, but each push must keep `npm test` green.
-- Seat 3: final 5-run proof on frozen `main` (the 160/160 ran just before the audit-log merge), single ≤ 2 min video, at 18:00.
+- Seat 3: final 5-run proof on frozen `main` (the 160/160 ran before the audit-log and polish merges), single ≤ 2 min `--video on` video of the 3 headline rules red with their safeguard off (real model, no scripted agent: not needed, the model doesn't refuse), at 18:00. Port 4430 is free.
 
 ## Branch hygiene (16:35)
-Deleted (fully merged; sha kept for restore): `task-1-lang` 6e423f8, `task-1-ui` 8aab177, `task-1-wiring` 58c36a5, `task-3-safety` 281a00f, `ui-designs` 18798fd, `e2e-demo` 1efe0fe (superseded by `demo-app/`). Kept: `archive/research` (removed research files), `lang-extras` (cited in README gaps), `task-3-hardening2` (Seat 3 still pushes results there).
+Deleted (fully merged; sha kept for restore): `task-1-lang` 6e423f8, `task-1-ui` 8aab177, `task-1-wiring` 58c36a5, `task-3-safety` 281a00f, `ui-designs` 18798fd, `e2e-demo` 1efe0fe (superseded by `demo-app/`). 16:45: `task-3-hardening2` ce86df5, `task-1-polish` 2b6e5a7. Kept: `archive/research` (removed research files), `lang-extras` (cited in README gaps).
 
 ## Time
-1h48m to the 18:30 freeze, ~2h28m to the 19:10 tag.
+1h45m to the 18:30 freeze, ~2h25m to the 19:10 tag.
 
 ## API key spend
 Seat 4: ~$0.45 today (npm test ×2, test:sites, test:flows ×1, test:wiring). Seat 3's 5-run proof ≈ $0.40.
