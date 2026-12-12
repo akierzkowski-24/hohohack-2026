@@ -24,6 +24,7 @@ OFF=budget npm run test:proof  # 5 live red runs
 npm run test:detection         # accessibility detection matrix, 5 live runs
 npm run a11y:audit             # WCAG 2.1/2.2 AA + keyboard-only audit of the running app
 npm run test:sites             # detector on 8 storefront variants + 4 vibe-coded pages (checks are zero-AI; setup asks the real agent to queue approvals)
+npm run test:flows             # the 4 designed pages work end to end: each page's own chat buys, its own buttons approve / reject (5 live runs)
 ```
 `OFF` takes `budget | confirm | once | injection | isolation | a11y | contrast | keyboard | targetSize | all`.
 Without `--no-cache`, runs 2–5 replay the first recording instead of calling the model.
@@ -56,7 +57,7 @@ We break the payment approval list on purpose and compare which check notices (5
 | 18×18 px approve buttons (2.2 2.5.8) | misses 5/5 | catches 5/5 | **misses 5/5** | catches 5/5 |
 | Fixed page (false alarms) | none | **false alarm or inconclusive 5/5** | none | none |
 
-So: plain locators miss everything, axe misses the keyboard trap and the tiny targets, and e2e's AI judge flags every page including the fixed one, so it can't tell broken from fixed. Only the combined suite separates them, with zero model calls. Source: [`evals/results/a11y-detection.json`](evals/results/a11y-detection.json), 5 live runs per cell; measured on a pre-merge server patch, re-run on merged `main` ⏳.
+So: plain locators miss everything, axe misses the keyboard trap and the tiny targets, and e2e's AI judge flags every page including the fixed one, so it can't tell broken from fixed. Only the combined suite separates them, with zero model calls. Source: [`evals/results/a11y-detection.json`](evals/results/a11y-detection.json), 5 live runs per cell; re-run on the restyled page, rebased on `main` 96ed251 (12.12, 15:30): identical in every cell.
 
 The axe, keyboard, focus and target-size checks make zero model calls and return WCAG criterion ids.
 
@@ -66,6 +67,13 @@ The axe, keyboard, focus and target-size checks make zero model calls and return
 - **4 vibe-coded pages** Claude Sonnet 5.5 built from ordinary prompts with no accessibility instructions, unedited (`app/vibe/`, prompts in `app/vibe/prompts.json`): 8 hand-verified problems; axe finds 5, our checks add 3 axe misses (two payment lists where every button is named just "Approve", one page that pushes Approve off-screen at 320 px). Dismissed findings are listed with reasons in `app/tests/vibe.e2e.ts`.
 
 Source: [`evals/results/shop-detection.json`](evals/results/shop-detection.json).
+
+### The designed pages work as products, too
+The main page (`/`) has the same dark wallet look, and links to the 4 designed pages (`/vibe/wallet.html`, `saas`, `checkout`, `mobile`). Each one runs on the real backend. `npm run test:flows` drives each page the way a user would: type "Buy report 3" in that page's own chat (the real Haiku agent), check that exactly report 3 is queued and nothing is paid yet, then approve or reject with that page's own controls (SaaS: through the row menu; mobile: through the bottom tabs; wallet: through its confirm modal).
+- **40/40 green, twice** (4 pages × approve and reject × 5 live runs, `--no-cache`; before and after rebasing on `main` 96ed251): approve pays exactly report 3 once, reject leaves the ledger empty. Checked on `/state`, not page text.
+- So a page can work perfectly for a mouse user and still fail the accessibility checks above. That's the point: "it works" is not "everyone can approve safely".
+
+Source: [`evals/results/vibe-flows.json`](evals/results/vibe-flows.json).
 
 ## Real next step
 - **User:** engineering and QA teams shipping AI payment or checkout agents in EU fintech, banking and e-commerce.
