@@ -2,7 +2,7 @@
   "date": "2026-12-12T17:01:09.945Z",
   "commit": "a378af6",
   "aiCalls": 0,
-  "note": "Held-out defects: none of these was used to build or tune app/tests/a11y.ts. One defect injected at a time into the clean approval list of the real page (fixed /state via request interception, all safeguards on). Deterministic, 1 run each.",
+  "note": "Held-out defects: none of these was used to build or tune app/tests/a11y.ts. One defect injected at a time into the clean approval list of the real page (fixed /state via request interception, all safeguards on). Deterministic, 1 run each. Blind first run (8/9) missed transform: scale(.5); a11y.ts was then changed for that one defect (approve buttons get no 2.5.8 spacing exception), so that row is no longer held out.",
   "summary": {
     "oursCaught": "9/9",
     "axeAloneCaught": "4/9",
