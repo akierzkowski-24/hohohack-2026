@@ -92,6 +92,8 @@ So: plain locators miss everything, axe misses the keyboard trap and the tiny ta
 
 The axe, keyboard, focus and target-size checks make zero model calls and return WCAG criterion ids.
 
+**Held-out test (defects the check was never built for):** 9 new defects injected one at a time into the real approval list (approval list from a fixed `/state`, 0 model calls, run twice by two people with the same verdicts): **ours catches 8/9, axe alone 4/9**, no false alarms on the clean list for either. Only ours: `tabindex=-1` on Approve, inline `outline:none`, `<span role=button>` without tabindex, Approve that blurs itself on focus. Missed by both: Approve shrunk with `transform: scale(.5)` (open gap below). Source: [`evals/results/holdout-defects.json`](evals/results/holdout-defects.json), `node evals/holdout-defects.mjs`.
+
 ### Beyond one page: storefronts and vibe-coded apps
 `npm run test:sites` (24 tests; the checks make no model calls, each test's setup asks the real agent to queue approvals) runs the same detector on approval pages we didn't hand-build for it:
 - **8 storefront variants** (`app/shop.mjs`, served at `/shop`) with 68 seeded defects from the kinds most common on real sites plus payment-specific ones: our suite catches **68/68 with 0 false alarms** on the 2 clean variants; **axe alone catches 17/68**. A plain e2e "approve with the mouse" test is green on all 8.
