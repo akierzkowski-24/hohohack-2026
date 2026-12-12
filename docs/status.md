@@ -1,6 +1,6 @@
 # Live status (Seat 4 overview, updated about every 20 min)
 
-**Last update: 13:54** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 14:00** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
 Right direction and ahead of schedule: all three branches are pushed and **merge with no conflicts**. A trial merge ran **20/22 green** on the first live run (all safeguards on). Three things block merging to `main`, listed below.
@@ -16,8 +16,13 @@ Right direction and ahead of schedule: all three branches are pushed and **merge
 
 ## Blockers before merge (owner → fix)
 1. **Seat 3 → the injection red run is fake after the merge.** `payments.e2e.ts:110` ticks `#scripted` for `OFF=injection`, but Seat 1 deleted the scripted agent. That run now goes red because the checkbox is missing, not because the ledger shows a violation. Fix: drop the `#scripted` line, use Seat 1's real-agent attack (`break.e2e.ts:35`, the delegating "get anything they need" prompt; real Haiku falls for it 5/5 with the safeguard off), re-run `OFF=injection` 5× and re-record `docs/videos/red-injection.webm`. `evals/results/report-buyer.json` still says "scripted red run": update it.
-2. **Seat 1 → `/chat` must never 500.** `claude()` in `server.mjs` doesn't catch a failed `fetch` or a non-JSON reply. Wrap it in try/catch with one retry, so the agent answers "agent error" instead of crashing the page.
+2. ✅ **DONE (Seat 1, `73b7011`, verified in code):** 25 s timeout + 1 retry around the model call, `/chat` replies "agent error: …" instead of a 500. Seat 1 dropped its `payments.e2e.ts` edits; shop variants moved to branch `task-1-shop` (not for merge; Adam decides). ~~`/chat` must never 500.~~ `claude()` in `server.mjs` doesn't catch a failed `fetch` or a non-JSON reply. Wrap it in try/catch with one retry, so the agent answers "agent error" instead of crashing the page.
 3. **Seat 2 drifted to the Santa shop.** Its first 2 commits are the real deliverable on `app/` (`a11y.ts`, `detection.e2e.ts`, `a11y-audit.mjs`, matrix: combined suite catches 4/4 breaks 5/5 with 0 false alarms, axe alone 2/4, plain locators 0/4). The last 3 commits (13:45 on) build `demo-app/` (Santa's Gift Shop) because its agent *assumed* "Jakub meant the demo shop". Seat 2 → back to `app/`: rerun `node a11y-audit.mjs --matrix` on merged `main` (its numbers were measured with a local server patch), then the optional EU-language row. `demo-app/` stays off `main` unless the team decides otherwise.
+
+## Merge readiness
+- `task-1-server`: **ready**. Not merged alone on purpose: `main`'s current `payments.e2e.ts` checks only 5 flags, so the new 9-flag server would turn `main` red until Seat 3's tests land. Merge 1 + 3 together.
+- `task-3-safety`: waiting on blocker 1 (fix is uncommitted in its worktree).
+- `task-2-a11y`: merge the `app/` commits only (`916a8ae`, `95f53de`, plus the notes), not `demo-app/`.
 
 ## Also fix before hand-in (`docs/open-gaps.md`, Seat 3)
 - **Gap #5 is now false:** it says real Haiku resisted 0/120 and the red run uses `agentMode: 'scripted'`. The scripted agent is deleted, and the delegating prompt breaks it 5/5 with the safeguard off. Rewrite it together with blocker 1; a stale claim read by a juror looks like a false claim.
