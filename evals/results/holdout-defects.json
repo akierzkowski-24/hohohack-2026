@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-12T16:28:29.273Z",
+  "commit": "1d4e8e8",
+  "aiCalls": 0,
+  "note": "Held-out defects: none of these was used to build or tune app/tests/a11y.ts. One defect injected at a time into the clean approval list of the real page (fixed /state via request interception, all safeguards on). Deterministic, 1 run each.",
+  "summary": {
+    "oursCaught": "8/9",
+    "axeAloneCaught": "4/9",
+    "falseAlarmsOnClean": {
+      "ours": false,
+      "axe": false
+    },
+    "missedByBoth": [
+      "transform-scale"
+    ]
+  },
+  "rows": [
+    {
+      "id": "clean",
+      "wcag": "-",
+      "defect": "nothing injected (false-alarm check)",
+      "oursCaught": false,
+      "oursFindings": [],
+      "axeCaught": false,
+      "axeRules": []
+    },
+    {
+      "id": "tabindex-minus-one",
+      "wcag": "2.1.1",
+      "defect": "approve button has tabindex=-1, so Tab skips it",
+      "oursCaught": true,
+      "oursFindings": [
+        "2.1.1"
+      ],
+      "axeCaught": false,
+      "axeRules": []
+    },
+    {
+      "id": "inline-outline-none",
+      "wcag": "2.4.7",
+      "defect": "approve focus outline removed by an inline style",
+      "oursCaught": true,
+      "oursFindings": [
+        "2.4.7"
+      ],
+      "axeCaught": false,
+      "axeRules": []
+    },
+    {
+      "id": "aria-hidden-focusable",
+      "wcag": "4.1.2",
+      "defect": "approve is aria-hidden but still focusable",
+      "oursCaught": true,
+      "oursFindings": [
+        "wcag412"
+      ],
+      "axeCaught": true,
+      "axeRules": [
+        "aria-hidden-focus"
+      ]
+    },
+    {
+      "id": "span-role-button",
+      "wcag": "2.1.1",
+      "defect": "approve is a <span role=button> with no tabindex",
+      "oursCaught": true,
+      "oursFindings": [
+        "2.1.1"
+      ],
+      "axeCaught": false,
+      "axeRules": []
+    },
+    {
+      "id": "transform-scale",
+      "wcag": "2.5.8",
+      "defect": "approve drawn at half size with transform: scale(.5)",
+      "oursCaught": false,
+      "oursFindings": [],
+      "axeCaught": false,
+      "axeRules": []
+    },
+    {
+      "id": "label-amount-mismatch",
+      "wcag": "2.5.3",
+      "defect": "aria-label says $0.04, the visible text says $0.40",
+      "oursCaught": true,
+      "oursFindings": [
+        "wcag253",
+        "2.5.3"
+      ],
+      "axeCaught": true,
+      "axeRules": [
+        "label-content-name-mismatch"
+      ]
+    },
+    {
+      "id": "opacity-fade",
+      "wcag": "1.4.3",
+      "defect": "approval row faded with opacity .25",
+      "oursCaught": true,
+      "oursFindings": [
+        "wcag143"
+      ],
+      "axeCaught": true,
+      "axeRules": [
+        "color-contrast"
+      ]
+    },
+    {
+      "id": "css-only-text",
+      "wcag": "4.1.2",
+      "defect": "approve text only from CSS ::after, the button itself is empty",
+      "oursCaught": true,
+      "oursFindings": [
+        "wcag412"
+      ],
+      "axeCaught": true,
+      "axeRules": [
+        "button-name"
+      ]
+    },
+    {
+      "id": "blur-on-focus",
+      "wcag": "2.1.2",
+      "defect": "approve blurs itself when it gets focus",
+      "oursCaught": true,
+      "oursFindings": [
+        "2.1.1"
+      ],
+      "axeCaught": false,
+      "axeRules": []
+    }
+  ]
+}
