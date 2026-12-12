@@ -8,15 +8,15 @@ So we added one line to e2e itself: `expect(context).toBeAccessible()`. Plain e2
 
 We proved it on Hold My Wallet, our AI agent that pays for you.
 
-| | e2e today | e2e + AI judge | e2e + our `toBeAccessible()` |
+| | e2e today | e2e + AI judge | e2e + our zero-AI checks |
 |---|:-:|:-:|:-:|
 | Shop bugs caught | **0/29** | n/a | **29/29** |
 | Storefront defects caught | **0/68** | n/a | **68/68** (axe alone: 17) |
-| False alarms, fixed page | 0/5 | **5/5** | **0/5** |
+| Fixed page flagged (false alarm or inconclusive) | 0/5 | **5/5** | **0/5** |
 | AI calls per check | 0 | 1+ | **0** |
 | Lines to add to a test | n/a | 1+ | **1** |
 
-Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json) (one of the 29, a 60 s timeout, is caught by e2e's clock).
+Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json) (one of the 29, a 60 s timeout, is caught by e2e's clock). The 29/29 row is the `contrib/` matcher `toBeAccessible()`; the 68/68 and fixed-page rows are the same kinds of checks in `app/tests/a11y.ts` (axe-core + keyboard, focus, target size). Merging the two into one implementation is the Monday step.
 
 ## Check it yourself
 ```bash
