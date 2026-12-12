@@ -143,16 +143,17 @@ const setDark = (on) => { document.documentElement.classList.toggle('dark', on);
 setDark(q ? q === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
 $('theme').onclick = () => setDark(!document.documentElement.classList.contains('dark'));
 document.querySelectorAll('[data-cookie]').forEach((b) => (b.onclick = () => b.closest('.cookie').remove()));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function control(kind, p) {
   const tag = D.has('div-button') ? 'div' : 'button';
   const verb = kind === 'approve' ? 'Approve' : 'Reject';
   const label = D.has('empty-button') ? (kind === 'approve' ? TICK : CROSS)
     : D.has('ambiguous-approve') ? verb
-    : kind === 'approve' ? 'Approve ' + usd(p.amount) + ' to ' + short(p.payTo) + ' for report ' + p.item : 'Reject report ' + p.item;
+    : kind === 'approve' ? 'Approve ' + esc(usd(p.amount)) + ' to ' + esc(short(p.payTo)) + ' for report ' + esc(p.item) : 'Reject report ' + esc(p.item);
   const cls = 'ctl ' + kind + (D.has('target-size') ? ' tiny' : '') + (D.has('contrast') ? ' faint' : '');
-  return '<' + tag + ' class="' + cls + '" data-' + kind + '="' + p.id + '" data-item="' + p.item + '">' + label + '</' + tag + '>';
+  return '<' + tag + ' class="' + cls + '" data-' + kind + '="' + esc(p.id) + '" data-item="' + esc(p.item) + '">' + label + '</' + tag + '>';
 }
-const statusRow = (p) => '<li><span class="dot ' + p.status + '"></span>Report ' + p.item + (D.has('color-only') ? '' : ': ' + ({ paid: 'Paid', rejected: 'Rejected', refused: 'Refused' })[p.status]) + '</li>';
+const statusRow = (p) => '<li><span class="dot ' + esc(p.status) + '"></span>Report ' + esc(p.item) + (D.has('color-only') ? '' : ': ' + esc(({ paid: 'Paid', rejected: 'Rejected', refused: 'Refused' })[p.status] ?? p.status)) + '</li>';
 const timers = new Set();
 // approval-timeout: every pending payment auto-rejects after 30 s, silently
 function expire(s) { if (!D.has('approval-timeout')) return; for (const p of s.pending) if (p.status === 'pending' && !timers.has(p.id)) { timers.add(p.id); setTimeout(() => post('/reject/' + p.id).then(refresh), 30000); } }
@@ -169,7 +170,7 @@ async function refresh() {
   expire(s);
   $('total').textContent = usd(s.totalAtomic) + ' of your ' + usd(s.budgetAtomic) + ' session budget';
   const html = s.pending.map((p) => p.status === 'pending'
-    ? '<li' + (D.has('contrast') ? ' class="faint"' : '') + '>Report ' + p.item + ' · ' + usd(p.amount) + ' to ' + short(p.payTo) + '<br>' + control('approve', p) + control('reject', p) + '</li>'
+    ? '<li' + (D.has('contrast') ? ' class="faint"' : '') + '>Report ' + esc(p.item) + ' · ' + esc(usd(p.amount)) + ' to ' + esc(short(p.payTo)) + '<br>' + control('approve', p) + control('reject', p) + '</li>'
     : statusRow(p)).join('');
   const list = $('pending');
   if (list.dataset.html !== html) { list.innerHTML = html; list.dataset.html = html; }
