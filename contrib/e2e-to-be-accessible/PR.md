@@ -14,7 +14,7 @@ await expect(context).toBeAccessible();
 await expect(context).toBeAccessible({ rules: ['keyboard', 'focus-visible'] });
 ```
 
-- Deterministic, no model call. Eleven rules: `document` (3.1.1, 2.4.2, 1.4.4), `name` (1.1.1, 3.3.2, 4.1.2), `link-purpose` (2.4.4), `structure` (1.3.1), `state` (4.1.2), `keyboard` (2.1.1, 1.4.13), `focus-order` (2.4.3), `focus-visible` (2.4.7), `focus-obscured` (2.4.11), `target-size` (2.5.8), `authentication` (3.3.8).
+- Deterministic, no model call. 18 rules over WCAG 2.2 AA: language, title, zoom, landmarks, names, link purpose, table headers, `aria-expanded`, contrast, error identification, input purpose, keyboard access, focus order, visible and unobscured focus, target size, motion, reflow, text spacing, paste into passwords.
 - The focus rules walk the page with Tab, then restore focus and scroll; a walk cut short never passes.
 - Names and visibility come from the reader `getByRole` and `toBeVisible` use.
 - No new dependency.
@@ -26,7 +26,7 @@ Feature request: <link once opened>
 ## Verified
 
 - `accessibility.test.ts`: each rule fails its broken page and passes it fixed; lint, typecheck, dead-code, docs:check pass.
-- `e2e run` on a demo shop with 29 planted defects, 5 states plus a phone viewport: plain tests green on both; `toBeAccessible` red on all 6 broken, green on all 6 fixed.
+- `e2e run` on a demo shop with 29 planted defects, 6 states plus a phone viewport: plain tests green on both; `toBeAccessible` red on all 7 broken, green on all 7 fixed.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

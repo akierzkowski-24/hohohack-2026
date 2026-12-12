@@ -1,6 +1,6 @@
 # Wkład do e2e: `expect(context).toBeAccessible()`
 
-Poprawka do samego frameworka e2e (pakiet `@e2e-dev/web`), zrobiona według ich AGENTS.md / CONTRIBUTING.md: matcher obok `toHaveURL`/`toHaveTitle`/`toHaveClass`, ten sam `poll`/`step`, ten sam czytnik nazw co `getByRole`, testy integracyjne w ich stylu, dokumentacja (guide + reference), skill `skills/e2e`, changeset. Zero wywołań modelu, bez nowych zależności. 9 plików, +930 linii.
+Poprawka do samego frameworka e2e (pakiet `@e2e-dev/web`), zrobiona według ich AGENTS.md / CONTRIBUTING.md: matcher obok `toHaveURL`/`toHaveTitle`/`toHaveClass`, ten sam `poll`/`step`, ten sam czytnik nazw co `getByRole`, testy integracyjne w ich stylu, dokumentacja (guide + reference), skill `skills/e2e`, changeset. Zero wywołań modelu, bez nowych zależności. 9 plików, +950 linii.
 
 | Reguła | WCAG | Łapie w sklepie (BUGS.md) |
 |---|---|---|
@@ -24,18 +24,18 @@ Poprawka do samego frameworka e2e (pakiet `@e2e-dev/web`), zrobiona według ich 
 | `authentication` | 3.3.8 | hasło blokuje wklejanie (A11Y-28, część) |
 
 ## Wynik (commit sklepu 6de907e, A11Y-1..29)
-- Stan na 14:20: 18 reguł, 13/13 testów pakietu zielonych. Dowód `e2e run` poniżej dotyczy pierwszych 11 reguł; dowód dla 7 nowych (landmarks, contrast, errors, input-purpose, motion, reflow, text-spacing) jest w toku.
-- Testy pakietu: 12/12 zielone; lint, typecheck, dead-code, docs:check OK.
-- Prawdziwe `e2e run`, 5 stanów sklepu (start, koszyk, FAQ, logowanie, checkout) + telefon 390×844:
+- 18 reguł, testy pakietu 14/14; lint, typecheck, dead-code, docs:check OK.
+- Prawdziwe `e2e run`, 6 stanów sklepu (start, koszyk, FAQ, logowanie, checkout, checkout po złym wysłaniu) + telefon 390×844:
   - zwykły test zakupu: zielony na zepsutym i naprawionym sklepie,
-  - `toBeAccessible`: czerwony we wszystkich 6 przypadkach na zepsutym (27–62 znalezisk), zielony we wszystkich 6 na naprawionym (0 fałszywych alarmów).
+  - `toBeAccessible`: czerwony 7/7 na zepsutym (61–138 znalezisk; komunikat pokazuje do 5 na regułę, resztę liczy), zielony 7/7 na naprawionym (0 fałszywych alarmów).
+- Pokrycie A11Y-1..29: w pełni 20 (1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 15, 17, 18, 19, 20, 22, 23, 25, 27), częściowo 3 (14: animacje CSS tak, pasek promocji w JS nie; 28: wklejanie tak, CAPTCHA nie; 29: tylko na viewporcie telefonu), brak 7, 8, 16, 21, 24, 26.
 - Naprawiona kopia sklepu: `demo-shop-fixed.diff`. Wyniki: `proof/run-summary.txt`.
 
 ## Czego nie łapie (uczciwie)
 - Wymaga działania, które ma skutki uboczne, więc asercja tego nie robi: A11Y-21 (zmiana wyboru otwiera checkout), A11Y-26 (skrót jednym klawiszem), A11Y-8 (timeout sesji), A11Y-7 (live region po dodaniu do koszyka).
 - Wymaga rozpoznania obrazu: A11Y-24 (tekst w obrazku), CAPTCHA obrazkowa w A11Y-28.
 - A11Y-29 tylko pośrednio: jak test działa na viewporcie telefonu, ekran „obróć” wychodzi jako zasłonięty fokus, a nie jako 1.3.4.
-- Nadal nie łapie: A11Y-16 (powtórne wpisywanie adresu), A11Y-14 częściowo (rotujący pasek promocji w JS, łapie tylko animacje CSS).
+- Nadal nie łapie: A11Y-16 (powtórne wpisywanie adresu). A11Y-14 tylko częściowo: łapie śnieg (animacja CSS), nie łapie paska promocji zmienianego w JS.
 
 ## Jak użyć
 ```bash

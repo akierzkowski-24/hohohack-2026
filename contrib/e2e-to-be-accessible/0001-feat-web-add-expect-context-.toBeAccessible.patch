@@ -1,17 +1,15 @@
-From 4363945ab6173df79d34728d231764a88d561cde Mon Sep 17 00:00:00 2001
+From 546bdfd2b32f32cc48ea1eb51babbfaff342fa84 Mon Sep 17 00:00:00 2001
 From: Jakub Kiernozek <jakubkiernozek@Jakubs-MacBook-Pro.local>
 Date: Sat, 12 Dec 2026 12:47:46 +0000
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
 
-A deterministic WCAG 2.2 AA audit of the active tab, with no model call:
-no lang, title, or zoom (3.1.1, 2.4.2, 1.4.4), unnamed controls and
-placeholder-only fields (1.1.1, 3.3.2, 4.1.2), vague link text (2.4.4),
-data tables with no headers (1.3.1), a stale aria-expanded (4.1.2),
-clickable elements and hover tooltips Tab can't reach (2.1.1, 1.4.13),
-positive tabindex (2.4.3), invisible or covered keyboard focus (2.4.7,
-2.4.11), pointer targets under 24x24 px (2.5.8), and password fields
-that refuse a paste (3.3.8). Names and visibility come from the reader
-getByRole uses.
+A deterministic WCAG 2.2 AA audit of the active tab in 18 rules, with no
+model call: language, title, zoom, landmarks and headings, names, link
+purpose, table headers, aria-expanded state, contrast, error
+identification, input purpose, keyboard access (click, hover, drag),
+focus order, visible and unobscured focus, target size, motion, reflow,
+text spacing, and paste into passwords. Names and visibility come from
+the reader getByRole uses.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01ERiA4KcbrGXBfLRhT9e8JF
@@ -20,12 +18,12 @@ Claude-Session: https://claude.ai/code/session_01ERiA4KcbrGXBfLRhT9e8JF
  docs/reference/expect.mdx                     |  58 ++
  docs/reference/web.mdx                        |   2 +-
  docs/web.mdx                                  |  29 +
- packages/web/src/accessibility.ts             | 585 ++++++++++++++++++
+ packages/web/src/accessibility.ts             | 594 ++++++++++++++++++
  packages/web/src/browser.ts                   |  23 +
  packages/web/src/engine-entry.ts              |   1 +
- .../tests/integration/accessibility.test.ts   | 220 +++++++
+ .../tests/integration/accessibility.test.ts   | 229 +++++++
  skills/e2e/references/writing-tests.md        |   8 +
- 9 files changed, 930 insertions(+), 1 deletion(-)
+ 9 files changed, 948 insertions(+), 1 deletion(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -172,10 +170,10 @@ index d2b7ad661..c00416e4c 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..a686649f7
+index 000000000..ad786465f
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,585 @@
+@@ -0,0 +1,594 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -262,6 +260,9 @@ index 000000000..a686649f7
 +/** The most Tab presses one audit makes: a full cycle of a page with more stops is cut there. */
 +const MAX_TAB_STOPS = 200;
 +
++/** How many findings of one rule the failure text lists before it counts the rest. */
++const FINDINGS_PER_RULE = 5;
++
 +/** What the Tab walk leaves of a read's budget for comparing looks and giving focus back, at most a quarter of it. */
 +const WALK_MARGIN_MS = 500;
 +
@@ -336,7 +337,13 @@ index 000000000..a686649f7
 +/** The failure text of an audit: one line per finding, WCAG criteria first. */
 +export function describeAudit({ findings, complete }: AccessibilityAudit): string {
 +  if (findings.length === 0) return complete ? 'no accessibility findings' : 'no findings yet; the Tab walk ran out of time before it went round the page';
-+  const lines = findings.map((finding) => `  ${finding.wcag} ${finding.rule}: ${finding.element} ${finding.detail}`);
++  // At most a few lines a rule, so a page with many of one kind still shows every rule it fails.
++  const lines: string[] = [];
++  for (const rule of ACCESSIBILITY_RULES) {
++    const ofRule = findings.filter((finding) => finding.rule === rule);
++    for (const finding of ofRule.slice(0, FINDINGS_PER_RULE)) lines.push(`  ${finding.wcag} ${finding.rule}: ${finding.element} ${finding.detail}`);
++    if (ofRule.length > FINDINGS_PER_RULE) lines.push(`  ... ${ofRule.length - FINDINGS_PER_RULE} more ${rule} finding${ofRule.length - FINDINGS_PER_RULE === 1 ? '' : 's'}`);
++  }
 +  return `${findings.length} accessibility finding${findings.length === 1 ? '' : 's'}\n${lines.join('\n')}`;
 +}
 +
@@ -821,10 +828,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..6744c400d
+index 000000000..12cff2135
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,229 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -1031,6 +1038,15 @@ index 000000000..6744c400d
 +      <div class="spinner"></div><p class="desc">Soft and cuddly, with a velvet red nose.</p>
 +      <input type="range" aria-label="Delivery day"></main>`);
 +    await expectation().toBeAccessible({ rules: ['landmarks', 'contrast', 'errors', 'input-purpose', 'motion', 'reflow', 'text-spacing', 'keyboard'] });
++  });
++
++  it('lists a few findings a rule and counts the rest, so every failing rule shows', async () => {
++    const buttons = Array.from({ length: 8 }, () => '<button>×</button>').join('');
++    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>Many</title><main><h1>Many</h1>${buttons}<a href="/a">more</a></main>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['name', 'link-purpose'], timeout: 300 }));
++    expect(message).toContain('9 accessibility findings');
++    expect(message).toContain('  ... 3 more name findings');
++    expect(message).toContain('link-purpose: link "more"');
 +  });
 +
 +  it('never passes on a Tab walk its budget cut short', async () => {

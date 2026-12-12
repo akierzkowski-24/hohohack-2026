@@ -38,3 +38,10 @@ test('toBeAccessible: checkout', async ({ screen, context }) => {
   await screen.getByRole('button', { name: 'Go to checkout' }).tap();
   await expect(context).toBeAccessible({ timeout: 10_000 });
 });
+
+test('toBeAccessible: checkout after a wrong submit', async ({ screen, context }) => {
+  await screen.locator('[data-add="plush"]').tap();
+  await screen.getByRole('button', { name: 'Go to checkout' }).tap();
+  await screen.locator('#place-order').tap();
+  await expect(context).toBeAccessible({ timeout: 10_000 });
+});

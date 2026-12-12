@@ -9,7 +9,7 @@ await expect(context).toBeAccessible();                       // every rule
 await expect(context).toBeAccessible({ rules: ['keyboard'] }); // a subset
 ```
 
-Rules: `document` (3.1.1, 2.4.2, 1.4.4), `name` (1.1.1, 1.3.1, 2.4.6, 3.3.2, 4.1.2), `link-purpose` (2.4.4), `structure` (1.3.1), `state` (4.1.2), `keyboard` (2.1.1, 1.4.13), `focus-order` (2.4.3), `focus-visible` (2.4.7), `focus-obscured` (2.4.11), `target-size` (2.5.8), `authentication` (3.3.8). Failure lists each finding with its WCAG criterion and element.
+Rules (18): `document`, `landmarks`, `name`, `link-purpose`, `structure`, `state`, `contrast`, `errors`, `input-purpose`, `keyboard`, `focus-order`, `focus-visible`, `focus-obscured`, `target-size`, `motion`, `reflow`, `text-spacing`, `authentication`, each naming its WCAG criteria.
 
 **Upsides.** Deterministic, no model call, works with `--strict-cache`; reuses the in-page reader so "unnamed" means the same as for `getByRole`; no new dependency (no axe-core, MPL-2.0).
 
