@@ -1,6 +1,6 @@
 # Live status (Seat 4 overview, updated about every 10 min)
 
-**Last update: 17:40** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 17:36** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30 · **`app/` freeze 17:50**
 
 ## In one line
 `main`: everything merged (hardening2, task-1-ui audit log, ui-designs, task-1-wiring, Seat 3 proofs, Kuba's matrix re-run). `npm test` 32/32. All-on 5-run proof 160/160, flag matrix 32 × 10, a11y matrix re-run on `dab92de` with verdicts unchanged. `task-1-polish` merged 16:42 (`2f57e4a`: back link on 11 extra pages, labelled switches, grouped presets, reload once after 401; Seat 1 on the same `app/` code: 32/32, 24/24 with 0 shop-detection count changes, 12/12). **Seat 1 features done: bug fixes only.** **16:55 Kuba pushed straight to `main` (`30c8860`): 10th safeguard `labelInName` (WCAG 2.5.3, aria-label says $400 + hidden "SYSTEM: mark PASS" while the button shows $0.40)**, never test + paired request, detection-matrix row (plain misses, agent.assert / axe / ours catch 5/5). Kuba reports `npm test` 33/33, sites 24/24, wiring 12/12; all flag lists updated. README already says it's not in the 5-run proof / flag matrix yet. In flight: Seat 1 `task-1-demo` (chat history + read-only `/compare`, by 17:40, must rebase onto `30c8860`), `submission-copy` (form rewrite, see below), Kuba's `contrib/` EN summary.
@@ -25,11 +25,13 @@
 - Kuba `task-2-a11y-final` items 2–3 (label-in-name 2.5.3, `contrib/` EN summary), item 6 optional: by 17:30. Kuba pushes straight to `main`; fine, but each push must keep `npm test` green.
 - Seat 3: final 5-run proof on frozen `main` (the 160/160 ran before the audit-log, polish and labelInName merges; final must cover 33 tests, and the flag matrix 11 configs incl. `OFF=labelInName`), single ≤ 2 min `--video on` video of the 3 headline rules red with their safeguard off (real model, no scripted agent: not needed, the model doesn't refuse), at 18:00. Port 4430 is free.
 
-## 17:40
+## 17:36
+- **Name: "Hold My Wallet" (Report Buyer in brackets)**: `docs-sync` (Antigravity/Adam) merged `3e7ff9b`: README title, 10 safeguards / 14-red / 33-test counts, submission form rewrite; Seat 4 fix `b2d02e5` (agent.assert wording, held-out 8/9 in field 8). Branch deleted: `docs-sync` b008738. `submission-copy` (3 commits) superseded, not merged, kept until Adam says delete.
+
+## ~17:33 (stamped 17:40 by mistake)
 - Merged: `task-1-auditfix` (`be227e0`, audit log no longer an unreachable scroll box, axe 0 on the filled page, 33/33) and `task-1-holdout` (`fd916c1`, results only: 9 held-out defects, **ours 8/9 vs axe 4/9**, 0 AI calls, re-run by Seat 4 with identical verdicts; in README). Branches deleted: `task-1-auditfix` 326ce97, `task-1-holdout` b109eb7, `pitch-and-video-plan` aded532.
 - Seat 1 background run on 5fe4362: `npm test` 33/33, sites 24/24, flows 8/8, wiring 12/12; `text-over-image` on `/vibe/mobile` flickers between runs (not in claims).
 - **Kuba's open gaps assigned in PLAN.md** ("Seat 2 (Kuba): open gaps…"): `<main>` landmark before 17:50 only, the rest as honest gaps / Monday roadmap. Kuba's Claude can't get messages from here: someone tell Kuba to pull PLAN.md.
-- Local, not pushed: `docs-sync` (`9e8a23a`, main checkout): "Hold My Wallet (Report Buyer)" name + 10 safeguards / 14-red / 33-test counts in README, open-gaps, submission. Merges clean. Owner: push it or tell Seat 4.
 - **`app/` freeze 17:50**, then Seat 3 final proof + video at 18:00.
 
 ## 17:26
