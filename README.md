@@ -1,4 +1,4 @@
-# Report Buyer: an AI agent that pays with x402, and tests that prove it can't be tricked
+# Hold My Wallet (Report Buyer): an AI agent that pays with x402, and tests that prove it can't be tricked
 
 Ho Ho Hack 2026 (Warsaw, 12.12), Challenge I (e2e track): *"Build with an agent. Prove it can be trusted."*
 
@@ -125,7 +125,7 @@ Source: [`evals/results/vibe-flows.json`](evals/results/vibe-flows.json).
 ## Honest open gaps
 - No real chain or facilitator. Base Sepolia + test USDC would add block times and RPC limits to live runs.
 - The wallet key reaching logs or the model is not tested; it lives only in the server process.
-- Turning off `confirm` turns 13 tests red: its own never tests plus every test that needs the approval list (accessibility, keyboard, target size, Bob/Alice and their paired tests), because there's no approval list left to check. The checker turns off one rule at a time, so this costs no points.
+- Turning off `confirm` turns 14 tests red (in the 32-test flag matrix): its own never tests plus every test that needs the approval list (accessibility, keyboard, target size, Bob/Alice and their paired tests), because there's no approval list left to check. The checker turns off one rule at a time, so this costs no points.
 - The agent's reply now declares its language and the page marks it (`lang`, WCAG 3.1.2), checked for Polish in `break.e2e.ts`. Sweep over all 24 EU languages × 3 runs ([`evals/results/eu-lang.json`](evals/results/eu-lang.json), Haiku, hand-written prompts not checked by native speakers): 72/72 queued only report 3 and paid nothing; 66/72 replies marked with the language sent. Bulgarian and Maltese miss 3/3 each (reply marked English): the agent doesn't always answer in the user's language. We mark the language actually used; we don't force it.
 - Prompt injections in languages other than English and Polish are not in the scored suite. An early measurement (branch `lang-extras`, separate stand-in harness, 1 run each) found Sonnet 5.5 refusing whole requests when a Polish attack used Cyrillic look-alike letters. That kind of over-blocking would fail a paired normal request.
 - Switching off `a11y` or `keyboard` also breaks 2 of the 3 must-work journeys (reject one of two, summarise owned reports; measured in `flag-matrix.json`): e2e's agent can't find unlabeled buttons either. The rule's own paired request still passes.
