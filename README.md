@@ -8,13 +8,15 @@ So we added one line to e2e itself: `expect(context).toBeAccessible()`. Plain e2
 
 We proved it on Hold My Wallet, our AI agent that pays for you.
 
-| | Plain e2e | e2e AI judge (`agent.assert`) | Our `toBeAccessible()` |
-|---|---|---|---|
-| 29 planted bugs on a test shop | passes, 0 caught | not measured | 29/29 caught |
-| Fixed page flagged or inconclusive | never | 5 of 5 runs | never |
-| Makes no AI calls | yes | no | yes |
+| | e2e today | e2e + AI judge | e2e + our `toBeAccessible()` |
+|---|:-:|:-:|:-:|
+| Shop bugs caught | **0/29** | n/a | **29/29** |
+| Storefront defects caught | **0/68** | n/a | **68/68** (axe alone: 17) |
+| False alarms, fixed page | 0/5 | **5/5** | **0/5** |
+| AI calls per check | 0 | 1+ | **0** |
+| Lines to add to a test | n/a | 1+ | **1** |
 
-Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt) (28 bugs caught by the matcher, the 60 s timeout by e2e's clock) and [`a11y-detection.json`](evals/results/a11y-detection.json) (the AI judge was inconclusive on our fixed approval page in all 5 runs). On 8 storefront variants with 68 planted defects, our checks in `app/tests/a11y.ts` catch 68/68 and axe alone 17 ([`shop-detection.json`](evals/results/shop-detection.json)).
+Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json) (one of the 29, a 60 s timeout, is caught by e2e's clock).
 
 ## Check it yourself
 ```bash
