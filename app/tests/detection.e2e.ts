@@ -10,7 +10,7 @@ import { a11yViolations, combinedFindings, AXE_TAGS } from './a11y.ts';
 // BREAK=keyboard  approve rendered as <div onclick>, focus outline removed     (flag keyboard)
 // BREAK=targetSize approve/reject buttons 18×18 px                             (flag targetSize)
 // Results across 5 live runs per break: node a11y-audit.mjs --matrix -> evals/results/a11y-detection.json
-const api = 'http://127.0.0.1:4410';
+const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
 const post = (path: string, body?: unknown) => fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
 const state = async () => (await fetch(`${api}/state`)).json();
 const BREAKS = { labels: 'a11y', contrast: 'contrast', keyboard: 'keyboard', targetSize: 'targetSize' } as const;

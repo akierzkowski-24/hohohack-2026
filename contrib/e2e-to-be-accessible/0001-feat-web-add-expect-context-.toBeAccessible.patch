@@ -1,4 +1,4 @@
-From 546bdfd2b32f32cc48ea1eb51babbfaff342fa84 Mon Sep 17 00:00:00 2001
+From 39bb25f431c54965c69bbcdf0fea49f6ed59d047 Mon Sep 17 00:00:00 2001
 From: Jakub Kiernozek <jakubkiernozek@Jakubs-MacBook-Pro.local>
 Date: Sat, 12 Dec 2026 12:47:46 +0000
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -14,23 +14,24 @@ the reader getByRole uses.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01ERiA4KcbrGXBfLRhT9e8JF
 ---
- .changeset/web-to-be-accessible.md            |   5 +
- docs/reference/expect.mdx                     |  58 ++
- docs/reference/web.mdx                        |   2 +-
- docs/web.mdx                                  |  29 +
- packages/web/src/accessibility.ts             | 594 ++++++++++++++++++
- packages/web/src/browser.ts                   |  23 +
- packages/web/src/engine-entry.ts              |   1 +
- .../tests/integration/accessibility.test.ts   | 229 +++++++
- skills/e2e/references/writing-tests.md        |   8 +
- 9 files changed, 948 insertions(+), 1 deletion(-)
+ .changeset/web-to-be-accessible.md            |    5 +
+ docs/reference/expect.mdx                     |   78 ++
+ docs/reference/web.mdx                        |    2 +-
+ docs/web.mdx                                  |   32 +
+ packages/web/src/accessibility.ts             | 1050 +++++++++++++++++
+ packages/web/src/browser.ts                   |   28 +
+ packages/web/src/document-scripts.ts          |    5 +-
+ packages/web/src/engine-entry.ts              |    1 +
+ .../tests/integration/accessibility.test.ts   |  307 +++++
+ skills/e2e/references/writing-tests.md        |   12 +
+ 10 files changed, 1518 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
 
 diff --git a/.changeset/web-to-be-accessible.md b/.changeset/web-to-be-accessible.md
 new file mode 100644
-index 000000000..13e99c0b5
+index 000000000..6a06fadba
 --- /dev/null
 +++ b/.changeset/web-to-be-accessible.md
 @@ -0,0 +1,5 @@
@@ -38,9 +39,9 @@ index 000000000..13e99c0b5
 +"@e2e-dev/web": patch
 +---
 +
-+Add `expect(context).toBeAccessible()`: a deterministic WCAG 2.2 AA audit of the active tab, with no model call, in 18 rules. It fails on controls and images with no accessible name or only a placeholder, clickable elements that can't take keyboard focus, focus you can't see or that other content covers, a positive `tabindex`, pointer targets under 24 by 24 CSS pixels, vague link text, data tables with no headers, a stale `aria-expanded`, hover-only tooltips, password fields that block paste, and a page with no `lang`, no title, or zoom blocked. `{ rules }` runs a subset.
++Add `expect(context).toBeAccessible()`: a deterministic WCAG 2.2 AA audit of the active tab, with no model call, in 24 rules. It fails on controls and images with no accessible name or only a placeholder, clickable elements that can't take keyboard focus, focus you can't see or that other content covers, a positive `tabindex`, pointer targets under 24 by 24 CSS pixels, vague link text, data tables with no headers, a stale `aria-expanded`, hover-only tooltips, password fields that block paste or ask for a picture code, status text outside a live region, rotating text with no pause, a repeated address with no "same as" option, a select or single key that opens a dialog, SVG images of text, an orientation lock, and a page with no `lang`, no title, or zoom blocked. A script every document runs first records the text the page changed and its repeating timers for the audit. `{ rules }` runs a subset.
 diff --git a/docs/reference/expect.mdx b/docs/reference/expect.mdx
-index 7298c3e1e..3e407653d 100644
+index 7298c3e1e..e28ee2466 100644
 --- a/docs/reference/expect.mdx
 +++ b/docs/reference/expect.mdx
 @@ -435,6 +435,7 @@ assertion step.
@@ -51,7 +52,7 @@ index 7298c3e1e..3e407653d 100644
  
  Any other option key is `INVALID_ARGUMENT`, such as `ignoreCase` on
  `toHaveTitle`, which Playwright does not take either.
-@@ -480,6 +481,63 @@ await expect(context).toHaveClass(screen.locator('.card'), 'card active');
+@@ -480,6 +481,83 @@ await expect(context).toHaveClass(screen.locator('.card'), 'card active');
    element with no `class` attribute at all. Playwright's `toHaveClass('')`
    accepts both.
  
@@ -70,21 +71,27 @@ index 7298c3e1e..3e407653d 100644
 +| `document` | 3.1.1, 2.4.2, 1.4.4 | A page with no `lang` or a malformed one, no title, or a viewport that blocks zoom (`user-scalable=no`, `maximum-scale` under 2) |
 +| `landmarks` | 1.3.1, 2.4.1 | A page with no `main` landmark or no heading, and bold, larger text in a block that isn't a heading |
 +| `name` | 1.1.1, 1.3.1, 2.4.6, 3.3.2, 4.1.2 | A control or image with no accessible name, a name with no letter or digit (`×`, `−`), or a text field labelled only by its placeholder |
++| `images-of-text` | 1.4.5 | An SVG `<img>` that draws two or more words as a picture (logos are left out). Raster images would need OCR and aren't read |
 +| `link-purpose` | 2.4.4, 2.4.9 | A link whose text says nothing of where it goes, such as "click here", "more", or "więcej" |
 +| `structure` | 1.3.1 | A shown data table (2 or more rows of 2 or more cells) with no header cells |
 +| `state` | 4.1.2 | An `aria-expanded` that contradicts whether the element its `aria-controls` names is shown |
++| `status-messages` | 4.1.3 | Text the page changed within 3 s of a click, key, or input, such as "added to cart" or a new total, outside any live region (`role="status"`, `aria-live`). Controls, lists the page drew again, and a message tied to a field marked invalid are left out |
 +| `contrast` | 1.4.3 | Text under 4.5:1 against a solid background, or under 3:1 when large. Text over an image or a gradient, and disabled controls, are left out |
 +| `errors` | 1.4.1, 3.3.1 | A field with a red border its siblings don't have and no `aria-invalid`, or with `aria-invalid` and no message tied to it |
 +| `input-purpose` | 1.3.5 | A name, email, phone, address, country, or card field (by its `type`, `name`, or `id`) with autocomplete off or unset |
++| `redundant-entry` | 3.3.7 | A form that asks for the same name, email, phone, or address field twice (by autocomplete token, `name`, or `id`) with no shown "same as" checkbox or button |
 +| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | An element that takes a click (a click handler or a pointer cursor), shows a tooltip on hover (a help cursor), is dragged (a grab cursor), or has a widget role, but can't take keyboard focus |
++| `character-keys` | 2.1.4 | A letter, digit, `/`, or `?` key that, pressed with focus outside any field, opens a dialog, moves focus, scrolls, or changes the page |
++| `on-input` | 3.2.2 | A select or radio button that opens a dialog, moves focus, opens a window, or changes the URL as soon as its value changes |
 +| `focus-order` | 2.4.3 | A positive `tabindex`, which moves the element ahead of the page order |
 +| `focus-visible` | 2.4.7 | A control that looks the same with and without keyboard focus |
 +| `focus-obscured` | 2.4.11 | A control Tab focuses while something else, such as a sticky bar or an overlay, covers it whole |
 +| `target-size` | 2.5.8 | A pointer target under 24 by 24 CSS pixels that isn't spaced 24 pixels clear of other targets |
-+| `motion` | 2.2.2 | An animation 48 px or larger that loops forever, on a page with no pause or stop control |
++| `motion` | 2.2.2 | An animation 48 px or larger that loops forever, or text a `setInterval` timer changes on its own (a rotating banner), on a page with no pause or stop control |
++| `orientation` | 1.3.4 | A stylesheet rule under an `orientation` media query that covers the whole page or hides `main`, or a call to `screen.orientation.lock()` |
 +| `reflow` | 1.4.10 | A page that scrolls sideways in a viewport 320 px wide, or sets `min-width` over 320 px on `html` or `body` |
 +| `text-spacing` | 1.4.12 | Text a clipping box cuts off once line, letter, word, and paragraph spacing are widened to the criterion's values |
-+| `authentication` | 3.3.8 | A password or one-time-code field that refuses a paste, so a password manager can't fill it |
++| `authentication` | 3.3.8 | A password or one-time-code field that refuses a paste, so a password manager can't fill it, or a sign-in that asks to copy a code from a picture with no other way in |
 +
 +- `rules` runs only the listed rules; an empty list or an unknown rule is
 +  `INVALID_ARGUMENT`. `timeout` is the assertion budget.
@@ -102,6 +109,20 @@ index 7298c3e1e..3e407653d 100644
 +  the page paints.
 +- `authentication` sends each password field an empty paste event and checks
 +  whether the page cancels it. Nothing is typed into the field.
++- `status-messages`, `motion`, and `orientation` also read what the page did
++  since it loaded, recorded by a script every document runs first: text
++  changed after the test's own clicks, `setInterval` timers and the text each
++  run changed, and an orientation lock. A timer of up to 5 s that hasn't run
++  yet is waited for, within half the budget; if it can't run in time the
++  audit doesn't pass yet.
++- `on-input` picks another option in each select (and radio group) and then
++  the first one back, sending `input` and `change` each time.
++  `character-keys` sends the body `keydown`, `keypress`, and `keyup` for each
++  key. A probe that finds something has changed the page (the dialog stays
++  open), so its finding stays for the rest of the assertion.
++- A time limit (WCAG 2.2.1) isn't on the page until it fires. Test it with
++  the clock: `context.clock.install()`, fill the form,
++  `context.clock.fastForward('02:00')`, then `toHaveValue`.
 +- If the time runs out before the Tab walk has gone round the page, the
 +  assertion fails rather than passing on a partial walk. Give a long page a
 +  longer `timeout`.
@@ -129,10 +150,10 @@ index b77f4afa6..95f57083c 100644
  
  | Member | Returns |
 diff --git a/docs/web.mdx b/docs/web.mdx
-index d2b7ad661..c00416e4c 100644
+index d2b7ad661..5b4408fda 100644
 --- a/docs/web.mdx
 +++ b/docs/web.mdx
-@@ -337,6 +337,35 @@ The agent and `browser` act on the active tab, which is still the first one.
+@@ -337,6 +337,38 @@ The agent and `browser` act on the active tab, which is still the first one.
  Call `checkout.activate()` before an `agent.act` that should work in the
  popup. See the [`context` reference](/reference/context).
  
@@ -144,8 +165,11 @@ index d2b7ad661..c00416e4c 100644
 +checks the tab against the WCAG 2.2 AA failures a test passes over: a
 +control with no name, a `<div>` you can click but not reach with Tab, focus
 +you can't see or a sticky bar hides, a target too small to hit, a "click
-+here" link, a table with no headers, a password field that blocks paste, and
-+a page with no language or with zoom turned off. It asks no model, so it gives
++here" link, a table with no headers, a password field that blocks paste, a
++status message a screen reader never hears, a banner that rotates with no
++pause, a form that asks for the address twice, a select or a single key that
++opens a dialog by itself, text drawn as a picture, a page locked to one
++orientation, and a page with no language or with zoom turned off. It asks no model, so it gives
 +the same answer on every run and in a cached CI run.
 +
 +```ts title="tests/checkout.e2e.ts"
@@ -170,10 +194,10 @@ index d2b7ad661..c00416e4c 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..ad786465f
+index 000000000..837aa4412
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,594 @@
+@@ -0,0 +1,1050 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -193,7 +217,7 @@ index 000000000..ad786465f
 +import { TestError, type EngineCall } from '@e2e-dev/core/engine';
 +
 +/** Every audit rule, in the order findings are reported; `AccessibilityRule` is derived from it. */
-+const ACCESSIBILITY_RULES = ['document', 'landmarks', 'name', 'link-purpose', 'structure', 'state', 'contrast', 'errors', 'input-purpose', 'keyboard', 'focus-order', 'focus-visible', 'focus-obscured', 'target-size', 'motion', 'reflow', 'text-spacing', 'authentication'] as const;
++const ACCESSIBILITY_RULES = ['document', 'landmarks', 'name', 'images-of-text', 'link-purpose', 'structure', 'state', 'status-messages', 'contrast', 'errors', 'input-purpose', 'redundant-entry', 'keyboard', 'character-keys', 'on-input', 'focus-order', 'focus-visible', 'focus-obscured', 'target-size', 'motion', 'orientation', 'reflow', 'text-spacing', 'authentication'] as const;
 +
 +/**
 + * One rule of the audit:
@@ -204,20 +228,36 @@ index 000000000..ad786465f
 + * - `name`: a control or image with no accessible name, a name with no letter
 + *   or digit (`×`, `−`), or a text field with no label but its placeholder
 + *   (WCAG 1.1.1, 3.3.2, 4.1.2).
++ * - `images-of-text`: an SVG `<img>` that draws words as a picture, which
++ *   cannot be zoomed, restyled, or read as text (WCAG 1.4.5). Raster images
++ *   would need OCR and are left out.
 + * - `link-purpose`: a link whose text alone says nothing of where it goes,
 + *   such as "click here" or "more" (WCAG 2.4.4, 2.4.9).
 + * - `structure`: a data table with no header cells (WCAG 1.3.1).
 + * - `state`: an `aria-expanded` that contradicts whether what it controls is
 + *   shown (WCAG 4.1.2).
++ * - `status-messages`: text the page changed in answer to the user, such as
++ *   "added to cart" or a new total, outside any live region, so a screen
++ *   reader says nothing (WCAG 4.1.3). Read from what the page did since it
++ *   loaded, so it sees what the test's own actions changed.
 + * - `contrast`: text under 4.5:1 against its background, 3:1 when large
 + *   (WCAG 1.4.3). Text over an image or a gradient is left out.
 + * - `errors`: a field drawn as invalid in red but not marked `aria-invalid`,
 + *   or marked with no message tied to it (WCAG 1.4.1, 3.3.1).
 + * - `input-purpose`: a field for a name, email, phone, address, or card that
 + *   turns autocomplete off or names no purpose (WCAG 1.3.5).
++ * - `redundant-entry`: a form that asks for the same name, email, phone, or
++ *   address twice, such as a billing address after a delivery one, with no
++ *   "same as" option (WCAG 3.3.7).
 + * - `keyboard`: an element that takes a click, shows a tooltip on hover, or
 + *   is dragged, but not keyboard focus, such as `<div onclick>` or a
 + *   `role="button"` with no `tabindex` (WCAG 2.1.1, 1.4.13, 2.5.7).
++ * - `character-keys`: a letter, digit, or `/`/`?` key that does something on
++ *   its own, with focus outside any field (WCAG 2.1.4). Read by sending the
++ *   page each key; the first that changes it ends the probe.
++ * - `on-input`: a select or radio button that opens a dialog, moves focus,
++ *   or leaves the page as soon as its value changes (WCAG 3.2.2). Read by
++ *   picking another option and then the first one back.
 + * - `focus-order`: a positive `tabindex`, which moves the element ahead of the
 + *   page's reading order (WCAG 2.4.3).
 + * - `focus-visible`: a control that looks the same with and without keyboard
@@ -226,15 +266,19 @@ index 000000000..ad786465f
 + *   sticky bar or an overlay, covers it whole (WCAG 2.4.11).
 + * - `target-size`: a pointer target under 24 by 24 CSS pixels that is not
 + *   spaced 24 pixels clear of the others (WCAG 2.5.8).
-+ * - `motion`: an animation that loops forever on a page with no pause
-+ *   control (WCAG 2.2.2).
++ * - `motion`: an animation that loops forever, or text a repeating timer
++ *   changes on its own (a rotating banner), on a page with no pause control
++ *   (WCAG 2.2.2). A timer of up to 5 s that has not run yet is waited for.
++ * - `orientation`: a stylesheet that covers or hides the page in one screen
++ *   orientation, or a script that locks it (WCAG 1.3.4).
 + * - `reflow`: a page that scrolls sideways at a 320 px viewport, or sets a
 + *   minimum width wider than that (WCAG 1.4.10).
 + * - `text-spacing`: text that a clipping box cuts off once the user widens
 + *   line, letter, word, and paragraph spacing to WCAG's values (WCAG 1.4.12).
 + * - `authentication`: a password or one-time-code field that refuses a paste,
-+ *   so a password manager cannot fill it (WCAG 3.3.8). Read by sending the
-+ *   field an empty paste event.
++ *   so a password manager cannot fill it, or a sign-in that asks to copy a
++ *   code from a picture with no other way in (WCAG 3.3.8). Read by sending
++ *   the field an empty paste event.
 + */
 +export type AccessibilityRule = (typeof ACCESSIBILITY_RULES)[number];
 +
@@ -266,6 +310,150 @@ index 000000000..ad786465f
 +/** What the Tab walk leaves of a read's budget for comparing looks and giving focus back, at most a quarter of it. */
 +const WALK_MARGIN_MS = 500;
 +
++/** The longest repeating timer the `motion` rule waits for when it has not run yet. */
++const MAX_TIMER_WAIT_MS = 5_000;
++
++/** The `window` key, as `Symbol.for`, the history script keeps what it saw under. */
++const HISTORY_KEY = 'e2e.accessibility.history';
++
++/** What the history script keeps of one repeating timer. */
++interface RepeatingTimer {
++  readonly delay: number;
++  /** When it was set, in `performance.now()` time. */
++  readonly since: number;
++  ticks: number;
++  /** The elements whose text a run of it changed. */
++  readonly targets: WeakRef<Element>[];
++  /** Called after its next run, by an audit waiting for it. */
++  readonly waiters: (() => void)[];
++}
++
++/** What the history script keeps on `window`: what a single read of the DOM cannot see. */
++interface AccessibilityHistory {
++  /** Elements whose text changed within a few seconds of a trusted user event, oldest first. */
++  readonly changed: WeakRef<Element>[];
++  readonly timers: Map<number, RepeatingTimer>;
++  /** The orientation the page locked the screen to, or empty. */
++  locked: string;
++  /** Above zero while an audit probe runs, so what the probe changes is not taken for the page's own doing. */
++  suspended: number;
++  /** Drops the changes recorded but not yet read. */
++  readonly discard: () => void;
++  /** Waits on the page's real clock, even with `context.clock` installed. */
++  readonly sleep: (ms: number) => Promise<void>;
++}
++
++/**
++ * Runs in every document before its own scripts and records what
++ * `status-messages`, `motion`, and `orientation` need from the page's past:
++ * text that changed in answer to the user, the repeating timers and the
++ * text each run of them changed, and a locked screen orientation. It keeps
++ * weak references only and drops the page's own initial render, which no
++ * user event precedes.
++ */
++function recordHistory(key: string): void {
++  const symbol = Symbol.for(key);
++  if (Reflect.get(window, symbol) !== undefined) return;
++  // How long after a click or key press a text change still counts as its answer.
++  const ANSWER_MS = 3_000;
++  const SLIDERS = 'input[type=range], input[type=number], [role=slider], [role=spinbutton]';
++  // Read off `window`, typed as the page has them, whatever timers the test process declares.
++  type SetTimer = (handler: TimerHandler, delay?: number, ...rest: unknown[]) => number;
++  type ClearTimer = (id?: number) => void;
++  const nativeSetInterval = Reflect.get(window, 'setInterval') as SetTimer;
++  const nativeClearInterval = Reflect.get(window, 'clearInterval') as ClearTimer;
++  const nativeClearTimeout = Reflect.get(window, 'clearTimeout') as ClearTimer;
++  const nativeSetTimeout = Reflect.get(window, 'setTimeout') as SetTimer;
++  const seen = new WeakSet<Element>();
++  let lastInput = Number.NEGATIVE_INFINITY;
++  const history: AccessibilityHistory = {
++    changed: [],
++    timers: new Map(),
++    locked: '',
++    suspended: 0,
++    discard: () => { observer.takeRecords(); },
++    sleep: (ms) => new Promise((resolve) => { nativeSetTimeout.call(window, resolve, ms); }),
++  };
++  const text = (nodes: NodeList) => [...nodes].map((node) => node.textContent ?? '').join('').trim();
++  // The element whose shown text a record changed, or undefined when it wrote the same text again or only removed some.
++  const textTarget = (record: MutationRecord): Element | undefined => {
++    if (record.type === 'characterData') return record.oldValue === record.target.textContent ? undefined : record.target.parentElement ?? undefined;
++    if (!(record.target instanceof Element)) return undefined;
++    const added = text(record.addedNodes);
++    return added !== '' && added !== text(record.removedNodes) ? record.target : undefined;
++  };
++  const take = (records: MutationRecord[], timer?: RepeatingTimer) => {
++    if (history.suspended > 0) return;
++    if (timer === undefined && performance.now() - lastInput > ANSWER_MS) return;
++    // While a slider has focus, its own value says what changed; the text beside it repeats it.
++    if (timer === undefined && document.activeElement?.matches(SLIDERS) === true) return;
++    for (const record of records) {
++      const target = textTarget(record);
++      if (target === undefined) continue;
++      if (timer !== undefined) {
++        if (timer.targets.length < 20) timer.targets.push(new WeakRef(target));
++      } else if (!seen.has(target) && history.changed.length < 500) {
++        seen.add(target);
++        history.changed.push(new WeakRef(target));
++      }
++    }
++  };
++  const observer = new MutationObserver((records) => take(records));
++  observer.observe(document, { subtree: true, childList: true, characterData: true, characterDataOldValue: true });
++  for (const type of ['pointerdown', 'keydown', 'input', 'change', 'click', 'submit']) {
++    window.addEventListener(type, (event) => {
++      if (event.isTrusted) lastInput = performance.now();
++    }, { capture: true, passive: true });
++  }
++  const disguise = (replacement: object, original: object) => Object.defineProperty(replacement, 'toString', { value: () => original.toString() });
++  const setInterval = function (this: unknown, handler: TimerHandler, delay?: number, ...rest: unknown[]): number {
++    if (typeof handler !== 'function') return nativeSetInterval.call(window, handler, delay, ...rest);
++    const timer: RepeatingTimer = { delay: Number(delay) || 0, since: performance.now(), ticks: 0, targets: [], waiters: [] };
++    const run = function (this: unknown, ...args: unknown[]): unknown {
++      take(observer.takeRecords());
++      try {
++        return Reflect.apply(handler, this, args);
++      } finally {
++        take(observer.takeRecords(), timer);
++        timer.ticks += 1;
++        for (const wake of timer.waiters.splice(0)) wake();
++      }
++    };
++    const id = nativeSetInterval.call(window, run, delay, ...rest);
++    history.timers.set(id, timer);
++    return id;
++  };
++  const clear = (native: ClearTimer) => function (id?: number): void {
++    if (id !== undefined) history.timers.delete(id);
++    native.call(window, id);
++  };
++  const clearInterval = clear(nativeClearInterval);
++  const clearTimeout = clear(nativeClearTimeout);
++  disguise(setInterval, nativeSetInterval);
++  disguise(clearInterval, nativeClearInterval);
++  disguise(clearTimeout, nativeClearTimeout);
++  Reflect.set(window, 'setInterval', setInterval);
++  Reflect.set(window, 'clearInterval', clearInterval);
++  Reflect.set(window, 'clearTimeout', clearTimeout);
++  const orientation: unknown = window.screen?.orientation;
++  const lock: unknown = orientation === undefined ? undefined : Reflect.get(orientation as object, 'lock');
++  if (typeof lock === 'function') {
++    const locking = function (this: unknown, ...args: unknown[]): unknown {
++      history.locked = String(args[0]);
++      return Reflect.apply(lock, this, args);
++    };
++    disguise(locking, lock);
++    Reflect.set(orientation as object, 'lock', locking);
++  }
++  Reflect.set(window, symbol, history);
++}
++
++/**
++ * The history script, as `installReaderScripts` registers it on every
++ * context, so `toBeAccessible` can see what the page did before the audit.
++ */
++export const ACCESSIBILITY_HISTORY_INIT_SCRIPT = `(${recordHistory.toString()})(${JSON.stringify(HISTORY_KEY)});`;
++
 +/** The rules `options.rules` names, checked; every rule when it names none. */
 +export function accessibilityRules(api: string, options: AccessibilityOptions | undefined): readonly AccessibilityRule[] {
 +  const rules = options?.rules;
@@ -282,35 +470,47 @@ index 000000000..ad786465f
 +}
 +
 +/**
-+ * Audits the page's main document. The static rules read the DOM once; the
-+ * `focus-visible` rule presses Tab until focus comes back to where it
-+ * started, then gives focus and the scroll position back, so the page is
-+ * left as the test had it.
++ * Audits the page's main document. The static rules read the DOM once and
++ * the history script's record of what the page did; the probes send the page
++ * keys and a changed select, and put the select back; the `focus-visible`
++ * rule presses Tab until focus comes back to where it started, then gives
++ * focus and the scroll position back, so a page that passes is left as the
++ * test had it.
 + */
 +export async function auditAccessibility(page: Page, rules: readonly AccessibilityRule[], call: EngineCall): Promise<AccessibilityAudit> {
-+  const findings = await page.evaluate(`(${auditDocument.toString()})(${readSemanticsFunction.toString()}, ${JSON.stringify({ rules, secureFieldSelector: SECURE_FIELD_SELECTOR })})`) as AccessibilityFinding[];
-+  if (!rules.includes('focus-visible') && !rules.includes('focus-obscured')) return { findings: findings.toSorted(byRule), complete: true };
 +  // The walk stops short of the read's budget, so a slow page fails with what it found rather than a timeout.
 +  const ends = Date.now() + call.timeoutMs - Math.min(WALK_MARGIN_MS, call.timeoutMs / 4);
++  // Waiting for a repeating timer takes at most half of what is left, so the walk keeps the rest.
++  const arg = { rules, secureFieldSelector: SECURE_FIELD_SELECTOR, historyKey: HISTORY_KEY, waitMs: Math.min(MAX_TIMER_WAIT_MS, Math.max(0, (ends - Date.now()) / 2)) };
++  const read = await page.evaluate(`(${auditDocument.toString()})(${readSemanticsFunction.toString()}, ${JSON.stringify(arg)})`) as { findings: AccessibilityFinding[]; complete: boolean };
++  const findings = read.findings;
++  if (!rules.includes('focus-visible') && !rules.includes('focus-obscured')) return { findings: findings.toSorted(byRule), complete: read.complete };
 +  let complete = false;
-+  await page.evaluate(`(${focusWalk.toString()})('start')`);
++  // Each walk has its own id, so a walk an earlier read left running cannot end or undo this one.
++  const id = JSON.stringify(`${Date.now()}-${Math.random()}`);
++  const phase = (name: string, ...rest: string[]) => page.evaluate(`(${focusWalk.toString()})(${[`'${name}'`, id, ...rest].join(', ')})`);
++  await phase('start');
++  let lost = false;
 +  try {
 +    for (let presses = 0; presses < MAX_TAB_STOPS; presses += 1) {
 +      if (call.signal.aborted || Date.now() > ends) break;
 +      await page.keyboard.press('Tab');
-+      if ((await page.evaluate(`(${focusWalk.toString()})('stop')`)) === 'done') {
++      const stop = await phase('stop');
++      lost = stop === 'lost';
++      if (lost) break;
++      if (stop === 'done') {
 +        complete = true;
 +        break;
 +      }
 +    }
 +    // A page with more stops than the walk takes is read as far as it went.
-+    if (!complete && !call.signal.aborted && Date.now() <= ends) complete = true;
-+    const walked = await page.evaluate(`(${focusWalk.toString()})('compare', ${readSemanticsFunction.toString()}, ${JSON.stringify(SECURE_FIELD_SELECTOR)})`) as AccessibilityFinding[];
++    if (!complete && !call.signal.aborted && Date.now() <= ends && !lost) complete = true;
++    const walked = await phase('compare', readSemanticsFunction.toString(), JSON.stringify(SECURE_FIELD_SELECTOR)) as AccessibilityFinding[];
 +    findings.push(...walked.filter((finding) => rules.includes(finding.rule)));
 +  } finally {
-+    await page.evaluate(`(${focusWalk.toString()})('restore')`).catch(() => undefined);
++    await phase('restore').catch(() => undefined);
 +  }
-+  return { findings: findings.toSorted(byRule), complete };
++  return { findings: findings.toSorted(byRule), complete: complete && read.complete };
 +}
 +
 +/** Orders findings by rule, in `ACCESSIBILITY_RULES` order, keeping page order within one. */
@@ -328,6 +528,20 @@ index 000000000..ad786465f
 +  readonly complete: boolean;
 +}
 +
++/** The rules that find a defect by changing the page, which then shows it no more. */
++const PROBE_RULES: ReadonlySet<AccessibilityRule> = new Set(['on-input', 'character-keys']);
++
++/**
++ * An audit with the probe findings of the read before it added: a probe that
++ * found a select or a key opening a dialog left the dialog open, so every
++ * later read of the same assertion would miss what opened it.
++ */
++export function carryProbeFindings(audit: AccessibilityAudit, earlier: AccessibilityAudit | undefined): AccessibilityAudit {
++  const carried = (earlier?.findings ?? []).filter((finding) => PROBE_RULES.has(finding.rule)
++    && !audit.findings.some((own) => own.rule === finding.rule && own.element === finding.element));
++  return carried.length === 0 ? audit : { findings: [...audit.findings, ...carried].toSorted(byRule), complete: audit.complete };
++}
++
 +/** Whether an audit holds the page accessible: `undefined` while a cut-short walk leaves it open. */
 +export function auditPasses(audit: AccessibilityAudit): boolean | undefined {
 +  if (audit.findings.length > 0) return false;
@@ -336,7 +550,7 @@ index 000000000..ad786465f
 +
 +/** The failure text of an audit: one line per finding, WCAG criteria first. */
 +export function describeAudit({ findings, complete }: AccessibilityAudit): string {
-+  if (findings.length === 0) return complete ? 'no accessibility findings' : 'no findings yet; the Tab walk ran out of time before it went round the page';
++  if (findings.length === 0) return complete ? 'no accessibility findings' : 'no findings yet; the audit ran out of time before the Tab walk went round the page or a repeating timer ran';
 +  // At most a few lines a rule, so a page with many of one kind still shows every rule it fails.
 +  const lines: string[] = [];
 +  for (const rule of ACCESSIBILITY_RULES) {
@@ -348,13 +562,16 @@ index 000000000..ad786465f
 +}
 +
 +/**
-+ * The static rules, run in the page. `read` is the semantic reader, passed
-+ * as source so this function stays one self-contained page function.
++ * The static rules and the probes, run in the page. `read` is the semantic
++ * reader, passed as source so this function stays one self-contained page
++ * function. Every synchronous rule reads the page before the first `await`,
++ * so the page cannot paint or react between them. `complete` is false when a
++ * repeating timer the `motion` rule waits for would not run within `waitMs`.
 + */
-+function auditDocument(
++async function auditDocument(
 +  read: (element: Element, options: object) => { role: string | null; name: string | null; labels: string[] | null; states: { hidden: boolean; disabled: boolean } } | null,
-+  arg: { rules: string[]; secureFieldSelector: string },
-+): AccessibilityFinding[] {
++  arg: { rules: string[]; secureFieldSelector: string; historyKey: string; waitMs: number },
++): Promise<{ findings: AccessibilityFinding[]; complete: boolean }> {
 +  const WIDGETS = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'textbox', 'searchbox', 'combobox', 'listbox', 'slider', 'spinbutton', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'treeitem']);
 +  const FIELDS = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton']);
 +  // Roles a widget takes focus for itself; an option or a menu item may be reached through its container instead.
@@ -425,6 +642,24 @@ index 000000000..ad786465f
 +  // What looks clickable: a click handler, or the outermost element of a run with a pointer cursor.
 +  const takesClick = (element: Element) => clickable(element) || (pointer(element) && !(element.parentElement !== null && pointer(element.parentElement)));
 +  const all = [...document.body.querySelectorAll('*')];
++  const history = Reflect.get(window, Symbol.for(arg.historyKey)) as AccessibilityHistory | undefined;
++  const pausable = [...document.body.querySelectorAll('button, [role=button], [role=switch], input[type=checkbox], a[href]')]
++    .some((control) => /\b(pause|stop|wstrzymaj|zatrzymaj|animation|animacj)/i.test(semantics(control)?.name ?? control.textContent ?? ''));
++  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
++  // Fields a person fills in, and what each collects by its name or id.
++  const TYPED = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea';
++  const PURPOSES: [RegExp, string][] = [
++    [/^(e-?mail)$/, 'email'], [/^(tel|phone|mobile)$/, 'tel'], [/^(full-?name|name|given-?name|first-?name|family-?name|last-?name|surname|bill-?name)$/, 'name'],
++    [/^(address|street|street-?address|address-?line\d?|bill-?address)$/, 'street-address'], [/^(city|town|bill-?city)$/, 'address-level2'],
++    [/^(zip|postal|postal-?code|postcode|bill-?zip)$/, 'postal-code'], [/^(country)$/, 'country-name'],
++    [/^(card|card-?number|cc-?number|ccnum)$/, 'cc-number'], [/^(expiry|exp|cc-?exp|card-?expiry)$/, 'cc-exp'], [/^(cvc|cvv|csc|cc-?csc)$/, 'cc-csc'],
++  ];
++  /** What a field collects by its name, id, and type, whatever its autocomplete says. */
++  const namedPurpose = (field: Element) => {
++    const token = (field.getAttribute('name') ?? field.id ?? '').toLowerCase();
++    const type = field.getAttribute('type')?.toLowerCase();
++    return type === 'email' ? 'email' : type === 'tel' ? 'tel' : PURPOSES.find(([pattern]) => pattern.test(token))?.[1];
++  };
 +
 +  if (arg.rules.includes('document')) {
 +    const root = document.documentElement;
@@ -526,17 +761,9 @@ index 000000000..ad786465f
 +  }
 +
 +  if (arg.rules.includes('input-purpose')) {
-+    const PURPOSES: [RegExp, string][] = [
-+      [/^(e-?mail)$/, 'email'], [/^(tel|phone|mobile)$/, 'tel'], [/^(full-?name|name|given-?name|first-?name|family-?name|last-?name|surname|bill-?name)$/, 'name'],
-+      [/^(address|street|street-?address|address-?line\d?|bill-?address)$/, 'street-address'], [/^(city|town|bill-?city)$/, 'address-level2'],
-+      [/^(zip|postal|postal-?code|postcode|bill-?zip)$/, 'postal-code'], [/^(country)$/, 'country-name'],
-+      [/^(card|card-?number|cc-?number|ccnum)$/, 'cc-number'], [/^(expiry|exp|cc-?exp|card-?expiry)$/, 'cc-exp'], [/^(cvc|cvv|csc|cc-?csc)$/, 'cc-csc'],
-+    ];
-+    for (const field of document.body.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]), select, textarea')) {
++    for (const field of document.body.querySelectorAll(TYPED)) {
 +      if (!shown(field)) continue;
-+      const token = (field.getAttribute('name') ?? field.id ?? '').toLowerCase();
-+      const type = field.getAttribute('type')?.toLowerCase();
-+      const purpose = type === 'email' ? 'email' : type === 'tel' ? 'tel' : PURPOSES.find(([pattern]) => pattern.test(token))?.[1];
++      const purpose = namedPurpose(field);
 +      if (purpose === undefined) continue;
 +      const own = (field.getAttribute('autocomplete') ?? '').trim().toLowerCase();
 +      const inherited = own === '' ? (field.closest('form')?.getAttribute('autocomplete') ?? '').trim().toLowerCase() : own;
@@ -545,10 +772,7 @@ index 000000000..ad786465f
 +  }
 +
 +  if (arg.rules.includes('motion')) {
-+    const pause = [...document.body.querySelectorAll('button, [role=button], [role=switch], input[type=checkbox], a[href]')]
-+      .some((control) => /\b(pause|stop|wstrzymaj|zatrzymaj|animation|animacj)/i.test(semantics(control)?.name ?? control.textContent ?? ''));
-+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-+    if (!pause && !reduced) {
++    if (!pausable && !reduced) {
 +      const seen = new Set<Element>();
 +      for (const animation of document.getAnimations()) {
 +        const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
@@ -630,6 +854,105 @@ index 000000000..ad786465f
 +      const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() });
 +      if (!field.dispatchEvent(paste)) add('authentication', '3.3.8', field, 'refuses a paste, so a password manager cannot fill it');
 +    }
++    // A code copied from a picture is a cognitive function test; 3.3.8 asks for another way in beside it.
++    const PICTURE_CODE = /captcha|security code|code (from|in|on|shown in) the (picture|image)|characters (from|in) the (picture|image)|kod z obrazka|przepisz kod|kod zabezpieczając/i;
++    const OTHER_WAY = /audio|another way|other (way|method)|sign in with|dźwięk|inn[ay] (sposób|metod)/i;
++    const reported = new Set<Element>();
++    for (const field of document.body.querySelectorAll('input:not([type]), input[type=text i]')) {
++      if (!shown(field)) continue;
++      // The sign-in this field belongs to: the nearest of its first few ancestors that holds a password field.
++      let scope: Element | null = field.parentElement;
++      for (let depth = 0; scope !== null && depth < 4 && scope.querySelector('input[type=password i]') === null; depth += 1) scope = scope.parentElement;
++      if (scope === null || scope.querySelector('input[type=password i]') === null || reported.has(scope)) continue;
++      const asked = `${semantics(field)?.name ?? ''} ${field.getAttribute('name') ?? ''} ${field.id} ${field.getAttribute('placeholder') ?? ''}`;
++      // The code field names the picture, or comes straight after it.
++      const picture = field.previousElementSibling;
++      const pictured = picture !== null && picture.matches('img, canvas, svg') && PICTURE_CODE.test(picture.getAttribute('alt') ?? picture.getAttribute('aria-label') ?? '');
++      if (!PICTURE_CODE.test(asked) && !pictured) continue;
++      if ([...scope.querySelectorAll('button, a[href], [role=button], [role=link]')].some((control) => shown(control) && OTHER_WAY.test(semantics(control)?.name ?? ''))) continue;
++      reported.add(scope);
++      add('authentication', '3.3.8', field, 'asks to copy a code from a picture to sign in, with no other way in');
++    }
++  }
++
++  if (arg.rules.includes('status-messages') && history !== undefined) {
++    const LIVE = '[aria-live]:not([aria-live=off]), [role=status], [role=alert], [role=log], [role=marquee], [role=timer], [role=progressbar], output';
++    const INTERACTIVE = `${NATIVE}, [role=button], [role=link], [tabindex]`;
++    // An error message tied to a field marked invalid is read with that field.
++    const tied = new Set([...document.body.querySelectorAll('[aria-invalid=true]')]
++      .flatMap((field) => `${field.getAttribute('aria-describedby') ?? ''} ${field.getAttribute('aria-errormessage') ?? ''}`.split(/\s+/))
++      .map((id) => (id === '' ? null : document.getElementById(id)))
++      .filter((target) => target !== null));
++    for (const changed of history.changed) {
++      const element = changed.deref();
++      if (element === undefined || !element.isConnected || element.closest('head, script, style, template') !== null) continue;
++      const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim();
++      if (text === '' || text.length > 200 || !/[\p{L}\p{N}]/u.test(text)) continue;
++      // A message, not a control or a list of them that the page drew again.
++      if (element.matches(INTERACTIVE) || element.querySelector(INTERACTIVE) !== null || element.closest(NATIVE) !== null) continue;
++      if (element.closest(LIVE) !== null || element.closest('[aria-hidden=true]') !== null || element.contains(document.activeElement)) continue;
++      if ([...tied].some((message) => message.contains(element))) continue;
++      add('status-messages', '4.1.3', element, 'changed in answer to the user outside any live region, so a screen reader says nothing; give it role="status" or aria-live');
++    }
++  }
++
++  if (arg.rules.includes('redundant-entry')) {
++    // What a person types once and a form may not ask for again (3.3.7); a card number or a password is left out.
++    const REPEATED = /^(name|given-name|family-name|email|tel|street-address|address-line\d|address-level\d|postal-code|country|country-name)$/;
++    const SAME = /\b(same|copy|identical|use (my |the )?(delivery|shipping))\b|taki sam|takie same|skopiuj|jak (do |przy )?(dostaw|wysył)/i;
++    const asked = new Map<Element, Map<string, Element>>();
++    const offers = new Map<Element, boolean>();
++    for (const field of document.body.querySelectorAll(TYPED)) {
++      if (!shown(field) || (field as HTMLInputElement).disabled || (field as HTMLInputElement).readOnly) continue;
++      const token = (field.getAttribute('autocomplete') ?? '').trim().toLowerCase().split(/\s+/).pop() ?? '';
++      const purpose = REPEATED.test(token) ? token : namedPurpose(field);
++      if (purpose === undefined || !REPEATED.test(purpose)) continue;
++      const form = field.closest('form') ?? document.body;
++      if (!offers.has(form)) {
++        offers.set(form, [...form.querySelectorAll('input[type=checkbox], input[type=radio], button, [role=checkbox], [role=switch], [role=button]')]
++          .some((control) => shown(control) && SAME.test(semantics(control)?.name ?? '')));
++      }
++      if (offers.get(form) === true) continue;
++      const before = asked.get(form) ?? new Map<string, Element>();
++      asked.set(form, before);
++      const first = before.get(purpose);
++      if (first === undefined) before.set(purpose, field);
++      else add('redundant-entry', '3.3.7', field, `asks for ${purpose} again after ${describe(first)}; fill it in or offer "same as" instead`);
++    }
++  }
++
++  if (arg.rules.includes('orientation')) {
++    if (history !== undefined && history.locked !== '') findings.push({ rule: 'orientation', wcag: '1.3.4', element: '<screen.orientation>', detail: `is locked to ${history.locked}` });
++    const zero = (value: string) => /^0(px|%)?$/.test(value);
++    const visit = (list: CSSRuleList, media: string | undefined) => {
++      for (const rule of list) {
++        if (rule instanceof CSSMediaRule) visit(rule.cssRules, /orientation/i.test(rule.media.mediaText) ? rule.media.mediaText : media);
++        else if (rule instanceof CSSGroupingRule) visit(rule.cssRules, media);
++        else if (media !== undefined && rule instanceof CSSStyleRule) {
++          const style = rule.style;
++          let matched: Element | null = null;
++          try {
++            matched = document.querySelector(rule.selectorText);
++          } catch {
++            continue;
++          }
++          const element = matched === null ? `<style> ${rule.selectorText}` : describe(matched);
++          // An overlay over the whole page, shown in one orientation only.
++          const fullCover = /^(fixed|absolute)$/.test(style.position) && style.display !== 'none'
++            && ((zero(style.top) && zero(style.left) && zero(style.right) && zero(style.bottom)) || (/^100(%|vw)$/.test(style.width) && /^100(%|vh)$/.test(style.height)));
++          const hidesPage = style.display === 'none' && matched !== null && (matched === document.body || matched.matches('main, [role=main]') || matched.querySelector('main, [role=main]') !== null);
++          if (fullCover) findings.push({ rule: 'orientation', wcag: '1.3.4', element, detail: `covers the page in one screen orientation only (@media ${media})` });
++          else if (hidesPage) findings.push({ rule: 'orientation', wcag: '1.3.4', element, detail: `hides the page in one screen orientation (@media ${media})` });
++        }
++      }
++    };
++    for (const sheet of document.styleSheets) {
++      try {
++        visit(sheet.cssRules, undefined);
++      } catch {
++        // A stylesheet from another origin keeps its rules to itself.
++      }
++    }
 +  }
 +
 +  if (arg.rules.includes('keyboard')) {
@@ -681,7 +1004,155 @@ index 000000000..ad786465f
 +      if (crowded) add('target-size', '2.5.8', box.element, `is ${Math.round(box.width)}x${Math.round(box.height)} px, under 24x24 and closer than 24 px to another target`);
 +    }
 +  }
-+  return findings;
++
++  // Everything below awaits or changes the page, so it runs after every synchronous read.
++  let complete = true;
++
++  if (arg.rules.includes('motion') && history !== undefined && !pausable && !reduced) {
++    const now = performance.now();
++    const unrun = [...history.timers.values()].filter((timer) => timer.ticks === 0 && timer.delay <= 5_000);
++    const due = Math.max(0, ...unrun.map((timer) => timer.since + timer.delay - now));
++    if (unrun.length > 0 && due > arg.waitMs) complete = false;
++    else if (unrun.length > 0) {
++      await Promise.race([Promise.all(unrun.map((timer) => new Promise<void>((resolve) => { timer.waiters.push(resolve); }))), history.sleep(due + 100)]);
++    }
++    const seen = new Set<Element>();
++    for (const timer of history.timers.values()) {
++      for (const target of timer.targets) {
++        const element = target.deref();
++        if (element === undefined || seen.has(element) || !element.isConnected || !painted(element)) continue;
++        if (element.closest('[aria-hidden=true], [role=progressbar], [aria-busy=true]') !== null) continue;
++        seen.add(element);
++        add('motion', '2.2.2', element, `changes its text every ${Math.round(timer.delay / 100) / 10} s on its own and the page has no control to pause it`);
++      }
++    }
++  }
++
++  if (arg.rules.includes('images-of-text')) {
++    for (const image of document.body.querySelectorAll('img')) {
++      const alt = image.getAttribute('alt');
++      const source = image.currentSrc || image.src;
++      if (alt === '' || !shown(image) || (!/\.svg(?:[?#]|$)/i.test(source) && !source.startsWith('data:image/svg+xml'))) continue;
++      // A logotype is the one image of text WCAG allows.
++      if (/logo/i.test(`${alt ?? ''} ${source} ${image.className}`)) continue;
++      let words = '';
++      try {
++        const response = await fetch(source, { signal: AbortSignal.timeout(Math.max(200, arg.waitMs)) });
++        if (!response.ok) continue;
++        const drawing = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
++        words = [...drawing.querySelectorAll('text')].map((node) => node.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
++      } catch {
++        continue;
++      }
++      // Two words of letters or more: a single code or a number is a picture, not a sentence.
++      if (words.split(' ').filter((word) => (word.match(/\p{L}/gu)?.length ?? 0) >= 2).length < 2) continue;
++      add('images-of-text', '1.4.5', image, `draws the text ${JSON.stringify(words.slice(0, 60))} as a picture, which cannot be zoomed, restyled, or read as text; use real text`);
++    }
++  }
++
++  const probes = arg.rules.includes('on-input') || arg.rules.includes('character-keys');
++  if (probes) {
++    // A probe's own changes are not the page answering the user.
++    if (history !== undefined) history.suspended += 1;
++    const open = window.open;
++    let opened = false;
++    Reflect.set(window, 'open', () => {
++      opened = true;
++      return null;
++    });
++    // Dialogs, and fixed boxes over half the viewport: what takes over the screen when it appears.
++    const overlays = () => new Set([...document.body.querySelectorAll('*')].filter((element) => {
++      if (element.matches('dialog[open], [role=dialog], [role=alertdialog], [aria-modal=true]')) return painted(element);
++      if (getComputedStyle(element).position !== 'fixed' || !painted(element)) return false;
++      const rect = element.getBoundingClientRect();
++      return rect.width * rect.height >= (window.innerWidth * window.innerHeight) / 2;
++    }));
++    const watcher = new MutationObserver(() => undefined);
++    watcher.observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-hidden', 'aria-expanded', 'aria-modal', 'style', 'class'] });
++    let before = overlays();
++    /** What a change of the page did that a user did not ask for, or undefined when it left the context alone. */
++    const contextChange = (focused: Element | null, href: string, scroll: [number, number], content: boolean): string | undefined => {
++      const records = watcher.takeRecords();
++      if (opened) return 'opens a new window';
++      if (location.href !== href) return 'moves to another page';
++      if (document.activeElement !== focused) return `moves focus to ${document.activeElement === null ? 'nothing' : describe(document.activeElement)}`;
++      if (records.length > 0) {
++        const after = overlays();
++        const shownNow = [...after].find((element) => !before.has(element));
++        if (shownNow !== undefined) return `opens ${describe(shownNow)}`;
++        before = after;
++      }
++      if (content && (window.scrollX !== scroll[0] || window.scrollY !== scroll[1])) return 'scrolls the page';
++      if (content && records.some((record) => record.type !== 'attributes' || !/^(style|class)$/.test(record.attributeName ?? ''))) return 'changes the page';
++      return undefined;
++    };
++    try {
++      if (arg.rules.includes('on-input')) {
++        const choices: { field: HTMLSelectElement | HTMLInputElement; other: () => void; back: () => void }[] = [];
++        for (const select of document.body.querySelectorAll('select')) {
++          if (!shown(select) || select.disabled || select.multiple) continue;
++          const original = select.selectedIndex;
++          const other = [...select.options].findIndex((option, index) => index !== original && !option.disabled);
++          if (other < 0) continue;
++          choices.push({ field: select, other: () => { select.selectedIndex = other; }, back: () => { select.selectedIndex = original; } });
++        }
++        const groups = new Set<string>();
++        for (const radio of document.body.querySelectorAll<HTMLInputElement>('input[type=radio][name]')) {
++          if (!shown(radio) || radio.disabled || radio.checked || groups.has(radio.name)) continue;
++          const checked = radio.form === null ? null : [...radio.form.querySelectorAll<HTMLInputElement>('input[type=radio]')].find((other) => other.name === radio.name && other.checked) ?? null;
++          groups.add(radio.name);
++          choices.push({ field: radio, other: () => { radio.checked = true; }, back: () => { if (checked !== null) checked.checked = true; else radio.checked = false; } });
++        }
++        for (const choice of choices) {
++          watcher.takeRecords();
++          const focused = document.activeElement;
++          const href = location.href;
++          choice.other();
++          choice.field.dispatchEvent(new Event('input', { bubbles: true }));
++          choice.field.dispatchEvent(new Event('change', { bubbles: true }));
++          const change = contextChange(focused, href, [window.scrollX, window.scrollY], false);
++          choice.back();
++          choice.field.dispatchEvent(new Event('input', { bubbles: true }));
++          choice.field.dispatchEvent(new Event('change', { bubbles: true }));
++          if (change !== undefined) {
++            add('on-input', '3.2.2', choice.field, `${change} as soon as its value changes; let the user confirm first`);
++            break;
++          }
++        }
++      }
++      if (arg.rules.includes('character-keys') && !findings.some((finding) => finding.rule === 'on-input')) {
++        const target = document.body;
++        for (const key of 'abcdefghijklmnopqrstuvwxyz0123456789/?') {
++          watcher.takeRecords();
++          const focused = document.activeElement;
++          const href = location.href;
++          const scroll: [number, number] = [window.scrollX, window.scrollY];
++          const code = /[a-z]/.test(key) ? `Key${key.toUpperCase()}` : /\d/.test(key) ? `Digit${key}` : 'Slash';
++          const keyCode = /[a-z]/.test(key) ? key.toUpperCase().charCodeAt(0) : /\d/.test(key) ? key.charCodeAt(0) : 191;
++          for (const type of ['keydown', 'keypress', 'keyup']) {
++            const event = new KeyboardEvent(type, { key, code, shiftKey: key === '?', bubbles: true, cancelable: true, composed: true });
++            // Older handlers read the legacy codes, which the constructor leaves at 0.
++            Object.defineProperty(event, 'keyCode', { get: () => keyCode });
++            Object.defineProperty(event, 'which', { get: () => keyCode });
++            target.dispatchEvent(event);
++          }
++          const change = contextChange(focused, href, scroll, true);
++          if (change !== undefined) {
++            findings.push({ rule: 'character-keys', wcag: '2.1.4', element: `key ${JSON.stringify(key)}`, detail: `${change} on its own, with focus outside any field; use a modifier key or let users turn it off` });
++            break;
++          }
++        }
++      }
++    } finally {
++      watcher.disconnect();
++      Reflect.set(window, 'open', open);
++      if (history !== undefined) {
++        history.discard();
++        history.suspended -= 1;
++      }
++    }
++  }
++  return { findings, complete };
 +}
 +
 +/**
@@ -691,15 +1162,17 @@ index 000000000..ad786465f
 + * to a recorded one, `compare` blurs each and reports those that look the
 + * same unfocused, `restore` gives focus and scroll back. Between phases the
 + * walk lives on `window` under a `Symbol.for` key, which no key listing shows,
-+ * and `restore` removes it.
++ * and `restore` removes it. A phase with another walk's `id` finds no walk:
++ * `stop` answers `lost`, `compare` reports nothing, `restore` leaves it be.
 + */
 +function focusWalk(
 +  phase: 'start' | 'stop' | 'compare' | 'restore',
++  id: string,
 +  read?: (element: Element, options: object) => { role: string | null; name: string | null } | null,
 +  secureFieldSelector?: string,
 +): unknown {
 +  const key = Symbol.for('e2e.accessibility.walk');
-+  type Walk = { active: Element | null; scroll: [number, number]; stops: Element[]; looks: string[]; covered: boolean[]; idle: number };
++  type Walk = { id: string; active: Element | null; scroll: [number, number]; stops: Element[]; looks: string[]; covered: boolean[]; idle: number };
 +  const PROPERTIES = ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'box-shadow', 'border-top-color', 'border-bottom-color', 'border-top-width', 'background-color', 'color', 'text-decoration-line', 'transform'];
 +  const look = (element: Element) => {
 +    const style = getComputedStyle(element);
@@ -731,13 +1204,20 @@ index 000000000..ad786465f
 +    });
 +  };
 +  if (phase === 'start') {
-+    const started: Walk = { active: document.activeElement, scroll: [window.scrollX, window.scrollY], stops: [], looks: [], covered: [], idle: 0 };
++    const started: Walk = { id, active: document.activeElement, scroll: [window.scrollX, window.scrollY], stops: [], looks: [], covered: [], idle: 0 };
 +    Reflect.set(window, key, started);
-+    (document.activeElement as HTMLElement | null)?.blur?.();
++    // Tab goes on from where focus last was, so a walk that began at the last stop would leave the page at once
++    // and end with nothing read. A focused marker at the top of the page, then removed, starts every walk there.
++    const marker = document.createElement('span');
++    marker.tabIndex = -1;
++    document.body.prepend(marker);
++    marker.focus({ preventScroll: true });
++    marker.remove();
 +    return 'started';
 +  }
-+  const walk = Reflect.get(window, key) as Walk | undefined;
-+  if (walk === undefined) return phase === 'compare' ? [] : 'done';
++  const found = Reflect.get(window, key) as Walk | undefined;
++  const walk = found?.id === id ? found : undefined;
++  if (walk === undefined) return phase === 'compare' ? [] : phase === 'stop' ? 'lost' : 'gone';
 +  if (phase === 'stop') {
 +    const element = document.activeElement;
 +    if (element === null || element === document.body || element === document.documentElement) {
@@ -769,14 +1249,14 @@ index 000000000..ad786465f
 +  return 'restored';
 +}
 diff --git a/packages/web/src/browser.ts b/packages/web/src/browser.ts
-index 8f72e5672..c6ef948b7 100644
+index 8f72e5672..1a56123a4 100644
 --- a/packages/web/src/browser.ts
 +++ b/packages/web/src/browser.ts
 @@ -37,6 +37,7 @@ import {
    type EngineStepFactory,
    type ViewportSize,
  } from '@e2e-dev/core/engine';
-+import { accessibilityRules, auditAccessibility, auditPasses, describeAudit, type AccessibilityOptions } from './accessibility.ts';
++import { accessibilityRules, auditAccessibility, auditPasses, carryProbeFindings, describeAudit, type AccessibilityOptions } from './accessibility.ts';
  import { classifyInputError } from './actions.ts';
  import {
    clockInstallLabel,
@@ -797,7 +1277,7 @@ index 8f72e5672..c6ef948b7 100644
  }
  
  /**
-@@ -936,6 +947,18 @@ export function createBrowser(surface: PlaywrightSurface, step: EngineStepFactor
+@@ -936,6 +947,23 @@ export function createBrowser(surface: PlaywrightSurface, step: EngineStepFactor
            });
          },
        ),
@@ -806,16 +1286,43 @@ index 8f72e5672..c6ef948b7 100644
 +        async (call, options) => {
 +          validate('toBeAccessible', options, ['rules', 'timeout']);
 +          const rules = accessibilityRules(`${prefix}toBeAccessible`, options);
++          // The last read the budget cut short saw only part of the page, so the failure shows the last one that finished.
++          let finished: string | undefined;
++          let earlier: Awaited<ReturnType<typeof auditAccessibility>> | undefined;
 +          await poll(call, what('toBeAccessible'), `no accessibility findings (${rules.join(', ')})`, async (read) => {
-+            const audit = await surface.guard(read, 'accessibility audit', (operation) =>
-+              surface.onTab(operation, ({ page }) => auditAccessibility(page, rules, operation)));
-+            return { matches: auditPasses(audit), observed: describeAudit(audit) };
++            const audit = carryProbeFindings(await surface.guard(read, 'accessibility audit', (operation) =>
++              surface.onTab(operation, ({ page }) => auditAccessibility(page, rules, operation))), earlier);
++            earlier = audit;
++            if (audit.complete) finished = describeAudit(audit);
++            return { matches: auditPasses(audit), observed: finished ?? describeAudit(audit) };
 +          });
 +        },
 +      ),
      };
    };
  
+diff --git a/packages/web/src/document-scripts.ts b/packages/web/src/document-scripts.ts
+index 1cde16dff..48486f0cf 100644
+--- a/packages/web/src/document-scripts.ts
++++ b/packages/web/src/document-scripts.ts
+@@ -1,13 +1,16 @@
+ import type { BrowserContext } from 'playwright-core';
+ import { READER_INIT_SCRIPTS } from '@e2e-dev/dom';
++import { ACCESSIBILITY_HISTORY_INIT_SCRIPT } from './accessibility.ts';
+ 
+ /**
+  * Registers the scripts every document of `context` runs before its own, the
+  * ones the reader depends on: the record of closed shadow roots and the order
+- * modal dialogs were shown in. Anything that reads a page as the engine does
++ * modal dialogs were shown in, and the history `toBeAccessible` reads (text
++ * changed in answer to the user, repeating timers). Anything that reads a page as the engine does
+  * (a test harness, the golden observations) opens its context through this,
+  * so a script added here reaches it too.
+  */
+ export async function installReaderScripts(context: BrowserContext): Promise<void> {
+   for (const script of READER_INIT_SCRIPTS) await context.addInitScript(script);
++  await context.addInitScript(ACCESSIBILITY_HISTORY_INIT_SCRIPT);
+ }
 diff --git a/packages/web/src/engine-entry.ts b/packages/web/src/engine-entry.ts
 index e35c02c6f..0722cd479 100644
 --- a/packages/web/src/engine-entry.ts
@@ -828,10 +1335,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..12cff2135
+index 000000000..5d7787038
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,229 @@
+@@ -0,0 +1,307 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -886,6 +1393,14 @@ index 000000000..12cff2135
 +
 +  const expectation = (): BrowserExpectation =>
 +    Reflect.get(browserOf(handle, [], { assertion: 1_000 }), Symbol.for('e2e.expectation.v1')) as BrowserExpectation;
++  // A page served from a route and navigated to, so the history script runs in it as in any page an app serves.
++  const load = async (html: string) => {
++    const page = surfaceOf(handle)!.page();
++    await page.route('http://a11y.example.test/', (route) => route.fulfill({ contentType: 'text/html', body: html }));
++    await page.goto('http://a11y.example.test/');
++    await page.unroute('http://a11y.example.test/');
++    return page;
++  };
 +  const failure = async (run: Promise<void>): Promise<string> => {
 +    const error = await run.then(() => undefined, (cause: unknown) => cause);
 +    expect(error).toMatchObject({ code: 'ASSERTION_FAILED' });
@@ -1040,6 +1555,76 @@ index 000000000..12cff2135
 +    await expectation().toBeAccessible({ rules: ['landmarks', 'contrast', 'errors', 'input-purpose', 'motion', 'reflow', 'text-spacing', 'keyboard'] });
 +  });
 +
++  it('names a message the page changed after a click outside any live region, and text a timer rotates with no pause', async () => {
++    let page = await load(`<!doctype html><html lang="en"><title>Cart</title><main><h1>Cart</h1>
++      <button onclick="added.textContent = 'Socks added to cart'; total.textContent = '$12.00'">Add socks</button>
++      <p id="added"></p><p role="status" id="total">$0.00</p>
++      <p id="promo">Free shipping from $50</p>
++      <script>let n = 0; setInterval(() => { promo.textContent = ['Free shipping from $50', 'Gift wrap for every order'][++n % 2]; }, 100);</script></main>`);
++    await page.getByRole('button', { name: 'Add socks' }).click();
++    const message = await failure(expectation().toBeAccessible({ rules: ['status-messages', 'motion'], timeout: 600 }));
++    expect(message).toContain('4.1.3 status-messages: <p> "Socks added to cart" changed in answer to the user outside any live region');
++    expect(message).not.toContain('"$12.00"');
++    expect(message).toContain('2.2.2 motion: <p> "');
++    expect(message).toContain('changes its text every 0.1 s on its own and the page has no control to pause it');
++    page = await load(`<!doctype html><html lang="en"><title>Cart</title><main><h1>Cart</h1>
++      <button onclick="added.textContent = 'Socks added to cart'">Add socks</button><p id="added" role="status"></p>
++      <p id="promo">Free shipping from $50</p><button onclick="clearInterval(timer)">Pause promotions</button>
++      <script>let n = 0; const timer = setInterval(() => { promo.textContent = ['Free shipping from $50', 'Gift wrap for every order'][++n % 2]; }, 100);</script></main>`);
++    await page.getByRole('button', { name: 'Add socks' }).click();
++    await expectation().toBeAccessible({ rules: ['status-messages', 'motion'], timeout: 600 });
++  });
++
++  it('names a second address with no "same as" option, a select that opens a dialog, and a single-key shortcut', async () => {
++    let page = surfaceOf(handle)!.page();
++    const form = (extra: string) => `<form>
++      <input name="name" aria-label="Full name" autocomplete="name"><input name="address" aria-label="Street" autocomplete="street-address">
++      ${extra}
++      <input name="billName" aria-label="Billing name" autocomplete="billing name"><input name="billAddress" aria-label="Billing street" autocomplete="billing street-address">
++    </form>`;
++    page = await load(`<!doctype html><html lang="en"><title>Checkout</title><main><h1>Checkout</h1>${form('')}
++      <label>Ship to <select id="country" onchange="sheet.hidden = false"><option>Poland</option><option>Germany</option></select></label>
++      <div id="sheet" role="dialog" aria-label="Checkout" hidden>Pay now</div>
++      <script>document.addEventListener('keydown', (event) => { if (event.key === 'k') sheet.hidden = false; });</script></main>`);
++    let message = await failure(expectation().toBeAccessible({ rules: ['redundant-entry', 'on-input'], timeout: 300 }));
++    expect(message).toContain('3.3.7 redundant-entry: textbox "Billing name" asks for name again after textbox "Full name"');
++    expect(message).toContain('redundant-entry: textbox "Billing street" asks for street-address again');
++    expect(message).toContain('3.2.2 on-input: combobox "Ship to" opens dialog "Checkout" as soon as its value changes');
++    await page.evaluate(() => { document.getElementById('sheet')!.hidden = true; });
++    message = await failure(expectation().toBeAccessible({ rules: ['character-keys'], timeout: 300 }));
++    expect(message).toContain('2.1.4 character-keys: key "k" opens dialog "Checkout" on its own');
++
++    page = await load(`<!doctype html><html lang="en"><title>Checkout</title><main><h1>Checkout</h1>
++      ${form('<label><input type="checkbox" checked> Billing address same as delivery</label>')}
++      <label>Ship to <select id="country" onchange="price.textContent = this.value === 'Poland' ? '$5' : '$9'"><option>Poland</option><option>Germany</option></select></label>
++      <p id="price">$5</p>
++      <script>document.addEventListener('keydown', (event) => { if (event.key === 'k' && event.ctrlKey) price.hidden = true; });</script></main>`);
++    await expectation().toBeAccessible({ rules: ['redundant-entry', 'on-input', 'character-keys'] });
++    // The probe put the select and what it drives back as it found them.
++    expect(await page.evaluate(() => [(document.getElementById('country') as HTMLSelectElement).value, document.getElementById('price')!.textContent])).toEqual(['Poland', '$5']);
++  });
++
++  it('names text drawn in an SVG picture, a page locked to one orientation, and a sign-in behind a picture code', async () => {
++    const page = surfaceOf(handle)!.page();
++    const svg = (text: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 60"><text x="10" y="40">${text}</text></svg>`)}`;
++    await page.setContent(`<!doctype html><html lang="en"><title>Offer</title>
++      <style>.rotate { display: none } @media (orientation: portrait) { .rotate { display: flex; position: fixed; inset: 0 } } @media (orientation: landscape) { .rotate { display: flex; position: fixed; inset: 0 } }</style>
++      <main><h1>Offer</h1><img src="${svg('10% off everything this week')}" alt="Christmas offer">
++      <img src="${svg('Santa Shop')}" alt="Santa Shop logo">
++      <div><input type="password" aria-label="Password"><img src="${svg('kR7pX2')}" alt="security code"><input aria-label="Type the code from the picture"></div>
++      <div class="rotate">Please rotate your device</div></main>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['images-of-text', 'orientation', 'authentication'], timeout: 600 }));
++    expect(message).toContain('1.4.5 images-of-text: image "Christmas offer" draws the text "10% off everything this week" as a picture');
++    expect(message).not.toContain('logo');
++    expect(message).not.toContain('"security code" draws');
++    expect(message).toContain('1.3.4 orientation: <div> "Please rotate your device" covers the page in one screen orientation only (@media (orientation: portrait))');
++    expect(message).toContain('3.3.8 authentication: textbox "Type the code from the picture" asks to copy a code from a picture to sign in');
++    await page.setContent(`<!doctype html><html lang="en"><title>Offer</title>
++      <main><h1>Offer</h1><p>10% off everything this week</p><img src="${svg('Santa Shop')}" alt="Santa Shop logo">
++      <div><input type="password" aria-label="Password"><button>Sign in</button></div></main>`);
++    await expectation().toBeAccessible({ rules: ['images-of-text', 'orientation', 'authentication'] });
++  });
++
 +  it('lists a few findings a rule and counts the rest, so every failing rule shows', async () => {
 +    const buttons = Array.from({ length: 8 }, () => '<button>×</button>').join('');
 +    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>Many</title><main><h1>Many</h1>${buttons}<a href="/a">more</a></main>`);
@@ -1053,7 +1638,7 @@ index 000000000..12cff2135
 +    const buttons = Array.from({ length: 150 }, (_, index) => `<button>Item ${index}</button>`).join('');
 +    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>Long</title>${buttons}`);
 +    const message = await failure(expectation().toBeAccessible({ rules: ['focus-visible'], timeout: 100 }));
-+    expect(message).toContain('the Tab walk ran out of time before it went round the page');
++    expect(message).toContain('ran out of time before the Tab walk went round the page');
 +  });
 +
 +  it('refuses an unknown rule before it reads the page', async () => {
@@ -1062,10 +1647,10 @@ index 000000000..12cff2135
 +  });
 +});
 diff --git a/skills/e2e/references/writing-tests.md b/skills/e2e/references/writing-tests.md
-index 35997543c..aa35e6ae5 100644
+index 35997543c..62280763b 100644
 --- a/skills/e2e/references/writing-tests.md
 +++ b/skills/e2e/references/writing-tests.md
-@@ -457,6 +457,14 @@ await expect(loadOrder(-1)).rejects.toThrow(NotFoundError); // resolves/rejects:
+@@ -457,6 +457,18 @@ await expect(loadOrder(-1)).rejects.toThrow(NotFoundError); // resolves/rejects:
    without comparing. `{ clip: { x, y, width, height } }` compares
    one rectangle, and on the web and Electron `{ fullPage: true }` the whole page;
    `app.screenshot(label, options)` takes the same two.
@@ -1074,7 +1659,11 @@ index 35997543c..aa35e6ae5 100644
 +  clickable elements Tab can't reach, invisible or covered focus, positive
 +  tabindex, targets under 24x24 px, "click here" links, tables with no
 +  headers, a stale `aria-expanded`, hover-only tooltips, passwords that block
-+  paste, and no `lang`, no title, or zoom blocked (WCAG 2.2 AA). Open a
++  paste or a picture code, status text outside a live region, rotating text
++  with no pause, a repeated address, a select or single key that opens a
++  dialog, SVG images of text, an orientation lock, and no `lang`, no title,
++  or zoom blocked (WCAG 2.2 AA). Run it after the actions under test: it reads
++  what they changed. Open a
 +  collapsed panel before asserting to audit what's in it. `{ rules: ['keyboard'] }` runs a subset. The
 +  agent and locators click a `<div>` like a button, so only this catches it.
  

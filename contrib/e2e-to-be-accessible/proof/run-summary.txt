@@ -1,104 +1,78 @@
-   × |broken-phone| toBeAccessible: home 10.60s
-   ✓ |broken| plain e2e: add to cart and open checkout 931ms
-   × |broken| toBeAccessible: FAQ opened 10.21s
-   × |broken| toBeAccessible: cart 10.28s
-   × |broken| toBeAccessible: checkout 10.30s
-   × |broken| toBeAccessible: checkout after a wrong submit 10.33s
-   × |broken| toBeAccessible: home 10.18s
-   × |broken| toBeAccessible: sign-in opened 10.27s
- ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts (1 test) 819ms
-   ✓ |fixed-phone| toBeAccessible: home 819ms
-   ✓ |fixed| plain e2e: add to cart and open checkout 953ms
- ✓ |fixed| tests-a11yproof/shop.e2e.ts (7 tests) 4.06s
-   ✓ |fixed| toBeAccessible: FAQ opened 505ms
-   ✓ |fixed| toBeAccessible: cart 628ms
-   ✓ |fixed| toBeAccessible: checkout 576ms
-   ✓ |fixed| toBeAccessible: checkout after a wrong submit 613ms
-   ✓ |fixed| toBeAccessible: home 298ms
-   ✓ |fixed| toBeAccessible: sign-in opened 490ms
+Proof run, e2e CLI on hohohack-2026 demo-app 6de907e (broken :3000) and the fixed copy (:3001).
+
+   × |broken-phone| tests-a11yproof/shop.e2e.ts > plain e2e: add to cart and open checkout 30.45s
+   × |broken-phone| tests-a11yproof/shop.e2e.ts > time limit: checkout keeps what was typed after two minutes 29.97s
+   × |broken-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: FAQ opened 29.94s
+   × |broken-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: cart 29.99s
+   × |broken-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout 30.02s
+   × |broken-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout after a wrong submit 29.97s
+   × |broken-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: home 10.08s
+   × |broken-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: sign-in opened 30.02s
+   × |broken| tests-a11yproof/shop.e2e.ts > time limit: checkout keeps what was typed after two minutes 5.63s
+   × |broken| tests-a11yproof/shop.e2e.ts > toBeAccessible: FAQ opened 10.19s
+   × |broken| tests-a11yproof/shop.e2e.ts > toBeAccessible: cart 10.36s
+   × |broken| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout 10.34s
+   × |broken| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout after a wrong submit 10.31s
+   × |broken| tests-a11yproof/shop.e2e.ts > toBeAccessible: home 10.19s
+   × |broken| tests-a11yproof/shop.e2e.ts > toBeAccessible: sign-in opened 10.30s
+   ✓ |broken| tests-a11yproof/shop.e2e.ts > plain e2e: add to cart and open checkout 1.05s
+   ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts > plain e2e: add to cart and open checkout 986ms
+   ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts > time limit: checkout keeps what was typed after two minutes 419ms
+   ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: FAQ opened 507ms
+   ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: cart 606ms
+   ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout 509ms
+   ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout after a wrong submit 568ms
+   ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: home 328ms
+   ✓ |fixed-phone| tests-a11yproof/shop.e2e.ts > toBeAccessible: sign-in opened 494ms
+   ✓ |fixed| tests-a11yproof/shop.e2e.ts > plain e2e: add to cart and open checkout 1.01s
+   ✓ |fixed| tests-a11yproof/shop.e2e.ts > time limit: checkout keeps what was typed after two minutes 449ms
+   ✓ |fixed| tests-a11yproof/shop.e2e.ts > toBeAccessible: FAQ opened 410ms
+   ✓ |fixed| tests-a11yproof/shop.e2e.ts > toBeAccessible: cart 530ms
+   ✓ |fixed| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout 539ms
+   ✓ |fixed| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout after a wrong submit 604ms
+   ✓ |fixed| tests-a11yproof/shop.e2e.ts > toBeAccessible: home 384ms
+   ✓ |fixed| tests-a11yproof/shop.e2e.ts > toBeAccessible: sign-in opened 485ms
 
 Lines shown per rule (broken shop, all states; up to 5 per rule per test):
-      1 authentication:
+      2 authentication:
+      3 character-keys:
      35 contrast:
      14 document:
       5 errors:
-     23 focus-obscured:
-      6 focus-order:
-     34 focus-visible:
-     16 input-purpose:
+     32 focus-obscured:
+      9 focus-order:
+     35 focus-visible:
+      7 images-of-text:
+     20 input-purpose:
      35 keyboard:
-     24 landmarks:
+     25 landmarks:
      14 link-purpose:
-      7 motion:
+     14 motion:
      35 name:
+      1 on-input:
+      7 orientation:
+     12 redundant-entry:
       7 reflow:
       1 state:
+     15 status-messages:
       1 structure:
-      3 target-size:
+      5 target-size:
      15 text-spacing:
 
-Example failure (broken, checkout after a wrong submit):
- FAIL  |broken| tests-a11yproof/shop.e2e.ts > toBeAccessible: checkout after a wrong submit
-ASSERTION_FAILED: expect.toBeAccessible failed
-expected: no accessibility findings (document, landmarks, name, link-purpose, structure, state, contrast, errors, input-purpose, keyboard, focus-order, focus-visible, focus-obscured, target-size, motion, reflow, text-spacing, authentication)
-observed: 144 accessibility findings
-  3.1.1 document: <html> has no lang, so a screen reader guesses the language to speak it in
-  1.4.4 document: <meta name=viewport> blocks zoom ("width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no")
-  1.3.1, 2.4.1 landmarks: <body> has no main landmark, so a screen reader cannot jump to the content
-  1.3.1 landmarks: <div> "Gifts that arrive before the sleigh" looks like a heading but is not one, so heading navigation skips it
-  1.3.1 landmarks: <div> "Your cart" looks like a heading but is not one, so heading navigation skips it
-  1.3.1 landmarks: <div> "Shipping and payment" looks like a heading but is not one, so heading navigation skips it
-  1.3.1, 3.3.2 name: textbox "Search gifts" has no label; a placeholder is not one
-  1.1.1 name: <img role=image src=plush.svg> has no text alternative
-  1.1.1 name: <img role=image src=globe.svg> has no text alternative
-  1.1.1 name: <img role=image src=kit.svg> has no text alternative
-  1.1.1 name: <img role=image src=lights.svg> has no text alternative
-  ... 20 more name findings
-  2.4.4, 2.4.9 link-purpose: link "click here" says nothing of where it goes; name the destination in the link
-  2.4.4, 2.4.9 link-purpose: link "More" says nothing of where it goes; name the destination in the link
-  1.4.3 contrast: <p> "Soft and cuddly, with a velvet red nose." has contrast 2.05:1, under 4.5:1 (rgb(181, 181, 181) on rgb(255, 255, 255))
-  1.4.3 contrast: <p> "$20.00" has contrast 2.05:1, under 4.5:1 (rgb(181, 181, 181) on rgb(255, 255, 255))
-  1.4.3 contrast: <p> "Shake for snow over a tiny village." has contrast 2.05:1, under 4.5:1 (rgb(181, 181, 181) on rgb(255, 255, 255))
-  1.4.3 contrast: <p> "$35.00" has contrast 2.05:1, under 4.5:1 (rgb(181, 181, 181) on rgb(255, 255, 255))
-  1.4.3 contrast: <p> "Bake and build your own house." has contrast 2.05:1, under 4.5:1 (rgb(181, 181, 181) on rgb(255, 255, 255))
-  ... 17 more contrast findings
-  1.4.1, 3.3.1 errors: textbox "Full name" is drawn as invalid in red only; mark it aria-invalid and tie a message to it
-  1.4.1, 3.3.1 errors: textbox "Email" is drawn as invalid in red only; mark it aria-invalid and tie a message to it
-  1.4.1, 3.3.1 errors: textbox "Street and number" is drawn as invalid in red only; mark it aria-invalid and tie a message to it
-  1.4.1, 3.3.1 errors: textbox "City" is drawn as invalid in red only; mark it aria-invalid and tie a message to it
-  1.4.1, 3.3.1 errors: textbox "Postal code" is drawn as invalid in red only; mark it aria-invalid and tie a message to it
-  ... 7 more errors findings
-  1.3.5 input-purpose: combobox "Ship to" collects country-name but its autocomplete is not set; set autocomplete="country-name"
-  1.3.5 input-purpose: textbox "Full name" collects name but its autocomplete is "off"; set autocomplete="name"
-  1.3.5 input-purpose: textbox "Email" collects email but its autocomplete is "off"; set autocomplete="email"
-  1.3.5 input-purpose: textbox "Street and number" collects street-address but its autocomplete is "off"; set autocomplete="street-address"
-  1.3.5 input-purpose: textbox "City" collects address-level2 but its autocomplete is "off"; set autocomplete="address-level2"
-  ... 8 more input-purpose findings
-  2.1.1 keyboard: <div> "All" takes a click but cannot take keyboard focus
-  2.1.1 keyboard: <div> "Toys" takes a click but cannot take keyboard focus
-  2.1.1 keyboard: <div> "Decorations" takes a click but cannot take keyboard focus
-  2.1.1 keyboard: <div> "Food" takes a click but cannot take keyboard focus
-  2.1.1, 1.4.13 keyboard: <span> "ⓘPrices include 23% VAT. Delivery by DHL, 2–3 working days." shows content on hover but cannot take keyboard focus
-  ... 4 more keyboard findings
-  2.4.3 focus-order: textbox "Card number" has tabindex=1, which moves it ahead of the page order
-  2.4.3 focus-order: textbox "MM/YY" has tabindex=2, which moves it ahead of the page order
-  2.4.3 focus-order: textbox "CVC" has tabindex=3, which moves it ahead of the page order
-  2.4.7 focus-visible: button "+" looks the same with and without keyboard focus
-  2.4.7 focus-visible: button "✕" looks the same with and without keyboard focus
-  2.4.7 focus-visible: combobox "Ship to" looks the same with and without keyboard focus
-  2.4.7 focus-visible: textbox "Discount code" looks the same with and without keyboard focus
-  2.4.7 focus-visible: button "Apply code" looks the same with and without keyboard focus
-  ... 23 more focus-visible findings
-  2.4.11 focus-obscured: button "+" is covered whole by other content while it has keyboard focus
-  2.4.11 focus-obscured: button "✕" is covered whole by other content while it has keyboard focus
-  2.4.11 focus-obscured: combobox "Ship to" is covered whole by other content while it has keyboard focus
-  2.4.11 focus-obscured: checkbox "Gift wrap the order (+$4.00)" is covered whole by other content while it has keyboard focus
-  2.4.11 focus-obscured: textbox "Discount code" is covered whole by other content while it has keyboard focus
-  ... 14 more focus-obscured findings
-  2.5.8 target-size: <span> "Gift guide" is 66x21 px, under 24x24 and closer than 24 px to another target
-  2.2.2 motion: <div role=box> moves forever and the page has no control to pause it
-  1.4.10 reflow: <body> has min-width 1100px, so at 320 px (400% zoom) the page scrolls sideways
-  1.4.12 text-spacing: <p> "Shake for snow over a tiny village." cuts its text off once text spacing is widened; let the box grow
-  1.4.12 text-spacing: <p> "Bake and build your own house." cuts its text off once text spacing is widened; let the box grow
- ❯ at http://127.0.0.1:3000/
- ❯ trace .e2e/results/shop-tobeaccessible-checkout-after-a-1752bc1f81433619/trace.md
+New-rule examples (broken):
+... 1 more status-messages finding
+1.3.1, 3.3.2 name: textbox "Type the code from the picture" has no label; a placeholder is not one
+1.3.4 orientation: <div> "📱↻ Please rotate your device to landscape to shop." covers the page in one screen orientation only (@media (orientation: portrait) and (max-width: 900px))
+1.4.5 images-of-text: image "Christmas offer" draws the text "10% off everything Use code XMAS10 at checkout. Ends 24 Dece" as a picture, which cannot be zoomed, restyled, or read as text; use real text
+2.1.4 character-keys: key "c" changes the page on its own, with focus outside any field; use a modifier key or let users turn it off
+2.2.2 motion: <span> "Gift wrap available for every order" changes its text every 4 s on its own and the page has no control to pause it
+2.4.7 focus-visible: textbox "Type the code from the picture" looks the same with and without keyboard focus
+3.2.2 on-input: combobox "Ship to" opens <div> "Shipping and payment ✕ Delivery address Billing address Deli" as soon as its value changes; let the user confirm first
+3.3.7 redundant-entry: textbox "Billing city" asks for address-level2 again after textbox "City"; fill it in or offer "same as" instead
+3.3.7 redundant-entry: textbox "Billing name" asks for name again after textbox "Full name"; fill it in or offer "same as" instead
+3.3.7 redundant-entry: textbox "Billing postal code" asks for postal-code again after textbox "Postal code"; fill it in or offer "same as" instead
+3.3.7 redundant-entry: textbox "Billing street and number" asks for street-address again after textbox "Street and number"; fill it in or offer "same as" instead
+3.3.8 authentication: textbox "Type the code from the picture" asks to copy a code from a picture to sign in, with no other way in
+4.1.3 status-messages: <dd> "$20.00" changed in answer to the user outside any live region, so a screen reader says nothing; give it role="status" or aria-live
+4.1.3 status-messages: <dd> "$25.99" changed in answer to the user outside any live region, so a screen reader says nothing; give it role="status" or aria-live
+4.1.3 status-messages: <dd> "$29.00" changed in answer to the user outside any live region, so a screen reader says nothing; give it role="status" or aria-live

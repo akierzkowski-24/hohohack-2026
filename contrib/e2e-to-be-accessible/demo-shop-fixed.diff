@@ -1,6 +1,6 @@
-diff -ru hh/demo-app/public/app.js shop-fixed/public/app.js
+diff -ruN hh/demo-app/public/app.js shop-fixed/public/app.js
 --- hh/demo-app/public/app.js	2026-12-12 13:01:15.270449646 +0000
-+++ shop-fixed/public/app.js	2026-12-12 13:18:55.855354741 +0000
++++ shop-fixed/public/app.js	2026-12-12 13:44:03.207450372 +0000
 @@ -34,7 +34,7 @@
    // A11Y-10: images have no alt text
    document.querySelector('.products').innerHTML = list.map((p) => `
@@ -24,7 +24,17 @@ diff -ru hh/demo-app/public/app.js shop-fixed/public/app.js
      </li>`).join('');
    const t = totals();
    $('subtotal').textContent = money(t.subtotal);
-@@ -143,7 +143,13 @@
+@@ -135,7 +135,8 @@
+ // A11Y-14: the promo bar rotates every 4 s and cannot be paused.
+ const promos = ['Free shipping on orders from $50', 'Use code XMAS10 for 10% off', 'Gift wrap available for every order'];
+ let promo = 0;
+-setInterval(() => { promo = (promo + 1) % promos.length; $('promo-text').textContent = promos[promo]; }, 4000);
++const rotatePromo = () => setInterval(() => { promo = (promo + 1) % promos.length; $('promo-text').textContent = promos[promo]; }, 4000);
++let promoTimer = rotatePromo();
+ 
+ // A11Y-17: delivery day is chosen only by dragging the thumb; no keys, no buttons.
+ let dayIndex = 4;
+@@ -143,7 +144,13 @@
    const track = $('day-slider').getBoundingClientRect().width - 20;
    $('day-thumb').style.left = `${(dayIndex / (DAYS.length - 1)) * Math.max(track, 0)}px`;
    $('day-label').textContent = `Delivery on ${DAYS[dayIndex]}`;
@@ -38,7 +48,7 @@ diff -ru hh/demo-app/public/app.js shop-fixed/public/app.js
  $('day-slider').addEventListener('pointerdown', (e) => {
    const slider = $('day-slider');
    const move = (ev) => {
-@@ -158,12 +164,14 @@
+@@ -158,43 +165,47 @@
  });
  
  let sessionTimer;
@@ -54,8 +64,13 @@ diff -ru hh/demo-app/public/app.js shop-fixed/public/app.js
 +  document.querySelector('#checkout-form input').focus();
    clearTimeout(sessionTimer);
    // A11Y-8 (2.2.1): the form is wiped after 60 s, with no warning and no way to extend
-   sessionTimer = setTimeout(() => {
-@@ -175,24 +183,28 @@
+-  sessionTimer = setTimeout(() => {
+-    $('checkout-form').reset();
+-    $('checkout').hidden = true;
+-  }, SESSION_MS);
++  // Fixed (A11Y-8): no time limit on checkout; the form keeps what was typed.
+ });
+ $('close-checkout').addEventListener('click', closeCheckout);
  const openCheckout = () => { if (Object.keys(cart).length) $('to-checkout').click(); };
  
  // A11Y-21 (3.2.2): picking a country is a change of context: checkout opens on its own.
@@ -90,10 +105,17 @@ diff -ru hh/demo-app/public/app.js shop-fixed/public/app.js
 +document.querySelector('.account').addEventListener('focusout', (e) => { if (!e.currentTarget.contains(e.relatedTarget)) { $('signin').hidden = true; $('signin-toggle').setAttribute('aria-expanded', 'false'); } });
 +
  $('signin-submit').addEventListener('click', () => {
-   $('signin-msg').textContent = $('signin-captcha').value === 'kR7pX2' ? 'Signed in. Member prices are coming soon.' : 'Wrong code, try again.';
+-  $('signin-msg').textContent = $('signin-captcha').value === 'kR7pX2' ? 'Signed in. Member prices are coming soon.' : 'Wrong code, try again.';
++  // Fixed (A11Y-28): no picture code; email and password are enough.
++  $('signin-msg').textContent = 'Signed in. Member prices are coming soon.';
  });
-@@ -218,7 +230,9 @@
+ 
+ const rules = {
+@@ -216,9 +227,12 @@
+   const form = $('checkout-form');
+   let ok = true;
    for (const [name, valid] of Object.entries(rules)) {
++    if (name.startsWith('bill') && $('same-billing').checked) continue;
      const input = form.elements[name];
      const good = valid(input.value.trim());
 -    input.classList.toggle('invalid', !good); // A11Y-1: colour is the only signal
@@ -103,7 +125,15 @@ diff -ru hh/demo-app/public/app.js shop-fixed/public/app.js
      ok &&= good;
    }
    if (!ok) return;
-@@ -235,3 +249,9 @@
+@@ -228,6 +242,7 @@
+   wrapFee = 0;
+   $('gift-wrap').checked = false;
+   form.reset();
++  $('billing').hidden = true;
+   $('coupon-msg').textContent = '';
+   renderCart();
+   $('order-msg').textContent = 'Order placed! Santa is on it.';
+@@ -235,3 +250,15 @@
  
  renderProducts();
  renderCart();
@@ -111,11 +141,17 @@ diff -ru hh/demo-app/public/app.js shop-fixed/public/app.js
 +$('pause-snow').addEventListener('click', () => {
 +  const paused = $('pause-snow').getAttribute('aria-pressed') !== 'true';
 +  $('pause-snow').setAttribute('aria-pressed', String(paused));
++  // Fixed (A11Y-14): the same button stops the rotating promo bar.
++  clearInterval(promoTimer);
++  if (!paused) promoTimer = rotatePromo();
 +  document.querySelector('.snow').style.animationPlayState = paused ? 'paused' : 'running';
 +});
-diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
++
++// Fixed (A11Y-16): billing reuses the delivery address unless the box is unticked.
++$('same-billing').addEventListener('change', (e) => { $('billing').hidden = e.target.checked; });
+diff -ruN hh/demo-app/public/index.html shop-fixed/public/index.html
 --- hh/demo-app/public/index.html	2026-12-12 13:01:15.270449646 +0000
-+++ shop-fixed/public/index.html	2026-12-12 13:18:55.855061403 +0000
++++ shop-fixed/public/index.html	2026-12-12 13:43:56.935046569 +0000
 @@ -1,10 +1,10 @@
  <!doctype html>
  <!-- A11Y-9: no lang attribute -->
@@ -129,7 +165,7 @@ diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
    <title>Santa's Gift Shop</title>
    <link rel="stylesheet" href="/style.css">
  </head>
-@@ -19,16 +19,16 @@
+@@ -19,80 +19,78 @@
        <h1>Santa's Gift Shop</h1>
      </div>
      <!-- A11Y-3: placeholder only, no label -->
@@ -142,15 +178,18 @@ diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
          <p class="signin-title">Sign in to Santa's Club</p>
 -        <input id="signin-email" type="email" placeholder="Email">
 -        <input id="signin-password" type="password" placeholder="Password">
+-        <img src="/img/captcha.svg" alt="security code" class="captcha">
+-        <input id="signin-captcha" placeholder="Type the code from the picture">
 +        <input id="signin-email" type="email" autocomplete="email" placeholder="Email" aria-label="Email">
 +        <input id="signin-password" type="password" placeholder="Password" aria-label="Password">
-         <img src="/img/captcha.svg" alt="security code" class="captcha">
--        <input id="signin-captcha" placeholder="Type the code from the picture">
-+        <input id="signin-captcha" placeholder="Type the code from the picture" aria-label="Type the code from the picture">
          <button class="btn-primary" id="signin-submit">Sign in</button>
-         <p class="muted" id="signin-msg"></p>
+-        <p class="muted" id="signin-msg"></p>
++        <p class="muted" id="signin-msg" role="status"></p>
        </div>
-@@ -38,42 +38,42 @@
+     </div>
+-    <div class="cart-pill">Cart <span class="cart-badge" id="cart-count" data-testid="cart-count">0</span></div>
++    <div class="cart-pill" aria-live="polite">Cart <span class="cart-badge" id="cart-count" data-testid="cart-count">0</span></div>
+   </div>
  
    <div class="hero">
      <!-- A11Y-14: endless snow animation -->
@@ -204,7 +243,15 @@ diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
          <button type="submit" class="btn-ghost">Apply code</button>
        </form>
        <!-- A11Y-7: not a live region -->
-@@ -86,13 +86,13 @@
+-      <p id="coupon-msg" class="coupon-msg" data-testid="coupon-msg"></p>
++      <p id="coupon-msg" class="coupon-msg" data-testid="coupon-msg" role="status"></p>
+ 
+       <div class="progress"><div class="bar" id="ship-bar"></div></div>
+-      <p class="hint" id="ship-hint">Free shipping on orders from $50.</p>
++      <p class="hint" id="ship-hint" aria-live="polite">Free shipping on orders from $50.</p>
+ 
+-      <dl class="sums">
++      <dl class="sums" aria-live="polite">
          <dt>Subtotal</dt><dd id="subtotal" data-testid="subtotal">$0.00</dd>
          <dt>Discount</dt><dd id="discount" data-testid="discount">$0.00</dd>
          <dt>Gift wrap</dt><dd id="wrap-fee" data-testid="wrap-fee">$0.00</dd>
@@ -213,14 +260,15 @@ diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
          <dt class="grand">Total</dt><dd id="total" class="grand" data-testid="total">$0.00</dd>
        </dl>
        <button id="to-checkout" class="btn-primary" disabled>Go to checkout</button>
-       <p id="order-msg" class="order-msg" data-testid="order-msg"></p>
+-      <p id="order-msg" class="order-msg" data-testid="order-msg"></p>
++      <p id="order-msg" class="order-msg" data-testid="order-msg" role="status"></p>
      </div>
 -  </div>
 +  </main>
  
    <!-- A11Y-29: portrait phones get a "rotate" screen instead of the shop -->
    <div class="rotate-notice">📱↻ Please rotate your device to landscape to shop.</div>
-@@ -105,7 +105,7 @@
+@@ -105,7 +103,7 @@
          <p>Free returns within 30 days. Gifts bought after 1 November can be returned until 15 January.</p>
          <!-- A11Y-27: data table with no header cells -->
          <table class="rates">
@@ -229,7 +277,7 @@ diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
            <tr><td>Poland</td><td>$5.99</td><td>$9.99</td></tr>
            <tr><td>Germany</td><td>$7.99</td><td>$14.99</td></tr>
            <tr><td>Czechia</td><td>$7.99</td><td>$13.99</td></tr>
-@@ -114,54 +114,54 @@
+@@ -114,54 +112,57 @@
      </div>
      <div class="foot-col">
        <!-- A11Y-22: link text says nothing about where it goes -->
@@ -272,10 +320,13 @@ diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
 -        <input name="billAddress" placeholder="Billing street and number" autocomplete="off">
 -        <input name="billCity" placeholder="Billing city" autocomplete="off">
 -        <input name="billZip" placeholder="Billing postal code" autocomplete="off">
++        <label class="same-billing"><input type="checkbox" id="same-billing" checked> Billing address same as delivery</label>
++        <div class="billing" id="billing" hidden>
 +        <input name="billName" placeholder="Billing name" aria-label="Billing name" autocomplete="billing name" aria-describedby="err-billName"><span class="err" id="err-billName"></span>
 +        <input name="billAddress" placeholder="Billing street and number" aria-label="Billing street and number" autocomplete="billing street-address" aria-describedby="err-billAddress"><span class="err" id="err-billAddress"></span>
 +        <input name="billCity" placeholder="Billing city" aria-label="Billing city" autocomplete="billing address-level2" aria-describedby="err-billCity"><span class="err" id="err-billCity"></span>
 +        <input name="billZip" placeholder="Billing postal code" aria-label="Billing postal code" autocomplete="billing postal-code" aria-describedby="err-billZip"><span class="err" id="err-billZip"></span>
++        </div>
  
          <div class="group-title">Delivery day</div>
          <!-- A11Y-17: drag-only slider, no keyboard and no single-pointer alternative -->
@@ -298,16 +349,17 @@ diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
      </div>
    </div>
  
-   <div class="toast" id="toast"></div>
+-  <div class="toast" id="toast"></div>
++  <div class="toast" id="toast" role="status"></div>
    <!-- A11Y-15: fixed bar covers whatever has focus near the bottom of the screen -->
 -  <div class="sticky-bar">🎄 Order by 20 December for delivery before Christmas Eve <span class="sticky-cta">Gift guide</span></div>
 +  <div class="sticky-bar">🎄 Order by 20 December for delivery before Christmas Eve <button type="button" class="sticky-cta">Gift guide</button></div>
  
    <script src="/app.js"></script>
  </body>
-diff -ru hh/demo-app/public/style.css shop-fixed/public/style.css
+diff -ruN hh/demo-app/public/style.css shop-fixed/public/style.css
 --- hh/demo-app/public/style.css	2026-12-12 13:01:15.270449646 +0000
-+++ shop-fixed/public/style.css	2026-12-12 13:18:55.855605984 +0000
++++ shop-fixed/public/style.css	2026-12-12 13:43:56.936316778 +0000
 @@ -5,11 +5,11 @@
  * { box-sizing: border-box; }
  /* A11Y-12: fixed min-width, so at 320 CSS px (400% zoom) the page scrolls sideways */
@@ -373,7 +425,7 @@ diff -ru hh/demo-app/public/style.css shop-fixed/public/style.css
  .tip { display: none; position: absolute; left: 0; top: 22px; width: 220px; background: var(--ink); color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 10px; z-index: 6; }
  .info.hover .tip { display: block; }
  .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 8px 40px 32px; padding: 24px 28px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); font-size: 14px; }
-@@ -138,6 +138,14 @@
+@@ -138,6 +138,18 @@
  .rates-head td { font-weight: 700; }
  .rotate-notice { display: none; }
  /* A11Y-29: orientation locked to landscape */
@@ -391,3 +443,7 @@ diff -ru hh/demo-app/public/style.css shop-fixed/public/style.css
 +.pause-snow { position: absolute; right: 16px; bottom: 16px; z-index: 1; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 0; background: rgba(0,0,0,.35); color: #fff; cursor: pointer; min-height: 24px; }
 +.err { grid-column: span 2; color: #b00020; font-size: 13px; margin-top: -6px; }
 +.err:empty { display: none; }
++
++/* Fixed (A11Y-16): billing fields sit in the form grid and hide while "same as delivery" is ticked */
++.billing { display: contents; } .billing[hidden] { display: none; }
++.same-billing { grid-column: span 2; display: flex; gap: 8px; align-items: center; min-height: 24px; }

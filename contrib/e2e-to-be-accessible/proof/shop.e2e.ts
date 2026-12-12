@@ -45,3 +45,13 @@ test('toBeAccessible: checkout after a wrong submit', async ({ screen, context }
   await screen.locator('#place-order').tap();
   await expect(context).toBeAccessible({ timeout: 10_000 });
 });
+
+// A11Y-8 (2.2.1): a time limit is not in the DOM until it fires, so the test moves the page's clock instead.
+test('time limit: checkout keeps what was typed after two minutes', async ({ screen, context }) => {
+  await context.clock.install();
+  await screen.locator('[data-add="plush"]').tap();
+  await screen.getByRole('button', { name: 'Go to checkout' }).tap();
+  await screen.getByPlaceholder('Full name').fill('Ada Lovelace');
+  await context.clock.fastForward('02:00');
+  await expect(screen.getByPlaceholder('Full name')).toHaveValue('Ada Lovelace');
+});

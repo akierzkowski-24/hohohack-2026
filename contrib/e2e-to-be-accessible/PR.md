@@ -14,7 +14,7 @@ await expect(context).toBeAccessible();
 await expect(context).toBeAccessible({ rules: ['keyboard', 'focus-visible'] });
 ```
 
-- Deterministic, no model call. 18 rules over WCAG 2.2 AA: language, title, zoom, landmarks, names, link purpose, table headers, `aria-expanded`, contrast, error identification, input purpose, keyboard access, focus order, visible and unobscured focus, target size, motion, reflow, text spacing, paste into passwords.
+- Deterministic, no model call. 24 rules over WCAG 2.2 AA: language, title, zoom, landmarks, names, link purpose, table headers, `aria-expanded`, contrast, error identification, input purpose, keyboard access, focus order, visible and unobscured focus, target size, motion, reflow, text spacing, paste into passwords.
 - The focus rules walk the page with Tab, then restore focus and scroll; a walk cut short never passes.
 - Names and visibility come from the reader `getByRole` and `toBeVisible` use.
 - No new dependency.
