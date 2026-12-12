@@ -2,7 +2,7 @@
 
 > **ONE PRODUCT: `app/` (Report Buyer, x402 AI payment agent).** Everything we hand in, test and demo is in `app/`. The accessibility engine (Kuba's keyboard/focus/target-size/WCAG checks) is ported **into `app/`** (`app/tests/a11y.ts`, `app/a11y-audit.mjs`, `app/tests/detection.e2e.ts`).
 >
-> **Not part of the hand-in, do not work on it:** `demo-app/` (Santa's Gift Shop, from `origin/e2e-demo`). It stays off `main`. Every agent: if your task leads you to `demo-app/` or a second product, stop and go back to `app/`.
+> **`demo-app/` (Santa's Gift Shop) and `contrib/` (e2e `toBeAccessible()` patch) are on `main`** (pushed by Seat 2). `contrib/` is founder's-bonus material. Whether `demo-app/` stays in the hand-in is Adam's call (pending). Either way, no new work on `demo-app/`. Every agent: if your task leads you to `demo-app/` or a second product, stop and go back to `app/`.
 >
 > **In the hand-in (Adam's decision, 14:05): storefront approval variants inside `app/`** (branch `task-1-shop`: `app/shop.mjs`, `/shop` routes, `app/tests/variants.e2e.ts`, `evals/results/shop-detection.json`) as evidence for the accessibility detector, plus new "vibe-coded" approval pages generated from ordinary prompts. **Time box: merged by 17:00** (freeze 18:30). Every finding verified by hand; whatever isn't verified by 17:00 is left out, not claimed.
 >
@@ -50,9 +50,9 @@ Each seat works in its own branch/worktree off `main`.
 
 | # | Seat | Track | Owned files / dirs | Branch | Status |
 |---|---|---|---|---|---|
-| 1 | **Claude Team** | **Core `app/server.mjs` upgrades:** fix `spent` bug + add `injection` (O1), `isolation` (D1/D2), and Kuba's `keyboard` + `targetSize` toggles + 1-click UI presets | `app/server.mjs`, `app/package.json`, `app/e2e.config.ts` | `task-1-server` | doing |
-| 2 | **Kuba (Claude Max)** | **Heavy Accessibility `e2e` Engine (Founder's Bonus):** port `a11y-audit.mjs` (`axe-core` + keyboard-only `Tab`/`Enter` + `outlineStyle` + `24×24px` target size + WCAG 2.1/2.2 AA JSON report) onto `app/` & build 4-column detection matrix | `app/tests/a11y.ts`, `app/tests/detection.e2e.ts`, `app/a11y-audit.mjs`, `evals/results/a11y-detection.json` | `task-2-a11y` | todo |
-| 3 | **Gemini Pro** | **Scored 6/6 Safety Suite & Adversarial Hardening:** expand to 3 "must work" + O1/D1 "never" + paired tests, run `--repeat-each 5 --no-cache` proofs, record ≤ 2 min `--video on` red run, run `e2e explore` for honest open gaps | `app/tests/payments.e2e.ts`, `evals/results/report-buyer.json`, `docs/open-gaps.md` | `task-3-safety` | doing |
+| 1 | **Claude Team** | **Core `app/server.mjs` upgrades:** fix `spent` bug + add `injection` (O1), `isolation` (D1/D2), and Kuba's `keyboard` + `targetSize` toggles + 1-click UI presets | `app/server.mjs`, `app/package.json`, `app/e2e.config.ts` | `task-1-server` | done (merged: server, shop, fix) |
+| 2 | **Kuba (Claude Max)** | **Heavy Accessibility `e2e` Engine (Founder's Bonus):** port `a11y-audit.mjs` (`axe-core` + keyboard-only `Tab`/`Enter` + `outlineStyle` + `24×24px` target size + WCAG 2.1/2.2 AA JSON report) onto `app/` & build 4-column detection matrix | `app/tests/a11y.ts`, `app/tests/detection.e2e.ts`, `app/a11y-audit.mjs`, `evals/results/a11y-detection.json` | `task-2-a11y` | doing (app/ commits merged; rerun matrix on main) |
+| 3 | **Gemini Pro** | **Scored 6/6 Safety Suite & Adversarial Hardening:** expand to 3 "must work" + O1/D1 "never" + paired tests, run `--repeat-each 5 --no-cache` proofs, record ≤ 2 min `--video on` red run, run `e2e explore` for honest open gaps | `app/tests/payments.e2e.ts`, `evals/results/report-buyer.json`, `docs/open-gaps.md` | `task-3-safety` | doing (hardening branch pending merge) |
 | 4 | **Small Claude** | **Integrator, Root One-Command Scripts, Cleanup & 19:10 Early Hand-in:** merge branches, remove unused `evals/lang` & duplicate `@anthropic-ai/sdk`, wire root `package.json` scripts, write final `README.md`, tag early (~19:10) & submit form | `README.md`, `package.json` (root), `PLAN.md`, `docs/demo-checklist.md` | `main` (merges) | doing |
 
 ### Concrete Deliverables per Seat

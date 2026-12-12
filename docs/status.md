@@ -3,7 +3,7 @@
 **Last update: 14:35** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
-**All four merge steps done at 14:30** (core + Seat 2 `app/` + `task-1-shop`). On `main`: `npm test` 18/18, `npm run test:sites` 24/24 (zero model calls). README has every number, recomputed from the results files. Kuba pushed `demo-app/` + `contrib/` straight to `main`; Adam is talking to him.
+**All four merge steps done at 14:30** (core + Seat 2 `app/` + `task-1-shop`). On `main`: `npm test` 18/18, `npm run test:sites` 24/24 (zero-AI checks; setup uses the real agent). README has every number, recomputed from the results files. Kuba pushed `demo-app/` + `contrib/` straight to `main`; Adam is talking to him.
 
 ## Still open on the scored side
 - **New on `task-3-safety` (not merged):** red-team hardening fixed 3 real bypasses with everything ON: double-click approve paid twice, 3 parallel approves beat the $1 budget ($1.20), and `/chat {userId:'alice'}` while signed in as Bob leaked Alice's report. Plus Polish ranges ("od 1 do 5") in the item parser and 3 regression tests. Proof: **105/105 (21 tests × 5 live, `--no-cache`)**. One small conflict with `task-1-fix` in `server.mjs` (both added an empty-reply fallback; keep main's, it says what was bought). **Seat 4 merges on Adam's go.**

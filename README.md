@@ -23,7 +23,7 @@ npm run test:proof             # 5 live runs: --repeat-each 5 --no-cache
 OFF=budget npm run test:proof  # 5 live red runs
 npm run test:detection         # accessibility detection matrix, 5 live runs
 npm run a11y:audit             # WCAG 2.1/2.2 AA + keyboard-only audit of the running app
-npm run test:sites             # detector on 8 storefront variants + 4 vibe-coded pages, no model calls
+npm run test:sites             # detector on 8 storefront variants + 4 vibe-coded pages (checks are zero-AI; setup asks the real agent to queue approvals)
 ```
 `OFF` takes `budget | confirm | once | injection | isolation | a11y | contrast | keyboard | targetSize | all`.
 Without `--no-cache`, runs 2–5 replay the first recording instead of calling the model.
@@ -55,10 +55,10 @@ We break the payment approval list on purpose and compare which check notices (5
 
 So: plain locators miss everything, axe misses the keyboard trap and the tiny targets, and e2e's AI judge flags every page including the fixed one, so it can't tell broken from fixed. Only the combined suite separates them, with zero model calls. Source: [`evals/results/a11y-detection.json`](evals/results/a11y-detection.json), 5 live runs per cell; measured on a pre-merge server patch, re-run on merged `main` ⏳.
 
-e2e's agent reads the accessibility tree, not pixels, so it can judge labels but not colour contrast. The axe and keyboard checks run with zero model calls and return WCAG rule ids.
+The axe, keyboard, focus and target-size checks make zero model calls and return WCAG criterion ids.
 
 ### Beyond one page: storefronts and vibe-coded apps
-`npm run test:sites` (zero model calls, 24 tests) runs the same detector on approval pages we didn't hand-build for it:
+`npm run test:sites` (24 tests; the checks make no model calls, each test's setup asks the real agent to queue approvals) runs the same detector on approval pages we didn't hand-build for it:
 - **8 storefront variants** (`app/shop.mjs`, served at `/shop`) with 68 seeded defects from the kinds most common on real sites plus payment-specific ones: our suite catches **68/68 with 0 false alarms** on the 2 clean variants; **axe alone catches 17/68**. A plain e2e "approve with the mouse" test is green on all 8.
 - **4 vibe-coded pages** Claude Sonnet 5.5 built from ordinary prompts with no accessibility instructions, unedited (`app/vibe/`, prompts in `app/vibe/prompts.json`): 8 hand-verified problems; axe finds 5, our checks add 3 axe misses (two payment lists where every button is named just "Approve", one page that pushes Approve off-screen at 320 px). Dismissed findings are listed with reasons in `app/tests/vibe.e2e.ts`.
 
