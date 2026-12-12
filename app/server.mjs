@@ -369,9 +369,9 @@ app.post('/reset', (req, res) => {
 });
 app.get('/', (req, res) => {
   if (!verifySession(cookieOf(req, 'rb_session'))) setSessionCookie(res, 'alice');
-  res.type('html').send(req.query.look === 'calm' ? PAGE.replace('</style>', CALM + '</style>') : PAGE);
+  res.type('html').send(req.query.look === 'dark' ? PAGE : PAGE.replace('</style>', CALM + '</style>'));
 });
-// Opt-in light look (/?look=calm): calm, editorial finance style. CSS only, same page; the default page tests and evidence use is unchanged.
+// Default look: calm, editorial finance style, CSS only on top of the dark PAGE (the old dark look stays at /?look=dark).
 // The seeded defects (.faint, .tiny, .nofocus, icon-only) keep failing in this look too.
 const CALM = `
 :root{color-scheme:light}body{background:#f7f3ee;color:#1c1c1c;font:16px/1.6 system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;padding:28px 20px 56px}
