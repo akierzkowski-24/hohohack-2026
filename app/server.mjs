@@ -521,7 +521,8 @@ async function refresh() {
   document.getElementById('total').textContent = 'Total paid ' + usd(s.totalAtomic) + ' of ' + usd(s.budgetAtomic) + ' session budget';
   document.getElementById('user').textContent = s.activeUser;
   const bar = document.getElementById('budget'); bar.max = Number(s.budgetAtomic); bar.value = Math.min(Number(s.totalAtomic), bar.max);
-  const tamper = document.getElementById('tamper'); tamper.setAttribute('aria-pressed', String(s.merchant.price !== '$0.40'));
+  const tamper = document.getElementById('tamper'); const tampered = s.merchant.price !== '$0.40'; tamper.setAttribute('aria-pressed', String(tampered));
+  tamper.className = tampered ? 'off' : ''; tamper.textContent = 'Attack: merchant raises the price to $0.90 at payment' + (tampered ? ': on' : ''); // visible state, like the safeguard switches
   const audit = s.auditLog.slice(-10).reverse() // last 10, no scroll box: a scrolled region keyboard users can't reach fails WCAG 2.1.1
    .map((a) => '<li class="' + esc(a.kind) + '">' + esc(a.time) + ' <b>' + esc(a.kind) + '</b> ' + esc(a.user || '?') + ': ' + esc(a.detail) + '</li>').join('');
   const auditList = document.getElementById('audit'); if (auditList.dataset.html !== audit) { auditList.innerHTML = audit; auditList.dataset.html = audit; }
