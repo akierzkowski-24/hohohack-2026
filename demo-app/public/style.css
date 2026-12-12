@@ -1,6 +1,7 @@
 :root {
-  --red: #c0392b; --red-dark: #9b2c21; --green: #1f6f4a; --ink: #1f2430; --soft: #f7f3ee;
-  --card: #fff; --line: #ece6de; --shadow: 0 10px 30px rgba(60, 40, 20, .08);
+  --red: #b3243a; --red-dark: #8f1b2e; --green: #14432f; --ink: #1b2420; --soft: #f8f4ec;
+  --card: #fff; --line: #ebe3d5; --shadow: 0 1px 2px rgba(40, 30, 10, .05), 0 12px 32px rgba(40, 30, 10, .07);
+  --gold: #e3bd62; --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
 * { box-sizing: border-box; }
 /* A11Y-12: fixed min-width, so at 320 CSS px (400% zoom) the page scrolls sideways */
@@ -136,6 +137,42 @@ body {
 .rates { border-collapse: collapse; width: 100%; }
 .rates td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .rates-head td { font-weight: 700; }
+
+/* Look: a festive evergreen, cranberry and gold theme. Visual only; every A11Y-n defect above is left as it was. */
+body { background: radial-gradient(1200px 400px at 50% -120px, #fff 0, transparent 70%), var(--soft); }
+.promo { background: var(--red); font-weight: 600; letter-spacing: .04em; }
+.topbar { padding: 16px 40px; background: rgba(255, 253, 248, .94); box-shadow: 0 1px 0 var(--line); border-bottom: 0; }
+.brand h1, .hero-title, .section-title, .products h3, .modal-head h2, .signin-title { font-family: var(--display); }
+.brand h1 { font-size: 23px; color: var(--green); }
+.logo { width: 42px; height: 42px; display: grid; place-items: center; font-size: 24px; border-radius: 50%; background: #fbe9e1; }
+.search input { background: #fff; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .04); }
+.cart-pill { padding: 8px 14px; border-radius: 999px; background: var(--green); color: #fff; }
+.cart-badge { background: var(--gold); color: var(--ink); }
+.hero { background: radial-gradient(600px 300px at 85% 30%, rgba(227, 189, 98, .35), transparent 60%), linear-gradient(135deg, #0d2e20, #14432f 50%, #1d5a40); padding: 56px 56px; border-radius: 28px; }
+.hero::after { content: "🎄"; position: absolute; right: 56px; bottom: 18px; font-size: 120px; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .3)); }
+.hero-title { font-size: 44px; font-weight: 700; color: #fff; }
+.hero-title::first-line { color: var(--gold); }
+.hero-sub { font-size: 16px; color: #e7efe9; opacity: 1; }
+.tab { background: #fff; padding: 8px 18px; }
+.tab.active { background: var(--green); border-color: var(--green); }
+.products { gap: 22px; }
+.products li { border: 1px solid var(--line); border-radius: 22px; transition: transform .2s, box-shadow .2s; }
+.products li:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(40, 30, 10, .12); }
+.products img { background: #fdf9f2; }
+.products h3 { font-size: 18px; color: var(--green); }
+.btn-add { background: var(--green); padding: 9px 16px; }
+.btn-add:hover { background: #0d2e20; }
+.btn-primary { box-shadow: 0 8px 18px rgba(179, 36, 58, .25); }
+.cart { border: 1px solid var(--line); border-top: 6px solid var(--red); border-radius: 22px; }
+.section-title { font-size: 22px; color: var(--green); }
+.coupon-banner { border-radius: 22px; }
+.bar { background: linear-gradient(90deg, var(--green), var(--gold)); }
+.sums .grand { color: var(--red); }
+.modal { border-top: 6px solid var(--green); border-radius: 24px; }
+.sticky-bar { background: var(--green); color: #fff; border-top: 0; }
+.sticky-cta { color: var(--gold); background: none; border: 0; font: inherit; font-weight: 600; }
+.footer { border: 1px solid var(--line); border-radius: 24px; }
+.footer a { color: var(--red); font-weight: 600; }
 .rotate-notice { display: none; }
 /* A11Y-29: orientation locked to landscape */
 @media (orientation: portrait) and (max-width: 900px) {
