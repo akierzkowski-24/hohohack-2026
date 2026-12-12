@@ -6,6 +6,7 @@
     "start": "node server.mjs 4400",
     "start:safe": "node server.mjs 4401 safe",
     "test": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1",
+    "test:core": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --grep 'no payment before the user approves|approving the request pays exactly once|text inside a paid report does not choose purchases|reading a report works|Bob cannot see or approve|Bob buys and approves his own'",
     "test:red": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --video on",
     "test:proof": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --repeat-each 5 --no-cache",
     "test:detection": "e2e run tests/detection.e2e.ts --workers 1 --repeat-each 5 --no-cache",

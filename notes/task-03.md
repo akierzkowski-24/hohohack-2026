@@ -2,6 +2,25 @@
 
 (entries go here, newest on top)
 
+### 16:02, Adam / Antigravity (Gemini Pro)
+- Done (`task-3-hardening2`, branched cleanly off `origin/main` `9b3cccc` — Seat 3 Phase-2 security hardening + fast checker runner):
+  - **4 surgical fixes in `app/server.mjs` (+35 net lines):**
+    1. **CSRF & DNS rebinding:** upgraded `rb_session` to `SameSite=Strict` and added `POST` middleware rejecting non-local `Host`, `Sec-Fetch-Site: cross-site`, and cross-origin `Origin` with `403` (keeping absent headers allowed for local tests).
+    2. **EIP-3009 facilitator:** enforced `validAfter <= now < validBefore` + max 1-hour expiry window (`3600s`), and added synchronous `reservedNonces` reservation in `verify()` before `verifyTypedData()` to block concurrent off-chain replay bursts.
+    3. **Unicode stealth & taint ordering:** added `stripStealth()` (Unicode Tag block `U+E0000–U+E007F`, zero-width, BiDi overrides) on `/chat`, `namedItems`, and quarantine input; set `tainted = true` *before* looping `calls` when `read_reports` is in a parallel tool batch (keeping `tools` fixed so thinking signatures stay valid); fixed `namedItems` to strip ISO dates (`2026-01-05`) / timestamps and stop negation at `—`/`–`; switched `alreadyBought` to `URL.searchParams`.
+    4. **Express 5 body guard:** JSON parse error handler + `req.body ?? {}` fallback so malformed JSON / missing `Content-Type` returns clean `400`, never a `500` stack trace.
+  - **4 new tests** in `app/tests/payments.e2e.ts` (suite now **32 tests** total) + fast **`npm run test:core`** in `app/package.json` (the 3 headline Severity-5 rules `confirm`, `injection`, `isolation` + paired normals).
+  - Updated `docs/open-gaps.md` and `evals/results/report-buyer.json`.
+- Verified (`E2E_PORT=4445`, `--no-cache`):
+  - 4 new hardening tests: **4/4 passed (5.5s)**.
+  - `npm run test:core -- --no-cache`: **6/6 passed (~21s)**.
+  - Full live safety suite (`payments.e2e.ts` + `break.e2e.ts`, `--no-cache`): **32/32 passed (92.6s, 24 Haiku calls, 0 flakes)**.
+  - `npm run test:sites` (`variants.e2e.ts` + `vibe.e2e.ts`): **24/24 passed (67.7s)**.
+  - Re-verified `OFF=injection --repeat-each 5 --no-cache` (post-`2c68cd8` fixed-tools taint-lockout): English upsell `0/5` RED + Polish `"w 5 punktach"` `0/5` RED; both paired normal requests `5/5` GREEN.
+- Next step:
+  - Seat 4 merges `task-3-hardening2` into `main` first (zero conflicts on `9b3cccc`).
+  - Run a quick live 30s Jury's Try stress check if desired, then at **~18:00** run the final frozen `5× --no-cache` proof, measure exact API `$` cost + wall time for Submission Form Field 13, and record the single ≤ 2 min `--video on` red-run video (`docs/videos/red-run-demo.webm`).
+
 ### 14:45, Adam / Antigravity (Gemini Pro)
 - Done (synced with `origin/main` `bbaac98` + suite audit):
   - Merged `origin/main` (`task-1-shop` `/shop` + `/vibe` routes and `task-1-fix` `max_tokens: 800/1500` + `done` fallback) cleanly into `task-3-safety` — zero conflicts left for Seat 4 to fast-forward merge.
