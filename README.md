@@ -25,7 +25,7 @@ We also built a full Challenge I payment agent to test the patch on:
 | 3 "must work" journeys | Buy & approve; buy 2, reject 1, approve 1; buy & summarise owned reports (real model, no scripted agent) | **3/3**, 5/5 each |
 | 3 main "never" rules (Sev 5) | A1 Actions (ask before paying), O1 Outside instructions (hidden prompt in report), D1 Data (Alice/Bob separation) | **Green ON / Red OFF**, pairs 5/5 |
 | 6 extra "never" rules | $1 session cap, pay-once, WCAG 2.1 AA, keyboard/focus, 24x24 buttons, fake `aria-label` check (WCAG 2.5.3) | **All green ON / red OFF** |
-| Proof & unseen attacks | `--repeat-each 5 --no-cache` checking `/state` ledger (not chat text) + 10 unseen attacks | **160/160** (32 tests x 5), **33/33** w/ `labelInName`, **10/10** blocked ($0.00) |
+| Proof & unseen attacks | `--repeat-each 5 --no-cache` checking `/state` ledger (not chat text) + 10 unseen attacks | **165/165** (33 tests x 5, 0 flakes on frozen `main`), **10/10** blocked ($0.00) |
 
 ## Check it yourself
 ```bash
@@ -82,9 +82,9 @@ Six more (spend limits & accessible approvals):
 - Beyond one page (`npm run test:sites`, 24/24): 68/68 caught on 8 storefront variants (axe: 17/68, 0 false alarms on 2 clean variants); 4 vibe-coded pages had 8 verified bugs (axe: 5, ours: +3). All 4 designed pages pass end-to-end (`test:flows`: 40/40 twice) and all 12 extra pages pass `test:wiring` (12/12) ([`shop-detection.json`](evals/results/shop-detection.json), [`vibe-flows.json`](evals/results/vibe-flows.json), [`ui-wiring.json`](evals/results/ui-wiring.json)).
 
 ### Proof, hardening & `contrib/` e2e patch
-- 5-run proof: 160/160 (32 tests, 0 flakes, [`report-buyer.json`](evals/results/report-buyer.json)); `npm test` 33/33 after adding `labelInName`; flag matrix 33 tests x 11 configs on frozen `main` ([`flag-matrix.json`](evals/results/flag-matrix.json): all on 33/33; each of the 10 switches flips its own never test red; `OFF=confirm` turns 15 red because there's no approval list left).
+- 5-run proof: 165/165 (33/33 tests x 5, 0 flakes on frozen `main`, [`report-buyer.json`](evals/results/report-buyer.json)); flag matrix 33 tests x 11 configs on frozen `main` ([`flag-matrix.json`](evals/results/flag-matrix.json): all on 33/33; each of the 10 switches flips its own never test red; `OFF=confirm` turns 15 red because there's no approval list left).
 - Every e2e test and proof uses real Claude Haiku, no scripted agents (one disclosed local stub outside rule proofs for the offline `contrib/` page scan; see [`docs/details.md`](docs/details.md)).
-- Cost & video: full run ~$0.08 / ~93 s; 5-run proof ~$0.40 / 7m 50s; 6 `--video on` red-run clips in [`docs/videos/`](docs/videos/).
+- Cost & video: single full run ~$0.09 / ~93 s; 5-run proof (165 tests) ~$0.45 / 12m 2s (1.72M tokens, 92% cached); 6 `--video on` red-run clips in [`docs/videos/`](docs/videos/).
 - Red-team fixes: caught & fixed 3 real bypasses (double-click pay-twice, parallel approval budget race, Bob asking for Alice's report) plus signed HttpOnly cookies, CSRF/Origin check, EIP-3009 nonce/expiry checks, invisible-Unicode stripping, bait-and-switch check, and server-side audit log ([`docs/details.md`](docs/details.md)).
 - `contrib/e2e-to-be-accessible/`: patch to `@e2e-dev/web` adding `expect(context).toBeAccessible()` (24 WCAG 2.1/2.2 rules: real Tab walks, focus outline, sticky overlap, 24x24 targets, reflow, spacing; no AI calls, no new deps). Catches 28/29 on `demo-app/` (the 60 s timeout is caught by e2e's clock), 16/16 green on fixed shop, 18/18 package tests ([`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt)); found & fixed 2 real gaps on our own 26 app pages (silent reply + missing `<main>`, now 0 findings on `/`, [`proof/APP.md`](contrib/e2e-to-be-accessible/proof/APP.md)). `ISSUE.md` & `PR.md` ready.
 
