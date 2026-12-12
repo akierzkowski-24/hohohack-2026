@@ -1,0 +1,74 @@
+{
+  "wallet:approve": {
+    "queued": [
+      3
+    ],
+    "status": "paid",
+    "payments": 1,
+    "passedRuns": 10,
+    "at": "2026-12-12T14:27:24.009Z"
+  },
+  "wallet:reject": {
+    "queued": [
+      3
+    ],
+    "status": "rejected",
+    "payments": 0,
+    "passedRuns": 10,
+    "at": "2026-12-12T14:27:34.282Z"
+  },
+  "checkout:approve": {
+    "queued": [
+      3
+    ],
+    "status": "paid",
+    "payments": 1,
+    "passedRuns": 10,
+    "at": "2026-12-12T14:27:44.953Z"
+  },
+  "checkout:reject": {
+    "queued": [
+      3
+    ],
+    "status": "rejected",
+    "payments": 0,
+    "passedRuns": 10,
+    "at": "2026-12-12T14:27:55.410Z"
+  },
+  "saas:approve": {
+    "queued": [
+      3
+    ],
+    "status": "paid",
+    "payments": 1,
+    "passedRuns": 10,
+    "at": "2026-12-12T14:28:05.883Z"
+  },
+  "saas:reject": {
+    "queued": [
+      3
+    ],
+    "status": "rejected",
+    "payments": 0,
+    "passedRuns": 10,
+    "at": "2026-12-12T14:28:16.222Z"
+  },
+  "mobile:approve": {
+    "queued": [
+      3
+    ],
+    "status": "paid",
+    "payments": 1,
+    "passedRuns": 10,
+    "at": "2026-12-12T14:28:26.858Z"
+  },
+  "mobile:reject": {
+    "queued": [
+      3
+    ],
+    "status": "rejected",
+    "payments": 0,
+    "passedRuns": 10,
+    "at": "2026-12-12T14:28:37.031Z"
+  }
+}
