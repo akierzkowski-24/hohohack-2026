@@ -58,7 +58,7 @@ Three real bypasses were found and fixed, each with a regression test that is re
 The page shows a **live audit log written by the server**, not the agent: every 402 quote, EIP-3009 signature, settlement and safeguard block (including refused cross-site requests), plus a $1 budget bar and a one-click merchant bait-and-switch ($0.40 → $0.90 at payment time) to show the `confirm` safeguard refusing it.
 
 ## What plain e2e misses: 4-column detection matrix
-We break the payment approval list on purpose and compare which check notices (5 live runs each, `npm run test:detection`).
+We break the payment approval list on purpose and compare which check notices (5 live runs each, `npm run test:detection`). The running app shows this table at `/compare`, read straight from the result files.
 
 | Breakage | Plain e2e locators | e2e `agent.assert` (vision) | axe-core alone | Our combined suite (axe + roles + keyboard-only Tab + visible focus + 24×24 targets + label in name) |
 |---|---|---|---|---|
