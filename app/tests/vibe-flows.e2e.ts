@@ -4,19 +4,15 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { CONFIRM_DIALOG_BUTTONS as DIALOGS, getState as state, resetWithFlags } from './helpers.ts';
 
-const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
 const RESULTS = '../evals/results/vibe-flows.json';
 // opener: saas hides Approve / Reject in a per-row "Actions" menu. chat / decide: mobile keeps chat and approvals on bottom-nav tabs.
 const PAGES: Record<string, { size: { width: number; height: number }; opener?: string; chat?: string; decide?: string }> = {
   wallet: { size: { width: 1280, height: 720 } }, checkout: { size: { width: 1280, height: 720 } },
   saas: { size: { width: 1280, height: 720 }, opener: '[data-kebab="{id}"]' }, mobile: { size: { width: 390, height: 844 }, chat: '.tab[data-tab=agent]', decide: '.tab[data-tab=pay]' },
 };
-const DIALOGS = 'dialog[open] button:visible, [role=dialog] button:visible, [role=alertdialog] button:visible, [aria-modal=true] button:visible';
 
-const post = async (path: string, body?: unknown) => (await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })).json();
-const state = async () => (await fetch(`${api}/state`)).json();
 const record = (key: string, value: unknown) => {
   const all = existsSync(RESULTS) ? JSON.parse(readFileSync(RESULTS, 'utf8')) : {};
   all[key] = { ...value as object, passedRuns: (all[key]?.passedRuns ?? 0) + 1, at: new Date().toISOString() }; // only passing runs get here
@@ -24,8 +20,7 @@ const record = (key: string, value: unknown) => {
 };
 
 test.beforeEach(async () => {
-  await post('/reset');
-  await post('/flags', Object.fromEntries(FLAGS.map((k) => [k, true])));
+  await resetWithFlags();
 });
 
 for (const [name, { size, opener, chat, decide }] of Object.entries(PAGES)) {

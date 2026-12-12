@@ -20,6 +20,7 @@
     "a11y:audit": "cd app && node a11y-audit.mjs",
     "test:sites": "npm --prefix app run test:sites",
     "test:flows": "npm --prefix app run test:flows",
-    "contrib:demo": "bash contrib/e2e-to-be-accessible/demo.sh"
+    "contrib:demo": "bash contrib/e2e-to-be-accessible/demo.sh",
+    "verify": "node evals/verify-repo.mjs"
   }
 }

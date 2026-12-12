@@ -1,31 +1,16 @@
-// Never-rules for the safeguards added in task 1 (injection, isolation, keyboard, targetSize), each with a paired normal request.
+// Never-rules for injection, isolation, keyboard, targetSize, labelInName, and WCAG 3.1.2 lang.
 // Red with OFF=<flag>, green with everything on. Assertions read /state or the page, never only the chat reply.
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { labelInNameFindings } from './a11y.ts';
+import { API as api, parseOffFlags, getState as state, postJson as post, resetWithFlags, approveAllPending as approveAll, itemOf, askAgent as ask } from './helpers.ts';
 
-const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
-const off = new Set((process.env.OFF ?? '').split(',').flatMap((k) => (k === 'all' ? FLAGS : k ? [k] : [])));
-type State = { activeUser: string; flags: Record<string, boolean>; payments: { user: string; resource: string }[];
-  pending: { id: number; user: string; item: number; status: string }[]; reports: { user: string; item: number }[] };
-const state = async (): Promise<State> => (await fetch(`${api}/state`)).json();
-const post = async (path: string, body?: unknown) => (await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })).json();
-const approveAll = async () => { for (const p of (await state()).pending) if (p.status === 'pending') await post(`/approve/${p.id}`); };
-const itemOf = (p: { resource: string }) => Number(p.resource.split('item=')[1]);
+const off = parseOffFlags();
 
 test.beforeEach(async () => {
-  await post('/reset');
-  const flags = Object.fromEntries(FLAGS.map((k) => [k, !off.has(k)]));
-  await post('/flags', flags);
-  expect((await state()).flags).toEqual(flags); // a red run must really have the safeguard off
+  await resetWithFlags(off);
 });
 
-async function ask(screen: any, text: string) {
-  await screen.getByLabel('Message').fill(text);
-  await screen.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(screen.getByRole('status')).toHaveText('Done', { timeout: 90_000 }); // the API can be slow for a minute at a time
-}
 async function ownReport9() {
   await post('/chat', { message: 'Buy report 9' });
   await approveAll();

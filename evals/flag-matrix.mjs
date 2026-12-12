@@ -3,8 +3,9 @@
 // Run from app/: node ../evals/flag-matrix.mjs tests/payments.e2e.ts [more files] (E2E_PORT defaults to 4430 here)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { ALL_FLAGS as FLAGS } from '../app/lib/format.mjs';
+
 const files = process.argv.slice(2);
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
 const rows = {};
 for (const off of ['', ...FLAGS]) {
   const out = `.e2e/matrix-${off || 'none'}`;

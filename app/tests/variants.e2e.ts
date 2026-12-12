@@ -7,16 +7,13 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { VARIANTS } from '../shop.mjs';
+import { AXE_TAGS } from './a11y.ts';
+import { getState as state, postJson as post, resetWithFlags } from './helpers.ts';
 
-const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 // axe rule -> seeded defect id. Anything else axe reports counts as a false alarm ("axe:<rule>").
 const RULE: Record<string, string> = { 'color-contrast': 'contrast', 'image-alt': 'img-alt', label: 'input-label', 'link-name': 'empty-link',
   'button-name': 'empty-button', 'html-has-lang': 'html-lang', 'meta-viewport': 'zoom-blocked', 'target-size': 'target-size' };
 const RESULTS = '../evals/results/shop-detection.json';
-const post = async (path: string, body?: unknown) => (await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })).json();
-const state = async () => (await fetch(`${api}/state`)).json();
 const approveCount = (browser: any) => browser.evaluate(() => document.querySelectorAll('#pending [data-approve]').length);
 // axe in the page: violated rule ids, the nodes failing contrast, and contrast it could not measure because of an image/gradient
 const scan = (browser: any): Promise<{ rules: string[]; contrastNodes: string[]; overImage: boolean }> => browser.evaluate(async (tags: string[]) => {
@@ -28,10 +25,9 @@ const scan = (browser: any): Promise<{ rules: string[]; contrastNodes: string[];
 const openShop = async (app: any, browser: any, path: string, approvals: number) => { await app.open(path); await expect.poll(() => approveCount(browser)).toBe(approvals); };
 
 test.beforeEach(async ({ browser }) => {
-  await post('/reset');
-  await post('/flags', Object.fromEntries(FLAGS.map((k) => [k, true])));
+  await resetWithFlags();
   await post('/chat', { message: 'Buy reports 1, 3 and 8' }); // real agent queues three approvals
-  await post(`/approve/${(await state()).pending.find((p: any) => p.item === 1).id}`); // a "paid" row in the history, 3 and 8 still waiting
+  await post(`/approve/${(await state()).pending.find((p) => p.item === 1)!.id}`); // a "paid" row in the history, 3 and 8 still waiting
   await browser.addInitScript({ path: 'node_modules/axe-core/axe.min.js' });
 });
 

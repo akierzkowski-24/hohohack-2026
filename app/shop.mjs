@@ -1,4 +1,4 @@
-// Realistic storefront variants of the report buyer for accessibility detection (task 2).
+// Storefront variants of the report buyer for accessibility detection.
 // Every variant uses the same skeleton built from patterns found on most large sites: cookie consent bar, dark-mode toggle,
 // "Confirm payment" dialog (some variants), "Payment approved" toast, an account subpage ("Your orders") and a mobile layout.
 // Each variant ships some of these patterns broken, as real sites do, and publishes the list (ground truth) at
@@ -28,7 +28,7 @@ export const DEFECTS = {
   'same-title':        { wcag: '2.4.2', what: 'The orders subpage has the same <title> as the shop page' },
   'reflow':            { wcag: '1.4.10', what: 'Layout has a fixed 980 px width: at 320 px the approval panel needs horizontal scrolling' },
   'text-over-image':   { wcag: '1.4.3', what: 'Hero headline is white text straight on a light gradient image: axe can only answer "needs review"' },
-  // from Kuba's Santa's Gift Shop audit (task 2, demo-app/BUGS.md A11Y-8, -13, -14, -19)
+  // from the Santa's Gift Shop audit (demo-app/BUGS.md A11Y-8, -13, -14, -19)
   'approval-timeout':  { wcag: '2.2.1', what: 'A pending payment silently auto-rejects after 30 s, no warning, no way to extend' },
   'motion':            { wcag: '2.2.2', what: 'Hero banner animates forever, no pause control' },
   'fake-headings':     { wcag: '1.3.1', what: 'Section titles are styled <div>s and there is no <main>/<nav>: no headings or landmarks to jump to' },

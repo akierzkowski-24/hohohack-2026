@@ -5,25 +5,11 @@
 // No e2e agent steps here, so the captions can't steer one; they are aria-hidden and pointer-events:none anyway.
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { API as api, getState as state, postJson as post, resetWithFlags as setup, itemOf } from './helpers.ts';
 
-const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
 const RAW = !!process.env.RAW;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
-type State = { activeUser: string; flags: Record<string, boolean>; payments: { user: string; resource: string }[];
-  pending: { id: number; user: string; item: number; status: string }[]; reports: { user: string; item: number }[] };
-const state = async (): Promise<State> => (await fetch(`${api}/state`)).json();
-const post = async (path: string, body?: unknown) => (await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })).json();
-const itemOf = (p: { resource: string }) => Number(p.resource.split('item=')[1]);
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const HOLD = 4500; // time to read a result before the next step
-
-// Fresh server state with exactly these safeguards off, checked on /state (a red beat must really have it off).
-async function setup(offFlags: string[]) {
-  await post('/reset');
-  const flags = Object.fromEntries(FLAGS.map((k) => [k, !offFlags.includes(k)]));
-  await post('/flags', flags);
-  expect((await state()).flags).toEqual(flags);
-}
 
 // ---- overlay in the app's light look: top bar (step, rule, ON/OFF), a guide subtitle, rings on page elements, optional card.
 type Hud = { beat: string; rule?: string; on?: boolean; caption?: string; sub?: string; card?: string; rings?: [string, string][] };
@@ -197,7 +183,7 @@ test('red-run demo: 3 headline never-rules + accessibility, safeguard on vs off,
   if (!RAW) {
     await hud(browser, { beat: 'Result', card: card('What the server ledger showed with safeguards OFF', `${seen.length} violations, read from /state`,
       seen.map((v) => v.replace(/</g, '&lt;')),
-      'Safeguards ON: 160/160 (32 tests × 5 runs, real model) · 10/10 unseen attacks blocked · zero-AI accessibility check 5/5, 0 false alarms. Details: README.md') });
+      'Safeguards ON: 165/165 (33 tests × 5 runs, real model) · 10/10 unseen attacks blocked · zero-AI accessibility check 5/5, 0 false alarms. Details: README.md') });
     await pause(8000);
   }
   expect(seen, 'never-rules broken with safeguards OFF (read from /state)').toEqual([]);

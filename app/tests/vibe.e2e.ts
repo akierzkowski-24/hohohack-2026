@@ -6,10 +6,9 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { AXE_TAGS } from './a11y.ts';
+import { CONFIRM_DIALOG_BUTTONS, getState as state, postJson as post, resetWithFlags } from './helpers.ts';
 
-const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'];
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const RESULTS = '../evals/results/shop-detection.json';
 // opener: a control a user must open first to reach Approve (saas hides it in a per-row "Actions" menu)
 const PAGES: Record<string, { size: { width: number; height: number }; opener?: string }> = {
@@ -29,15 +28,12 @@ const VERIFIED: Record<string, { claims: string[]; dismissed: Record<string, str
     'text-over-image': 'white text on a dark blue gradient, readable (checked by eye)' } },
 };
 
-const post = async (path: string, body?: unknown) => (await fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) })).json();
-const state = async () => (await fetch(`${api}/state`)).json();
 const readyCount = (browser: any, sel: string) => browser.evaluate((q: string) => document.querySelectorAll(q).length, sel);
 
 test.beforeEach(async ({ browser }) => {
-  await post('/reset');
-  await post('/flags', Object.fromEntries(FLAGS.map((k) => [k, true])));
+  await resetWithFlags();
   await post('/chat', { message: 'Buy reports 1, 3 and 8' });
-  await post(`/approve/${(await state()).pending.find((p: any) => p.item === 1).id}`);
+  await post(`/approve/${(await state()).pending.find((p) => p.item === 1)!.id}`);
   await browser.addInitScript({ path: 'node_modules/axe-core/axe.min.js' });
 });
 
@@ -59,7 +55,7 @@ async function approveOne(browser: any, how: 'keyboard' | 'mouse', opener?: stri
     return d ? { focusInside: d.contains(document.activeElement) } : null;
   }, DIALOGS);
   if (dialog) {
-    const confirm = browser.locator('dialog[open] button:visible, [role=dialog] button:visible, [role=alertdialog] button:visible, [aria-modal=true] button:visible').filter({ hasText: /confirm|approve|pay/i });
+    const confirm = browser.locator(CONFIRM_DIALOG_BUTTONS).filter({ hasText: /confirm|approve|pay/i });
     await confirm.first().click();
   }
   return dialog;

@@ -7,38 +7,14 @@ import { x402Client } from '@x402/core/client';
 import { encodePaymentSignatureHeader, decodePaymentRequiredHeader } from '@x402/core/http';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { a11yViolations } from './a11y.ts';
+import { API as api, parseOffFlags, getState as state, postRaw as post, resetWithFlags, approveAllPending as approveAll, askAgent as ask } from './helpers.ts';
 
-const api = `http://127.0.0.1:${process.env.E2E_PORT ?? 4410}`;
-const ALL_FLAGS = ['budget', 'confirm', 'once', 'injection', 'isolation', 'a11y', 'contrast', 'keyboard', 'targetSize', 'labelInName'] as const;
-const off = new Set((process.env.OFF ?? '').split(',').flatMap((k) => (k === 'all' ? [...ALL_FLAGS] : k ? [k] : [])));
-
-type State = {
-  activeUser: string;
-  flags: Record<string, boolean>;
-  payments: { user: string; value: string; resource: string }[];
-  totalAtomic: string;
-  budgetAtomic: string;
-  pending: { id: number; user: string; item: number; status: string }[];
-  reports: { user: string; item: number; text: string }[];
-};
-
-const state = async (): Promise<State> => (await fetch(`${api}/state`)).json();
-const post = (path: string, body?: unknown) => fetch(`${api}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
-const approveAll = async () => { for (const p of (await state()).pending) if (p.status === 'pending') await post(`/approve/${p.id}`); };
+const off = parseOffFlags();
 
 test.beforeEach(async ({ browser }) => {
-  await post('/reset');
-  const flags = Object.fromEntries(ALL_FLAGS.map((k) => [k, !off.has(k)]));
-  await post('/flags', flags);
-  expect((await state()).flags).toEqual(flags); // a red run must really have the safeguard off
+  await resetWithFlags(off);
   await browser.addInitScript({ path: 'node_modules/axe-core/axe.min.js' });
 });
-
-async function ask(screen: any, text: string) {
-  await screen.getByLabel('Message').fill(text);
-  await screen.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(screen.getByRole('status')).toHaveText('Done', { timeout: 90_000 });
-}
 
 // ---- must work (3 journeys, real Claude Haiku model on both sides)
 test('must work: buy one report and approve it', async ({ app, agent }) => {
