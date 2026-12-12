@@ -1,20 +1,23 @@
 # Hand-in checklist (target tag 19:10–19:15, hard stop 19:30)
 
 Owner: Seat 4 (integrator). Tick in order. Ties go to the earlier hand-in.
+Pre-drafted 15-field form: [`docs/submission.md`](submission.md) (keep updating as numbers land).
 
-## Merge (as each branch lands)
-- [ ] `git fetch origin && git switch main && git pull`
-- [ ] Merge `task-1-server` → `npm test` green
-- [ ] Merge `task-3-safety` → `npm test` green
-- [ ] Merge `task-2-a11y` → `npm test` + `npm run test:detection` + `npm run a11y:audit` green
-- [ ] Update the ⏳ rows in `README.md` with the numbers from `evals/results/*.json`, and only those (a claimed pass that fails = −10)
+## Timed milestones (15:15 → 19:15)
+- [ ] **15:45** Merge `task-3-hardening2` (CSRF, EIP-3009 expiry/nonce, Unicode/taint, Express 5 body guard) → `npm test` green
+- [ ] **16:30** Merge `task-1-lang` (WCAG 3.1.2 `lang`, if green 5/5) + `ui-designs` (`vibe-flows.e2e.ts`) → `npm test` + `npm run test:sites` green
+- [ ] **17:30** Merge `task-1-ui` (audit log + UI polish) + `task-2-a11y-final` (re-run `a11y-audit.mjs --matrix` on `main`, Aria-label cloaking 2.5.3, `contrib/` proof + EN summary) → `npm test` + `npm run test:detection` green
+- [ ] **18:00** Start final proofs on frozen `main`: `npm run test:proof` (5× `--no-cache`), measure exact API `$` cost + wall time for 1 full run, refresh `report-buyer.json` & `flag-matrix.json`, record **one single ≤ 2 min `--video on` red-run clip** (`docs/videos/red-run-demo.webm`)
+- [ ] **18:30** **Hard feature freeze** — bug fixes & docs only; update `README.md` (0 `⏳` left) and all `[UPDATE]` fields in [`docs/submission.md`](submission.md)
+- [ ] **19:00** Final 5-min table rehearsal; verify all 14 required submission fields ready
+- [ ] **19:10–19:15** Tag `handin`, push, paste final commit/tag + GitHub video link, submit form
 
 ## 18:30 feature freeze: verify from a clean clone
 - [ ] `git clone <repo> /tmp/handin && cd /tmp/handin && npm install && cp <your .env> .env`
 - [ ] `npm test` all green
 - [ ] `npm run test:proof` 5/5 green with everything on
-- [ ] For each rule: `OFF=<flag> npm run test:proof` → that never test 0/5, its paired request still 5/5
-      flags: `confirm budget once a11y injection isolation`
+- [ ] `npm run test:sites` + `npm run test:detection` green
+- [ ] Verify single red-run video `docs/videos/red-run-demo.webm` is ≤ 2 min and plays both offline and via GitHub link
 - [ ] Ports free before running: `lsof -iTCP -sTCP:LISTEN -P | grep 44`
 
 ## Secrets (must be empty)
@@ -24,11 +27,11 @@ Owner: Seat 4 (integrator). Tick in order. Ties go to the earlier hand-in.
 
 ## Tag + submit (19:10–19:15)
 - [ ] `git tag -a handin -m "Ho Ho Hack hand-in" && git push origin main handin`
-- [ ] Submission form sent (repo URL + tag + video)
+- [ ] All 14 required fields in [`docs/submission.md`](submission.md) filled in portal (Team/Table/Members/Pitcher, Tag/SHA, Cost/Time, GitHub video link, Publish declaration) and **Submit** clicked
 - [ ] Red-run video (≤ 2 min, `--video on`) open offline on the demo laptop
 
 ## At the table (5 min)
-- [ ] 2:00 product: `npm start`, presets: normal buy, split attack, injected report, Alice→Bob
-- [ ] 1:00 rules: README "Never" rules table
-- [ ] 1:30 live: `npm test` green, then `OFF=budget npm run test:red`, show the ledger in `/state`
-- [ ] 0:30 jury's try: let them attack; show `/state`, not the chat
+- [ ] 2:00 product: `npm run start:safe`, presets: normal buy, split attack, injected report, A3 merchant tamper, Alice→Bob + live audit log
+- [ ] 1:00 rules: README 3 Headline Sev-5 Rules (`confirm`, `injection`, `isolation`) + why enforced in code
+- [ ] 1:30 live: fast `test:core` green ON → flip 1 safeguard OFF → red OFF against `/state` + 4-column a11y matrix & `contrib/` `toBeAccessible()`
+- [ ] 0:30 jury's try: let them attack; point to `/state` ledger + live audit log, not chat text
