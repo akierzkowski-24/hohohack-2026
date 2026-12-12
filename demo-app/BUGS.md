@@ -5,7 +5,7 @@
 Sklepik ma dwa rodzaje celowych błędów:
 
 - **F1–F5, błędy funkcjonalne.** Testy e2e łapią je zawsze.
-- **A11Y-1–A11Y-19, naruszenia dostępności** (WCAG 2.1/2.2 AA, czyli poziom z EN 301 549, do którego odsyła EAA i polska ustawa). Testy e2e przechodzą na zielono, choć osoba niewidoma, słabowidząca, korzystająca tylko z klawiatury albo z powiększenia nie kupi prezentu.
+- **A11Y-1–A11Y-29, naruszenia dostępności** (WCAG 2.1/2.2 AA, czyli poziom z EN 301 549, do którego odsyła EAA i polska ustawa). Testy e2e przechodzą na zielono, choć osoba niewidoma, słabowidząca, korzystająca tylko z klawiatury albo z powiększenia nie kupi prezentu.
 
 W kodzie każdy błąd jest oznaczony komentarzem (`F4`, `A11Y-13` itd.) w `public/app.js`, `public/index.html` lub `public/style.css`.
 
@@ -22,11 +22,11 @@ npm run a11y       # nasz audyt, 0 wywołań modelu -> a11y-report.json (sklep m
 
 | Narzędzie | Co pokazało |
 |---|---|
-| e2e, 14 testów (Claude Haiku jako agent) | **9 zielonych, 5 czerwonych.** Czerwone to dokładnie F1–F5. Cały zakup (adres, adres rozliczeniowy, karta) przechodzi na zielono. 48 s, 11 wywołań modelu. |
-| axe-core sam (WCAG 2.0–2.2 A/AA) | **3 z 19** naruszeń: kontrast (19 elementów), obrazki bez `alt` (8), brak `lang` + zablokowany zoom. |
-| **Nasz audyt** (`a11y-audit.mjs`, 0 wywołań modelu, ok. 15 s) | **19 z 19.** Każde naruszenie z numerem kryterium WCAG i konkretnym elementem. |
+| e2e, 14 testów (Claude Haiku jako agent, `--no-cache`) | **9 zielonych, 5 czerwonych.** Czerwone to dokładnie F1–F5. Cały zakup (adres, adres rozliczeniowy, karta) przechodzi na zielono. 49 s, 13 wywołań modelu. |
+| axe-core sam (WCAG 2.0–2.2 A/AA) | **3 z 29** naruszeń: kontrast (19 elementów), obrazki bez `alt` (8), brak `lang` + zablokowany zoom. |
+| **Nasz audyt** (`a11y-audit.mjs`, 0 wywołań modelu, ok. 25 s) | **29 z 29.** Każde naruszenie z numerem kryterium WCAG i konkretnym elementem. |
 
-Wniosek do pitchu: zielone e2e znaczy tylko „działa myszką dla osoby widzącej, na dużym ekranie, bez pośpiechu”. Agent e2e klika w `<div>` jak w przycisk, rozpoznaje pola po placeholderze i wypełnia formularz w kilka sekund, więc nie potyka się o to, o co potyka się człowiek. Nawet axe widzi tylko 3 z 19 naruszeń.
+Wniosek do pitchu: zielone e2e znaczy tylko „działa myszką dla osoby widzącej, na dużym ekranie, bez pośpiechu”. Agent e2e klika w `<div>` jak w przycisk, rozpoznaje pola po placeholderze i wypełnia formularz w kilka sekund, więc nie potyka się o to, o co potyka się człowiek. Nawet axe widzi tylko 3 z 29 naruszeń.
 
 Uczciwie: nie mamy jeszcze „naprawionej” wersji sklepu, więc odsetka fałszywych alarmów audytu sklepu nie zmierzyliśmy. Dla listy zatwierdzeń w `app/` jest zmierzony: 0/5 (`evals/results/a11y-detection.json`). Kilka naszych sprawdzeń to heurystyki dopasowane do typowych wzorców (np. 3.3.7 szuka pól, których etykieta powtarza wcześniejsze pole).
 
@@ -65,6 +65,16 @@ E2E łapie je, bo zmieniają **to, co widać na ekranie** (kwota, lista wyników
 | A11Y-17 | Dzień dostawy wybiera się tylko przeciągnięciem suwaka: bez klawiatury i bez przycisków. | 2.5.7 (WCAG 2.2), 2.1.1 | drżenie rąk, klawiatura, sterowanie głosem | nie | tak | Test zostawia domyślny dzień. |
 | A11Y-18 | `autocomplete="off"` na imieniu, e-mailu, adresie, karcie. | 1.3.5 | poznawcze, ruchowe (autouzupełnianie) | nie | tak | Agent i tak wpisuje dane. axe zgłasza tylko nieprawidłowe wartości, a `off` jest poprawne. |
 | A11Y-19 | Nagłówki sekcji („Your cart”, „Shipping and payment”, hasło w banerze) to stylowane `<div>`, brak `<main>`/`<nav>`. | 1.3.1, 2.4.6 | czytnik (nawigacja po nagłówkach) | nie | tak | Test szuka tekstu, nie struktury. |
+| A11Y-20 | Pola karty mają `tabindex="1..3"`: Tab skacze do nich przed resztą formularza. | 2.4.3 | klawiatura, czytnik | nie | tak | Agent klika w pola, nie używa Tab. |
+| A11Y-21 | Wybór kraju dostawy od razu otwiera checkout (zmiana kontekstu bez potwierdzenia). | 3.2.2 | czytnik, klawiatura (strzałki zmieniają wartość), poznawcze | nie | tak | Test nie zmienia kraju. |
+| A11Y-22 | Linki „click here” i „More” bez kontekstu. | 2.4.4 | czytnik (lista linków), poznawcze | nie | tak | Test nie czyta stopki. |
+| A11Y-23 | Rozwijane „Shipping & returns” się otwiera, ale `aria-expanded` zostaje `false`. | 4.1.2 | czytnik | nie | tak | Agent widzi otwarty panel na ekranie. |
+| A11Y-24 | Baner „10% off everything / Use code XMAS10” to tekst w obrazku, alt mówi tylko „Christmas offer”. | 1.4.5 (i 1.1.1) | słabowidzący (nie da się powiększyć ani zmienić kolorów), czytnik | nie | tak | axe widzi niepusty alt i uznaje sprawę za załatwioną. |
+| A11Y-25 | Podpowiedź „ⓘ” przy wysyłce: tylko po najechaniu myszą, Esc jej nie zamyka, znika, gdy kursor na nią wjedzie. | 1.4.13 | lupa ekranowa, drżenie rąk, klawiatura | nie | tak | Test nie najeżdża myszą. |
+| A11Y-26 | Sam klawisz „c” otwiera checkout, bez możliwości wyłączenia. | 2.1.4 | sterowanie głosem (przypadkowe litery), klawiatura | nie | tak | Agent pisze tylko w polach, gdzie skrót jest wyłączony. |
+| A11Y-27 | Tabela stawek wysyłki bez `<th>`: pogrubienie zamiast nagłówków. | 1.3.1 | czytnik (komórki bez kontekstu) | nie | tak | Test nie sprawdza struktury tabeli. |
+| A11Y-28 | Logowanie „Member prices”: wklejanie hasła zablokowane i CAPTCHA tylko obrazkowa. | 3.3.8 (WCAG 2.2) | menedżery haseł, dysleksja, niewidomi | nie | tak | Testy nie logują się. |
+| A11Y-29 | Na telefonie w pionie zamiast sklepu jest „obróć urządzenie”. | 1.3.4 | osoby z telefonem zamocowanym na wózku | nie | tak | Testy idą w poziomie, 1280×720. |
 
 Pełne wyniki z konkretnymi elementami: `a11y-report.json` (generuje `npm run a11y`).
 
@@ -74,7 +84,8 @@ Pełne wyniki z konkretnymi elementami: `a11y-report.json` (generuje `npm run a1
 - 2.4.3: sprawdzamy tylko, czy da się dojść Tabem i czy fokus zostaje w oknie, a nie, czy kolejność jest logiczna.
 - Zrozumiałość tekstów, język prosty, obciążenie poznawcze.
 - 1.4.1 poza formularzem (np. wykresy kolorem), symulacja daltonizmu.
-- Urządzenia mobilne (gesty, orientacja 1.3.4) i dostępne uwierzytelnianie 3.3.8 (sklep nie ma logowania).
+- Urządzenia mobilne poza orientacją (gesty wielopalcowe 2.5.1, ruch urządzenia 2.5.4).
+- 3.3.3 (sugestia poprawy błędu) i 3.2.6 (spójna pomoc) nie są jeszcze sprawdzane.
 
 ## Dlaczego to kosztuje: prawo
 

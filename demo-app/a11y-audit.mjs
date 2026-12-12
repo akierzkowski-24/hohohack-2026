@@ -207,6 +207,102 @@ check('A11Y-4', '1.4.3', 'text contrast at least 4.5:1 (axe color-contrast)', ax
   await page.close();
 }
 
+// ---- 7) second batch: focus order, context changes, link purpose, ARIA states, images of text, hover content,
+//         shortcuts, data tables, authentication, orientation
+const OVERLAYS = `[...document.querySelectorAll('body *')].filter((el) => { const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+  return cs.position === 'fixed' && cs.display !== 'none' && cs.visibility !== 'hidden' && r.width >= innerWidth * .9 && r.height >= innerHeight * .9; }).length`;
+{
+  const page = await shop();
+  check('A11Y-20', '2.4.3', 'no positive tabindex overriding the focus order', await page.evaluate(`[...document.querySelectorAll('[tabindex]')]
+    .filter((el) => el.tabIndex > 0).map((el) => '"' + (${NAME})(el) + '" has tabindex=' + el.tabIndex + ' and jumps ahead of the page order')`));
+
+  check('A11Y-22', '2.4.4', 'link and button text says where it goes', await page.evaluate(`[...document.querySelectorAll('a, button, [role=link]')]
+    .filter((el) => /^(click here|here|more|read more|learn more|details|link)$/i.test(el.textContent.trim()) && !el.getAttribute('aria-label') && !el.getAttribute('aria-describedby'))
+    .map((el) => '"' + el.textContent.trim() + '" link has no purpose of its own')`));
+
+  check('A11Y-27', '1.3.1', 'data tables have header cells', await page.evaluate(`[...document.querySelectorAll('table')]
+    .filter((t) => t.rows.length > 1 && !t.querySelector('th, [scope], [role=columnheader], [role=rowheader]'))
+    .map((t) => 'table "' + t.rows[0].textContent.trim().replace(/\\s+/g, ' ').slice(0, 40) + '" has no <th>')`));
+
+  // ARIA state: click every aria-expanded control; the state must follow what it shows.
+  const aria = [];
+  for (const id of await page.evaluate(`[...document.querySelectorAll('[aria-expanded][aria-controls]')].map((el) => el.id)`)) {
+    const read = () => page.evaluate(`(() => { const b = document.getElementById('${id}'), t = document.getElementById(b.getAttribute('aria-controls'));
+      return { expanded: b.getAttribute('aria-expanded'), shown: !!t && !t.hidden && getComputedStyle(t).display !== 'none' }; })()`);
+    const before = await read();
+    await page.locator('#' + id).click();
+    const after = await read();
+    if (after.shown !== before.shown && String(after.shown) !== after.expanded) aria.push(`"${id}" ${after.shown ? 'opens' : 'closes'} its panel but aria-expanded stays "${after.expanded}"`);
+  }
+  check('A11Y-23', '4.1.2', 'aria-expanded follows the real state', aria);
+
+  // Images of text: fetch each SVG image and look for real words drawn as text.
+  const imgs = await page.evaluate(`[...document.querySelectorAll('img')].map((i) => ({ src: i.src, alt: i.alt || '' }))`);
+  const textImgs = [];
+  for (const i of imgs) {
+    if (!/\.svg$/.test(i.src) || /captcha|security code/i.test(i.alt)) continue; // CAPTCHA is reported under 3.3.8
+    const words = [...(await (await fetch(i.src)).text()).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).filter((t) => /[a-z]{3,}/i.test(t));
+    if (words.length) textImgs.push(`${i.src.split('/').pop()} draws "${words.join(' / ').slice(0, 60)}" as an image (alt: "${i.alt}")`);
+  }
+  check('A11Y-24', '1.4.5', 'text is real text, not an image of text', textImgs);
+
+  // Hover content: hover each help/info trigger; what appears must be dismissible (Esc) and hoverable.
+  const hover = [];
+  for (const sel of await page.evaluate(`[...document.querySelectorAll('body *')].filter((el) => el.offsetParent && ((getComputedStyle(el).cursor === 'help' && getComputedStyle(el.parentElement).cursor !== 'help') || el.hasAttribute('aria-describedby')))
+      .map((el, i) => { el.setAttribute('data-audit-hover', i); return '[data-audit-hover="' + i + '"]'; })`)) {
+    const visible = `[...document.querySelectorAll('body *')].filter((el) => el.offsetParent).length`;
+    const before = await page.evaluate(visible);
+    await page.hover(sel);
+    if ((await page.evaluate(visible)) <= before) continue;
+    await page.keyboard.press('Escape');
+    if ((await page.evaluate(visible)) > before) hover.push(`content shown on hover of ${sel} can't be dismissed with Esc`);
+    await page.mouse.move(0, 0); await page.hover(sel);
+    const tip = await page.evaluate(`(() => { const t = [...document.querySelector('${sel}').querySelectorAll('*')].find((el) => el.offsetParent); if (!t) return null; const r = t.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    if (tip) { await page.mouse.move(tip[0], tip[1]); if ((await page.evaluate(visible)) <= before) hover.push(`content shown on hover of ${sel} disappears when the pointer moves onto it`); }
+  }
+  check('A11Y-25', '1.4.13', 'hover content is dismissible and hoverable', hover);
+
+  // Authentication: paste into password fields and image-only CAPTCHAs.
+  check('A11Y-28', '3.3.8', 'sign-in has no cognitive test and allows paste', await page.evaluate(`[
+    ...[...document.querySelectorAll('input[type=password]')].filter((el) => { const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() }); el.dispatchEvent(ev); return ev.defaultPrevented; })
+      .map((el) => 'paste is blocked in "' + el.placeholder + '", so password managers cannot fill it'),
+    ...[...document.querySelectorAll('img')].filter((i) => /captcha|security code|code from the picture/i.test(i.alt + ' ' + (i.nextElementSibling?.placeholder || '')))
+      .filter((i) => !i.closest('form, div')?.querySelector('audio, [aria-label*=audio i]'))
+      .map((i) => 'sign-in requires transcribing a CAPTCHA image ("' + i.alt + '") with no alternative')]`));
+
+  // Context changes: changing a select or pressing a single letter key must not open things or move focus.
+  await fillCart(page);
+  const ctx = [];
+  for (const id of await page.evaluate(`[...document.querySelectorAll('select')].map((s) => s.id)`)) {
+    const before = await page.evaluate(OVERLAYS);
+    await page.locator('#' + id).focus();
+    const opts = await page.evaluate(`[...document.getElementById('${id}').options].map((o) => o.value)`);
+    await page.selectOption('#' + id, opts[1]);
+    const after = await page.evaluate(`({ overlays: ${OVERLAYS}, focus: document.activeElement?.id })`);
+    if (after.overlays > before || after.focus !== id) ctx.push(`choosing an option in "${id}" ${after.overlays > before ? 'opens a new view' : 'moves focus'} without a submit step`);
+    await page.evaluate(`document.getElementById('close-checkout')?.click()`);
+  }
+  check('A11Y-21', '3.2.2', 'changing a setting does not change the context', ctx);
+
+  const keys = [];
+  for (const k of 'abcdefghijklmnopqrstuvwxyz0123456789') {
+    await page.evaluate(`document.activeElement?.blur()`);
+    const before = await page.evaluate(`[${OVERLAYS}, scrollY, location.href].join()`);
+    await page.keyboard.press(k);
+    const after = await page.evaluate(`[${OVERLAYS}, scrollY, location.href].join()`);
+    if (after !== before) { keys.push(`pressing "${k}" alone triggers an action (screen changes), with no way to turn it off`); await page.evaluate(`document.getElementById('close-checkout')?.click()`); }
+  }
+  check('A11Y-26', '2.1.4', 'no single-character shortcuts', keys);
+  await page.close();
+}
+{
+  const portrait = await shop({ width: 390, height: 844 });
+  const landscape = await shop({ width: 844, height: 390 });
+  const p = await portrait.evaluate(OVERLAYS), l = await landscape.evaluate(OVERLAYS);
+  check('A11Y-29', '1.3.4', 'works in portrait and landscape', p > l ? [`in portrait the shop is covered by a full-screen notice: "${(await portrait.evaluate(`[...document.querySelectorAll('body *')].find((el) => getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().height >= innerHeight * .9)?.textContent.trim()`)).slice(0, 60)}"`] : []);
+  await portrait.close(); await landscape.close();
+}
+
 await browser.close();
 
 // Which bugs axe alone flags, by rule.

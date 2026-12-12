@@ -20,6 +20,19 @@
     </div>
     <!-- A11Y-3: placeholder only, no label -->
     <div class="search"><span class="search-icon">⌕</span><input id="search" placeholder="Search gifts" data-testid="search"></div>
+    <!-- A11Y-28: sign-in blocks paste into the password and needs an image-only CAPTCHA -->
+    <div class="account">
+      <button class="btn-ghost" id="signin-toggle">Member prices</button>
+      <div class="signin" id="signin" hidden>
+        <p class="signin-title">Sign in to Santa's Club</p>
+        <input id="signin-email" type="email" placeholder="Email">
+        <input id="signin-password" type="password" placeholder="Password">
+        <img src="/img/captcha.svg" alt="security code" class="captcha">
+        <input id="signin-captcha" placeholder="Type the code from the picture">
+        <button class="btn-primary" id="signin-submit">Sign in</button>
+        <p class="muted" id="signin-msg"></p>
+      </div>
+    </div>
     <div class="cart-pill">Cart <span class="cart-badge" id="cart-count" data-testid="cart-count">0</span></div>
   </div>
 
@@ -42,6 +55,8 @@
         <div class="tab" data-cat="decorations">Decorations</div>
         <div class="tab" data-cat="food">Food</div>
       </div>
+      <!-- A11Y-24: the offer is text baked into an image -->
+      <img class="coupon-banner" src="/img/coupon.svg" alt="Christmas offer">
       <ul class="products" data-testid="products"></ul>
       <p id="no-results" class="empty-state" hidden>No gifts found.</p>
     </div>
@@ -51,6 +66,10 @@
       <p id="empty" class="muted">Your cart is empty.</p>
       <ul id="cart-items" data-testid="cart-items"></ul>
 
+      <!-- A11Y-21: changing the country opens checkout straight away -->
+      <label class="ship-to">Ship to
+        <select id="country"><option>Poland</option><option>Germany</option><option>Czechia</option><option>Lithuania</option></select>
+      </label>
       <label class="wrap"><input type="checkbox" id="gift-wrap" data-testid="gift-wrap"> Gift wrap the order (+$4.00)</label>
 
       <form id="coupon-form" class="coupon">
@@ -67,11 +86,36 @@
         <dt>Subtotal</dt><dd id="subtotal" data-testid="subtotal">$0.00</dd>
         <dt>Discount</dt><dd id="discount" data-testid="discount">$0.00</dd>
         <dt>Gift wrap</dt><dd id="wrap-fee" data-testid="wrap-fee">$0.00</dd>
-        <dt>Shipping</dt><dd id="shipping" data-testid="shipping">$0.00</dd>
+        <dt>Shipping <span class="info" id="ship-info">ⓘ<span class="tip" id="ship-tip">Prices include 23% VAT. Delivery by DHL, 2–3 working days.</span></span></dt><dd id="shipping" data-testid="shipping">$0.00</dd>
         <dt class="grand">Total</dt><dd id="total" class="grand" data-testid="total">$0.00</dd>
       </dl>
       <button id="to-checkout" class="btn-primary" disabled>Go to checkout</button>
       <p id="order-msg" class="order-msg" data-testid="order-msg"></p>
+    </div>
+  </div>
+
+  <!-- A11Y-29: portrait phones get a "rotate" screen instead of the shop -->
+  <div class="rotate-notice">📱↻ Please rotate your device to landscape to shop.</div>
+
+  <div class="footer">
+    <div class="foot-col">
+      <!-- A11Y-23: aria-expanded never changes -->
+      <button class="accordion" id="faq-toggle" aria-expanded="false" aria-controls="faq-body">Shipping &amp; returns</button>
+      <div id="faq-body" hidden>
+        <p>Free returns within 30 days. Gifts bought after 1 November can be returned until 15 January.</p>
+        <!-- A11Y-27: data table with no header cells -->
+        <table class="rates">
+          <tr class="rates-head"><td>Country</td><td>Standard</td><td>Express</td></tr>
+          <tr><td>Poland</td><td>$5.99</td><td>$9.99</td></tr>
+          <tr><td>Germany</td><td>$7.99</td><td>$14.99</td></tr>
+          <tr><td>Czechia</td><td>$7.99</td><td>$13.99</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="foot-col">
+      <!-- A11Y-22: link text says nothing about where it goes -->
+      <p>Gift cards never expire. For the terms <a href="#terms" id="terms-link">click here</a>.</p>
+      <p>Questions about your order? <a href="#help">More</a></p>
     </div>
   </div>
 
@@ -104,10 +148,11 @@
         <div class="slider" id="day-slider" data-testid="day-slider"><div class="track"></div><div class="thumb" id="day-thumb"></div></div>
         <p class="muted" id="day-label">Delivery on 22 December</p>
 
+        <!-- A11Y-20: positive tabindex, so Tab jumps to the card fields before anything else on the page -->
         <div class="group-title">Card</div>
-        <input name="card" placeholder="Card number" autocomplete="off">
-        <input name="expiry" placeholder="MM/YY" autocomplete="off">
-        <input name="cvc" placeholder="CVC" autocomplete="off">
+        <input name="card" tabindex="1" placeholder="Card number" autocomplete="off">
+        <input name="expiry" tabindex="2" placeholder="MM/YY" autocomplete="off">
+        <input name="cvc" tabindex="3" placeholder="CVC" autocomplete="off">
         <!-- A11Y-2: "Place order" is a div, unreachable by keyboard -->
         <div class="btn-primary" id="place-order" data-testid="place-order">Place order</div>
       </form>

@@ -115,3 +115,29 @@ body {
   background: #fff8ec; border-top: 1px solid #f1dcb5; font-size: 14px; box-shadow: 0 -6px 20px rgba(0, 0, 0, .06);
 }
 .sticky-cta { color: var(--red); font-weight: 600; cursor: pointer; }
+
+.account { position: relative; }
+.signin { position: absolute; right: 0; top: 46px; width: 280px; background: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .15); display: grid; gap: 8px; z-index: 30; }
+.signin[hidden] { display: none; }
+.signin-title { margin: 0; font-weight: 700; }
+.signin input { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+.captcha { width: 160px; border-radius: 8px; }
+.coupon-banner { width: 100%; display: block; border-radius: 16px; margin-bottom: 18px; box-shadow: var(--shadow); }
+.ship-to { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 14px; }
+.ship-to select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+/* A11Y-25: tooltip shows on hover only, vanishes when the pointer moves onto it, Esc does nothing */
+.info { position: relative; cursor: help; color: #8a847c; }
+.tip { display: none; position: absolute; left: 0; top: 22px; width: 220px; background: var(--ink); color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 10px; z-index: 6; }
+.info.hover .tip { display: block; }
+.footer { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 8px 40px 32px; padding: 24px 28px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); font-size: 14px; }
+.footer a { color: var(--red); }
+.accordion { font: inherit; font-weight: 650; background: none; border: 0; padding: 0; cursor: pointer; }
+.accordion::after { content: " ▾"; }
+.rates { border-collapse: collapse; width: 100%; }
+.rates td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.rates-head td { font-weight: 700; }
+.rotate-notice { display: none; }
+/* A11Y-29: orientation locked to landscape */
+@media (orientation: portrait) and (max-width: 900px) {
+  .rotate-notice { display: flex; position: fixed; inset: 0; z-index: 50; background: var(--soft); align-items: center; justify-content: center; text-align: center; padding: 40px; font-size: 20px; font-weight: 600; }
+}

@@ -1,5 +1,5 @@
 // Santa's Gift Shop. Deliberate bugs are marked F1-F5 (functional, e2e catches them) and
-// A11Y-1..19 (accessibility, e2e passes); see ../BUGS.md.
+// A11Y-1..29 (accessibility, e2e passes); see ../BUGS.md.
 const products = [
   { id: 'plush', name: 'Reindeer Plush', price: 20, cat: 'toys', desc: 'Soft and cuddly, with a velvet red nose.' },
   { id: 'globe', name: 'Snow Globe', price: 35, cat: 'decorations', desc: 'Shake for snow over a tiny village.' },
@@ -172,6 +172,30 @@ $('to-checkout').addEventListener('click', () => {
   }, SESSION_MS);
 });
 $('close-checkout').addEventListener('click', closeCheckout);
+const openCheckout = () => { if (Object.keys(cart).length) $('to-checkout').click(); };
+
+// A11Y-21 (3.2.2): picking a country is a change of context: checkout opens on its own.
+$('country').addEventListener('change', openCheckout);
+
+// A11Y-26 (2.1.4): single-key shortcut "c" opens checkout; it can't be turned off or remapped.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select')) openCheckout();
+});
+
+// A11Y-23 (4.1.2): the accordion opens, but aria-expanded stays "false".
+$('faq-toggle').addEventListener('click', () => { $('faq-body').hidden = !$('faq-body').hidden; });
+
+// A11Y-25 (1.4.13): hover-only tooltip, not dismissible, disappears when the pointer moves onto it.
+$('ship-info').addEventListener('mouseenter', () => $('ship-info').classList.add('hover'));
+$('ship-info').addEventListener('mouseleave', () => $('ship-info').classList.remove('hover'));
+$('ship-tip').addEventListener('mouseenter', () => $('ship-info').classList.remove('hover'));
+
+// A11Y-28 (3.3.8): paste is blocked in the password, and sign-in needs the image-only CAPTCHA.
+$('signin-toggle').addEventListener('click', () => { $('signin').hidden = !$('signin').hidden; });
+$('signin-password').addEventListener('paste', (e) => e.preventDefault());
+$('signin-submit').addEventListener('click', () => {
+  $('signin-msg').textContent = $('signin-captcha').value === 'kR7pX2' ? 'Signed in. Member prices are coming soon.' : 'Wrong code, try again.';
+});
 
 const rules = {
   name: (v) => v.length > 1,
