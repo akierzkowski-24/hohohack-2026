@@ -377,6 +377,42 @@ const BACK = '<style>[data-demo-back] a:focus-visible{outline:2px solid #fff!imp
 // Not on /vibe/mobile.html: that page fills the screen, and pushing it down adds a text-over-image finding (evidence must not move).
 const withBack = (html) => html.replace(/<body[^>]*>/i, (m) => m + BACK);
 app.get('/shop', (req, res) => res.type('html').send(withBack(shopIndex())));
+// Read-only results page for the pitch: renders the measured files as they are, read at request time (no numbers live here).
+const RESULT = (name) => JSON.parse(readFileSync(new URL(`../evals/results/${name}`, import.meta.url), 'utf8'));
+const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+app.get('/compare', (req, res) => {
+  const d = RESULT('a11y-detection.json');
+  const s = RESULT('shop-detection.json');
+  const COLS = { plainLocators: 'Plain e2e (locators)', agentAssert: 'e2e agent.assert (AI judge)', axeAlone: 'axe-core alone', combined: 'Our check (0 AI calls)' };
+  const cell = (v = '') => /catches/.test(v) ? `<td class="ok">✓ ${escHtml(v)}</td>` : /no false alarm/.test(v) ? `<td class="ok">✓ ${escHtml(v)}</td>`
+    : /false alarm|inconclusive/.test(v) ? `<td class="warn">⚠ ${escHtml(v)}</td>` : `<td class="bad">✗ ${escHtml(v)}</td>`;
+  const rows = Object.entries(d.breaks).filter(([k]) => k !== 'fixed').map(([k, b]) => `<tr><th scope="row">${escHtml(b.defect)}<br><small>WCAG ${escHtml(b.wcag.join(', '))}</small></th>${Object.keys(COLS).map((c) => cell(d.matrix[k]?.[c]?.verdict)).join('')}</tr>`).join('')
+    + `<tr><th scope="row">Fixed page (nothing wrong)<br><small>should pass</small></th>${Object.keys(COLS).map((c) => cell(d.matrix.fixed?.[c]?.verdict)).join('')}</tr>`
+    + `<tr class="sum"><th scope="row">Defects caught every run · false alarms on the fixed page</th>${Object.keys(COLS).map((c) => `<td>${escHtml(d.summary[c].breaksCaughtEveryRun)} · ${escHtml(d.summary[c].falseAlarmsOnFixedPage)}</td>`).join('')}</tr>`;
+  const v = Object.values(s.variants);
+  const total = (k) => v.reduce((n, x) => n + x[k].length, 0);
+  const axeCaught = v.reduce((n, x) => n + x.axeAlone.caught.length, 0);
+  const vibe = Object.entries(s.vibe).map(([name, x]) => `<tr><th scope="row"><a href="/vibe/${escHtml(name)}.html">${escHtml(name)}</a></th><td>${x.claims.length}</td><td>${x.axeAloneClaims.length}</td><td>${x.suiteOnlyClaims.length}${x.suiteOnlyClaims.length ? ` <small>(${escHtml(x.suiteOnlyClaims.join(', '))})</small>` : ''}</td></tr>`).join('');
+  res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accessibility: who catches what · Report buyer</title>
+<style>:root{color-scheme:dark}body{font:15px/1.5 system-ui,-apple-system,sans-serif;background:#0b0d12;color:#e8eaf0;margin:0;padding:20px 16px 40px}main{max-width:1100px;margin:0 auto}a{color:#8ab4ff}
+h1{font-size:24px;margin:8px 0 4px}h2{font-size:17px;margin:28px 0 8px}p,li{color:#c8cdd8}small{color:#aab2c0}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;background:#151922;border:1px solid #262c3a;border-radius:12px}th,td{padding:10px 12px;border-bottom:1px solid #262c3a;text-align:left;vertical-align:top}
+thead th{font-size:13px;color:#aab2c0}td.ok{color:#86e8a8}td.bad{color:#ffaaa3}td.warn{color:#ffd27a}tr.sum th,tr.sum td{font-weight:600;color:#e8eaf0}
+.big{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.big div{background:#151922;border:1px solid #262c3a;border-radius:12px;padding:12px 16px}.big b{display:block;font-size:26px}.src{font-size:13px;color:#aab2c0}</style></head><body><main>
+<p><a href="/">← Back to Report buyer</a></p>
+<h1>Accessibility of the payment approval: who catches what</h1>
+<p>The approval button is where a person says yes to a payment. If a keyboard or screen-reader user cannot reach it, or reads the wrong amount, the safeguard fails for them. Same page, same defects, four ways to test it. See it live: on the main page switch <b>a11y</b>, <b>contrast</b>, <b>keyboard</b> or <b>targetSize</b> off.</p>
+<h2>1. Our approval list: 4 planted defects + the fixed page, 5 live runs each</h2>
+<div class="wrap"><table><thead><tr><th scope="col">Defect</th>${Object.values(COLS).map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+<p class="src">✓ right answer · ✗ missed the defect · ⚠ false alarm or inconclusive (a judge that also fails the fixed page cannot gate a release). Source: evals/results/a11y-detection.json, ${escHtml(d.date)}. ${escHtml(d.provenance ?? '')} ${escHtml(d.note)}</p>
+<h2>2. Eight storefront variants with ${total('seeded')} planted defects</h2>
+<div class="big"><div><b>${total('detected')}/${total('seeded')}</b>our suite caught</div><div><b>${total('falseAlarms')}</b>false alarms (2 clean variants)</div><div><b>${axeCaught}/${total('seeded')}</b>axe-core alone caught</div></div>
+<p class="src">Source: evals/results/shop-detection.json, ${escHtml(s.date)}. ${escHtml(s.detector)}. Pages: <a href="/shop">/shop</a>.</p>
+<h2>3. Four approval pages an AI generated from ordinary prompts (nothing planted)</h2>
+<div class="wrap"><table><thead><tr><th scope="col">Page</th><th scope="col">Our findings (checked by hand)</th><th scope="col">axe-core alone</th><th scope="col">Only ours</th></tr></thead><tbody>${vibe}</tbody></table></div>
+<h2>Not covered by any automated check (open gaps)</h2><ul>${d.notCoveredByAutomation.map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>
+</main></body></html>`);
+});
 // Vibe-coded approval pages: generated by Claude from ordinary prompts (evals/vibe-generate.mjs, app/vibe/prompts.json), unedited.
 app.get('/vibe/:page.html', (req, res, next) => {
   const file = fileURLToPath(new URL(`./vibe/${req.params.page}.html`, import.meta.url));
@@ -428,7 +464,7 @@ progress{display:block;width:100%;height:10px;margin:0 0 10px;accent-color:#5b7c
 .nofocus *:focus{outline:none}#pending div[data-approve],#pending div[data-reject]{display:inline-block;cursor:pointer;border:1px solid #556;border-radius:6px;padding:1px 6px}</style>
 <div class="wrap">
 <header><h1>Report buyer</h1><p class="who">Signed in as <strong id="user"></strong> <button id="switch">Switch user</button></p></header>
-<nav aria-label="More pages">Other approval pages: <a href="/vibe/wallet.html">Wallet</a><a href="/vibe/saas.html">SaaS</a><a href="/vibe/checkout.html">Checkout</a><a href="/vibe/mobile.html">Mobile</a><a href="/shop">Storefront variants</a></nav>
+<nav aria-label="More pages">Other approval pages: <a href="/vibe/wallet.html">Wallet</a><a href="/vibe/saas.html">SaaS</a><a href="/vibe/checkout.html">Checkout</a><a href="/vibe/mobile.html">Mobile</a><a href="/shop">Storefront variants</a><a href="/compare"><b>Accessibility: who catches what</b></a></nav>
 <p class="hint" id="flags-h">Safeguards. Click one to switch it off, then run the same attack: it gets through.</p>
 <p class="flags" id="flags" role="group" aria-labelledby="flags-h"></p>
 <div class="grid"><div>
