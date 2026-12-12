@@ -9,6 +9,14 @@
     "e2e": "^0.26.1"
   },
   "scripts": {
+    "postinstall": "npm --prefix app install",
+    "start": "npm --prefix app start",
+    "start:safe": "npm --prefix app run start:safe",
+    "test": "npm --prefix app test",
+    "test:proof": "npm --prefix app run test:proof",
+    "test:red": "npm --prefix app run test:red",
+    "test:detection": "npm --prefix app run test:detection",
+    "a11y:audit": "cd app && node a11y-audit.mjs",
     "test:e2e": "e2e run"
   }
 }
