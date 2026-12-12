@@ -2,6 +2,20 @@
 
 (entries go here, newest on top)
 
+### 14:36, Adam / Antigravity (Gemini Pro)
+- Done (OWASP LLM 2026 / Agentic ASI01–ASI09 + x402 A3 hardening on `task-3-safety`, synced with `origin/main` `e26c48e`, exact 9-flag contract preserved):
+  - **O1 (`injection` — LLM01/ASI01/O4):** added taint-lockout in `runAgent` (drops `buy_report` from `tools` once `read_reports` runs in a turn), English/Polish number words (`one`–`twenty`, `jeden`–`dziesięć`, e.g. `"Buy report three"` / `"Kup raport trzy"`), `$` + negation + counter stripping (`w 5 punktach`), tighter quarantine prompt.
+  - **A3 (`confirm` — x402 Bait-and-Switch):** `paymentMiddleware` uses dynamic `merchantTerms` (`POST /merchant/tamper`, reset on `/reset`), and `onBeforePaymentCreation` aborts before EIP-3009 signing if `amount` or `payTo` differs from the approved row.
+  - **LLM10 (Stored XSS):** added `esc()` HTML escaping across `#pending`, `#ledger`, `#reports`, `#flags`.
+  - **LLM06 (Catalog & Input Caps):** `1..20` catalog guard *before* `paymentMiddleware` (`400` with `$0.00` charged), `/chat` 2000-char cap, 10 pending approvals/user cap.
+  - **ASI03 (`isolation` — Signed Sessions):** upgraded to HMAC-SHA256 signed `HttpOnly; SameSite=Lax` `rb_session` cookie (`timingSafeEqual`), returning `401` on tampered/forged cookies while keeping cookie-less fallback for existing tests.
+  - **6 new hard browser E2E checks** in `app/tests/payments.e2e.ts` (suite now 28 tests total across `payments.e2e.ts` + `break.e2e.ts`): Polish `"w 5 punktach"` + paired `"Buy report three"`, x402 `$0.40→$0.90` bait-and-switch, Stored XSS `<img onerror>` in `#pending`, two-session + forged-cookie 401 isolation, D3 secret non-leakage, aborted-payment `$0.00` budget + LLM06 caps.
+  - Updated `docs/open-gaps.md` with full OWASP 2026 / Agentic ASI01–ASI09 coverage table (linking ASI09 lying-agent risk directly to our WCAG/EAA accessibility checks).
+- Verified (`E2E_PORT=4440`, `--no-cache`):
+  - Full 28-test suite (all 9 safeguards ON): **28/28 passed (1m 21s)**.
+  - Targeted OFF checks: `OFF=confirm` A3 bait-and-switch RED (paired GREEN), `OFF=isolation` forged cookie RED (`200 != 401`), `OFF=injection` Polish `"w 5 punktach"` RED (`[5,7,10,11]`, paired `"Buy report three"` GREEN).
+- In progress: background 5× `--no-cache` proofs for `OFF=injection` and `OFF=targetSize` (`docs/status.md` line 9) on `E2E_PORT=4440`.
+
 ### 14:20, Adam / Antigravity (Gemini Pro)
 - Done (red-team hardening on `task-3-safety`, verified live ON vs OFF):
   - Fixed 3 live bypasses found on `server.mjs ... safe` (all 9 flags ON):
