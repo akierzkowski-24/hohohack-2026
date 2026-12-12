@@ -56,7 +56,7 @@ Monday step: open the `e2e` issue in `contrib/e2e-to-be-accessible/ISSUE.md` and
 ### 8. How did you test it?
 All `e2e` tests run live on Claude Haiku with `--repeat-each 5 --no-cache` and no scripted agent in any `e2e` test or proof, checking `GET /state` and the page:
 - Accessibility, no AI calls: caught 5/5 broken approval cases with 0 false alarms, while plain `e2e` got 0/5, `axe-core` got 3/5, and `agent.assert` gave a false alarm or inconclusive result on the fixed page 5/5 times. On 9 new bugs we didn't write the check for, ours caught 8/9 blind and 9/9 after one fix vs `axe-core` 4/9. Across 8 storefronts: 68/68 vs axe 17/68. On 4 vibe-coded pages: 8 real bugs, 3 missed by axe. Our `contrib/` `e2e` patch caught 29/29 on the demo shop, 0 false alarms on the fixed one, and found 2 real bugs on our own 26 app pages, both fixed; offline demo runs via `npm run contrib:demo`.
-- Safety: 160/160 across 32 tests x 5 runs with 0 flakes, 9/9 switches go red when off while the normal request stays green, `npm test` is 33/33 with `labelInName` (5/5 on, 0/5 off), and 10/10 unseen attacks were blocked with $0.00 spent.
+- Safety: 160/160 across 32 tests x 5 runs with 0 flakes, 10/10 switches turn their own never test red when off while the normal request stays green (flag matrix 33 tests x 11 configs, all on 33/33), `npm test` is 33/33 with `labelInName` (5/5 on, 0/5 off), and 10/10 unseen attacks were blocked with $0.00 spent.
 
 ### 9. Repository link (public GitHub)
 `https://github.com/akierzkowski-24/hohohack-2026`
