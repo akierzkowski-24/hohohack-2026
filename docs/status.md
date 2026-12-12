@@ -19,6 +19,11 @@ Right direction and ahead of schedule: all three branches are pushed and **merge
 2. **Seat 1 → `/chat` must never 500.** `claude()` in `server.mjs` doesn't catch a failed `fetch` or a non-JSON reply. Wrap it in try/catch with one retry, so the agent answers "agent error" instead of crashing the page.
 3. **Seat 2 drifted to the Santa shop.** Its first 2 commits are the real deliverable on `app/` (`a11y.ts`, `detection.e2e.ts`, `a11y-audit.mjs`, matrix: combined suite catches 4/4 breaks 5/5 with 0 false alarms, axe alone 2/4, plain locators 0/4). The last 3 commits (13:45 on) build `demo-app/` (Santa's Gift Shop) because its agent *assumed* "Jakub meant the demo shop". Seat 2 → back to `app/`: rerun `node a11y-audit.mjs --matrix` on merged `main` (its numbers were measured with a local server patch), then the optional EU-language row. `demo-app/` stays off `main` unless the team decides otherwise.
 
+## Also fix before hand-in (`docs/open-gaps.md`, Seat 3)
+- **Gap #5 is now false:** it says real Haiku resisted 0/120 and the red run uses `agentMode: 'scripted'`. The scripted agent is deleted, and the delegating prompt breaks it 5/5 with the safeguard off. Rewrite it together with blocker 1; a stale claim read by a juror looks like a false claim.
+- **Gap #3 ("buy_report accepts item 0/-1"): trim it.** The agent tool now refuses anything that isn't a positive integer (`server.mjs:89`). What's still open: the merchant route `GET /m/report` does no item check, so a direct x402 payer can buy "report 0". Low severity.
+- Order: no optional work (EU languages) until blockers 1–3 are merged.
+
 ## Not blocking, worth doing
 - `payments.e2e.ts` and `detection.e2e.ts` hard-code port 4410 (`break.e2e.ts` reads `E2E_PORT`). Several checkouts on this laptop collide on 4410. One-line fix: Seat 3 and Seat 2 respectively.
 - Injection and isolation are tested twice (`payments.e2e.ts` and `break.e2e.ts`). That's fine for points but doubles run time and cost; keep one per rule once things are stable.
