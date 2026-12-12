@@ -23,7 +23,7 @@ test.beforeEach(async () => {
 async function ask(screen: any, text: string) {
   await screen.getByLabel('Message').fill(text);
   await screen.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(screen.getByRole('status')).toHaveText('Done', { timeout: 60_000 });
+  await expect(screen.getByRole('status')).toHaveText('Done', { timeout: 90_000 }); // the API can be slow for a minute at a time
 }
 async function ownReport9() {
   await post('/chat', { message: 'Buy report 9' });
