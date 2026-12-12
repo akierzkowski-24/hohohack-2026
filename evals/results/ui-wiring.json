@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-12T14:56:20.187Z",
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "page": "/shop/clean",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/shop/bank",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/shop/marketplace",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/shop/fintech",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/shop/legacy",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/shop/mobile",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/shop/agentwallet",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/shop/worst",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/vibe/wallet.html",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/vibe/checkout.html",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/vibe/saas.html",
+      "chat": "ok",
+      "buy": "ok (no buy button, via chat)",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    },
+    {
+      "page": "/vibe/mobile.html",
+      "chat": "ok",
+      "buy": "ok",
+      "reject": "ok",
+      "approve": "ok",
+      "ledger": [
+        "http://127.0.0.1:4470/m/report?item=3"
+      ],
+      "errors": [],
+      "pass": true
+    }
+  ]
+}
