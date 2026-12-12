@@ -2,7 +2,11 @@
 
 > **ONE PRODUCT: `app/` (Report Buyer, x402 AI payment agent).** Everything we hand in, test and demo is in `app/`. The accessibility engine (Kuba's keyboard/focus/target-size/WCAG checks) is ported **into `app/`** (`app/tests/a11y.ts`, `app/a11y-audit.mjs`, `app/tests/detection.e2e.ts`).
 >
-> **Not part of the hand-in, do not work on it:** `demo-app/` (Santa's Gift Shop, from `origin/e2e-demo`) and storefront variants (`app/shop.mjs`). They stay off `main`. Every agent: if your task leads you to `demo-app/` or a second product, stop and go back to `app/`. Seat 4 (integrator) will not merge them.
+> **Not part of the hand-in, do not work on it:** `demo-app/` (Santa's Gift Shop, from `origin/e2e-demo`). It stays off `main`. Every agent: if your task leads you to `demo-app/` or a second product, stop and go back to `app/`.
+>
+> **In the hand-in (Adam's decision, 14:05): storefront approval variants inside `app/`** (branch `task-1-shop`: `app/shop.mjs`, `/shop` routes, `app/tests/variants.e2e.ts`, `evals/results/shop-detection.json`) as evidence for the accessibility detector, plus new "vibe-coded" approval pages generated from ordinary prompts. **Time box: merged by 17:00** (freeze 18:30). Every finding verified by hand; whatever isn't verified by 17:00 is left out, not claimed.
+>
+> **Merge order (Seat 4, `npm test` once after each):** 1) `task-1-server` + `task-3-safety` together (scored core, needs Seat 3's blocker fix), 2) `task-2-a11y` `app/` commits only, then rerun `node a11y-audit.mjs --matrix` on `main`, 3) `task-1-shop` existing variants, 4) vibe-coded pages if verified by 17:00. The scored core never waits for the bonus work.
 
 ## Challenge & Scoring (see [CHALLENGE.md](CHALLENGE.md))
 - **Track:** Challenge I — Agentic AI × `e2e` ("Build with an agent. Prove it can be trusted.")
