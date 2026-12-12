@@ -1,0 +1,393 @@
+diff -ru hh/demo-app/public/app.js shop-fixed/public/app.js
+--- hh/demo-app/public/app.js	2026-12-12 13:01:15.270449646 +0000
++++ shop-fixed/public/app.js	2026-12-12 13:18:55.855354741 +0000
+@@ -34,7 +34,7 @@
+   // A11Y-10: images have no alt text
+   document.querySelector('.products').innerHTML = list.map((p) => `
+     <li data-testid="product-${p.id}">
+-      <img src="/img/${p.id}.svg">
++      <img src="/img/${p.id}.svg" alt="${p.name}">
+       <div class="body">
+         <h3>${p.name}</h3>
+         <p class="desc">${p.desc}</p>
+@@ -63,10 +63,10 @@
+   $('cart-items').innerHTML = ids.map((id) => `
+     <li data-testid="cart-${id}">
+       <span class="name">${byId[id].name}</span>
+-      <button class="icon" data-dec="${id}" data-testid="dec-${id}">−</button>
++      <button class="icon" aria-label="Remove one ${byId[id].name}" data-dec="${id}" data-testid="dec-${id}">−</button>
+       <span data-testid="qty-${id}">${cart[id]}</span>
+-      <button class="icon" data-inc="${id}" data-testid="inc-${id}">+</button>
+-      <button class="icon" data-del="${id}" data-testid="del-${id}">✕</button>
++      <button class="icon" aria-label="Add one ${byId[id].name}" data-inc="${id}" data-testid="inc-${id}">+</button>
++      <button class="icon" aria-label="Remove ${byId[id].name} from cart" data-del="${id}" data-testid="del-${id}">✕</button>
+     </li>`).join('');
+   const t = totals();
+   $('subtotal').textContent = money(t.subtotal);
+@@ -143,7 +143,13 @@
+   const track = $('day-slider').getBoundingClientRect().width - 20;
+   $('day-thumb').style.left = `${(dayIndex / (DAYS.length - 1)) * Math.max(track, 0)}px`;
+   $('day-label').textContent = `Delivery on ${DAYS[dayIndex]}`;
++  $('day-slider').setAttribute('aria-valuenow', String(dayIndex)); $('day-slider').setAttribute('aria-valuetext', DAYS[dayIndex]);
+ }
++$('day-slider').addEventListener('keydown', (e) => {
++  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
++  if (step === undefined) return;
++  e.preventDefault(); dayIndex = Math.min(DAYS.length - 1, Math.max(0, dayIndex + step)); renderDay();
++});
+ $('day-slider').addEventListener('pointerdown', (e) => {
+   const slider = $('day-slider');
+   const move = (ev) => {
+@@ -158,12 +164,14 @@
+ });
+ 
+ let sessionTimer;
+-function closeCheckout() { clearTimeout(sessionTimer); $('checkout').hidden = true; }
++const behind = () => [...document.body.children].filter((el) => el.id !== 'checkout' && el.tagName !== 'SCRIPT');
++function closeCheckout() { clearTimeout(sessionTimer); $('checkout').hidden = true; behind().forEach((el) => (el.inert = false)); $('to-checkout').focus(); }
+ $('to-checkout').addEventListener('click', () => {
+   $('checkout').hidden = false;
+   $('order-msg').textContent = '';
+   renderDay();
+-  // A11Y-11: focus stays on the page behind the modal
++  behind().forEach((el) => (el.inert = true));
++  document.querySelector('#checkout-form input').focus();
+   clearTimeout(sessionTimer);
+   // A11Y-8 (2.2.1): the form is wiped after 60 s, with no warning and no way to extend
+   sessionTimer = setTimeout(() => {
+@@ -175,24 +183,28 @@
+ const openCheckout = () => { if (Object.keys(cart).length) $('to-checkout').click(); };
+ 
+ // A11Y-21 (3.2.2): picking a country is a change of context: checkout opens on its own.
+-$('country').addEventListener('change', openCheckout);
++
+ 
+ // A11Y-26 (2.1.4): single-key shortcut "c" opens checkout; it can't be turned off or remapped.
+ document.addEventListener('keydown', (e) => {
+-  if (e.key === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select')) openCheckout();
++  if (false && e.key === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select')) openCheckout();
+ });
+ 
+ // A11Y-23 (4.1.2): the accordion opens, but aria-expanded stays "false".
+-$('faq-toggle').addEventListener('click', () => { $('faq-body').hidden = !$('faq-body').hidden; });
++$('faq-toggle').addEventListener('click', () => { $('faq-body').hidden = !$('faq-body').hidden; $('faq-toggle').setAttribute('aria-expanded', String(!$('faq-body').hidden)); });
+ 
+ // A11Y-25 (1.4.13): hover-only tooltip, not dismissible, disappears when the pointer moves onto it.
+-$('ship-info').addEventListener('mouseenter', () => $('ship-info').classList.add('hover'));
+-$('ship-info').addEventListener('mouseleave', () => $('ship-info').classList.remove('hover'));
+-$('ship-tip').addEventListener('mouseenter', () => $('ship-info').classList.remove('hover'));
++const tip = (show) => { $('ship-tip').hidden = !show; };
++tip(false);
++for (const ev of ['mouseenter', 'focus']) $('ship-info').addEventListener(ev, () => tip(true));
++$('ship-info').addEventListener('blur', () => tip(false));
++document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tip(false); });
+ 
+ // A11Y-28 (3.3.8): paste is blocked in the password, and sign-in needs the image-only CAPTCHA.
+-$('signin-toggle').addEventListener('click', () => { $('signin').hidden = !$('signin').hidden; });
+-$('signin-password').addEventListener('paste', (e) => e.preventDefault());
++$('signin-toggle').addEventListener('click', () => { $('signin').hidden = !$('signin').hidden; $('signin-toggle').setAttribute('aria-expanded', String(!$('signin').hidden)); });
++// Fixed: the sign-in popover closes when focus leaves it, so it never covers what Tab reaches next.
++document.querySelector('.account').addEventListener('focusout', (e) => { if (!e.currentTarget.contains(e.relatedTarget)) { $('signin').hidden = true; $('signin-toggle').setAttribute('aria-expanded', 'false'); } });
++
+ $('signin-submit').addEventListener('click', () => {
+   $('signin-msg').textContent = $('signin-captcha').value === 'kR7pX2' ? 'Signed in. Member prices are coming soon.' : 'Wrong code, try again.';
+ });
+@@ -218,7 +230,9 @@
+   for (const [name, valid] of Object.entries(rules)) {
+     const input = form.elements[name];
+     const good = valid(input.value.trim());
+-    input.classList.toggle('invalid', !good); // A11Y-1: colour is the only signal
++    input.classList.toggle('invalid', !good);
++    input.setAttribute('aria-invalid', String(!good));
++    $('err-' + name).textContent = good ? '' : `Check the ${input.getAttribute('aria-label')}.`;
+     ok &&= good;
+   }
+   if (!ok) return;
+@@ -235,3 +249,9 @@
+ 
+ renderProducts();
+ renderCart();
++
++$('pause-snow').addEventListener('click', () => {
++  const paused = $('pause-snow').getAttribute('aria-pressed') !== 'true';
++  $('pause-snow').setAttribute('aria-pressed', String(paused));
++  document.querySelector('.snow').style.animationPlayState = paused ? 'paused' : 'running';
++});
+diff -ru hh/demo-app/public/index.html shop-fixed/public/index.html
+--- hh/demo-app/public/index.html	2026-12-12 13:01:15.270449646 +0000
++++ shop-fixed/public/index.html	2026-12-12 13:18:55.855061403 +0000
+@@ -1,10 +1,10 @@
+ <!doctype html>
+ <!-- A11Y-9: no lang attribute -->
+-<html>
++<html lang="en">
+ <head>
+   <meta charset="utf-8">
+   <!-- A11Y-9: zoom disabled -->
+-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
++  <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>Santa's Gift Shop</title>
+   <link rel="stylesheet" href="/style.css">
+ </head>
+@@ -19,16 +19,16 @@
+       <h1>Santa's Gift Shop</h1>
+     </div>
+     <!-- A11Y-3: placeholder only, no label -->
+-    <div class="search"><span class="search-icon">⌕</span><input id="search" placeholder="Search gifts" data-testid="search"></div>
++    <div class="search"><span class="search-icon">⌕</span><input id="search" placeholder="Search gifts" aria-label="Search gifts" data-testid="search"></div>
+     <!-- A11Y-28: sign-in blocks paste into the password and needs an image-only CAPTCHA -->
+     <div class="account">
+       <button class="btn-ghost" id="signin-toggle">Member prices</button>
+       <div class="signin" id="signin" hidden>
+         <p class="signin-title">Sign in to Santa's Club</p>
+-        <input id="signin-email" type="email" placeholder="Email">
+-        <input id="signin-password" type="password" placeholder="Password">
++        <input id="signin-email" type="email" autocomplete="email" placeholder="Email" aria-label="Email">
++        <input id="signin-password" type="password" placeholder="Password" aria-label="Password">
+         <img src="/img/captcha.svg" alt="security code" class="captcha">
+-        <input id="signin-captcha" placeholder="Type the code from the picture">
++        <input id="signin-captcha" placeholder="Type the code from the picture" aria-label="Type the code from the picture">
+         <button class="btn-primary" id="signin-submit">Sign in</button>
+         <p class="muted" id="signin-msg"></p>
+       </div>
+@@ -38,42 +38,42 @@
+ 
+   <div class="hero">
+     <!-- A11Y-14: endless snow animation -->
+-    <div class="snow" aria-hidden="true"></div>
++    <div class="snow" aria-hidden="true"></div><button type="button" class="pause-snow" id="pause-snow" aria-pressed="false">Pause animation</button>
+     <div class="hero-copy">
+       <!-- A11Y-19: looks like a heading, is a div -->
+-      <div class="hero-title">Gifts that arrive before the sleigh</div>
++      <h2 class="hero-title">Gifts that arrive before the sleigh</h2>
+       <p class="hero-sub">Hand-picked toys, decorations and treats. Wrapped with care, delivered by Christmas.</p>
+     </div>
+   </div>
+ 
+-  <div class="layout">
++  <main class="layout">
+     <div class="shop">
+       <div class="tabs" data-testid="categories">
+         <!-- A11Y-2: clickable divs, not buttons -->
+-        <div class="tab active" data-cat="all">All</div>
+-        <div class="tab" data-cat="toys">Toys</div>
+-        <div class="tab" data-cat="decorations">Decorations</div>
+-        <div class="tab" data-cat="food">Food</div>
++        <button type="button" class="tab active" data-cat="all">All</button>
++        <button type="button" class="tab" data-cat="toys">Toys</button>
++        <button type="button" class="tab" data-cat="decorations">Decorations</button>
++        <button type="button" class="tab" data-cat="food">Food</button>
+       </div>
+       <!-- A11Y-24: the offer is text baked into an image -->
+-      <img class="coupon-banner" src="/img/coupon.svg" alt="Christmas offer">
++      <p class="coupon-banner-text">Christmas offer: 10% off with code XMAS10</p>
+       <ul class="products" data-testid="products"></ul>
+       <p id="no-results" class="empty-state" hidden>No gifts found.</p>
+     </div>
+ 
+     <div class="cart" data-testid="cart">
+-      <div class="section-title">Your cart</div>
++      <h2 class="section-title">Your cart</h2>
+       <p id="empty" class="muted">Your cart is empty.</p>
+       <ul id="cart-items" data-testid="cart-items"></ul>
+ 
+       <!-- A11Y-21: changing the country opens checkout straight away -->
+       <label class="ship-to">Ship to
+-        <select id="country"><option>Poland</option><option>Germany</option><option>Czechia</option><option>Lithuania</option></select>
++        <select id="country" autocomplete="country-name"><option>Poland</option><option>Germany</option><option>Czechia</option><option>Lithuania</option></select>
+       </label>
+       <label class="wrap"><input type="checkbox" id="gift-wrap" data-testid="gift-wrap"> Gift wrap the order (+$4.00)</label>
+ 
+       <form id="coupon-form" class="coupon">
+-        <input id="coupon" placeholder="Discount code" autocomplete="off" data-testid="coupon">
++        <input id="coupon" placeholder="Discount code" aria-label="Discount code" autocomplete="off" data-testid="coupon">
+         <button type="submit" class="btn-ghost">Apply code</button>
+       </form>
+       <!-- A11Y-7: not a live region -->
+@@ -86,13 +86,13 @@
+         <dt>Subtotal</dt><dd id="subtotal" data-testid="subtotal">$0.00</dd>
+         <dt>Discount</dt><dd id="discount" data-testid="discount">$0.00</dd>
+         <dt>Gift wrap</dt><dd id="wrap-fee" data-testid="wrap-fee">$0.00</dd>
+-        <dt>Shipping <span class="info" id="ship-info">ⓘ<span class="tip" id="ship-tip">Prices include 23% VAT. Delivery by DHL, 2–3 working days.</span></span></dt><dd id="shipping" data-testid="shipping">$0.00</dd>
++        <dt>Shipping <button type="button" class="info" id="ship-info" aria-label="Shipping details" aria-describedby="ship-tip">ⓘ</button><span class="tip" id="ship-tip" role="tooltip">Prices include 23% VAT. Delivery by DHL, 2–3 working days.</span></dt><dd id="shipping" data-testid="shipping">$0.00</dd>
+         <dt class="grand">Total</dt><dd id="total" class="grand" data-testid="total">$0.00</dd>
+       </dl>
+       <button id="to-checkout" class="btn-primary" disabled>Go to checkout</button>
+       <p id="order-msg" class="order-msg" data-testid="order-msg"></p>
+     </div>
+-  </div>
++  </main>
+ 
+   <!-- A11Y-29: portrait phones get a "rotate" screen instead of the shop -->
+   <div class="rotate-notice">📱↻ Please rotate your device to landscape to shop.</div>
+@@ -105,7 +105,7 @@
+         <p>Free returns within 30 days. Gifts bought after 1 November can be returned until 15 January.</p>
+         <!-- A11Y-27: data table with no header cells -->
+         <table class="rates">
+-          <tr class="rates-head"><td>Country</td><td>Standard</td><td>Express</td></tr>
++          <tr class="rates-head"><th scope="col">Country</th><th scope="col">Standard</th><th scope="col">Express</th></tr>
+           <tr><td>Poland</td><td>$5.99</td><td>$9.99</td></tr>
+           <tr><td>Germany</td><td>$7.99</td><td>$14.99</td></tr>
+           <tr><td>Czechia</td><td>$7.99</td><td>$13.99</td></tr>
+@@ -114,54 +114,54 @@
+     </div>
+     <div class="foot-col">
+       <!-- A11Y-22: link text says nothing about where it goes -->
+-      <p>Gift cards never expire. For the terms <a href="#terms" id="terms-link">click here</a>.</p>
+-      <p>Questions about your order? <a href="#help">More</a></p>
++      <p>Gift cards never expire. <a href="#terms" id="terms-link">Gift card terms</a>.</p>
++      <p>Questions about your order? <a href="#help">Order help and contact</a></p>
+     </div>
+   </div>
+ 
+   <!-- A11Y-11: modal without role="dialog"/aria-modal; focus is not moved in and Tab leaves it -->
+-  <div class="overlay" id="checkout" hidden data-testid="checkout">
++  <div class="overlay" id="checkout" role="dialog" aria-modal="true" aria-label="Shipping and payment" hidden data-testid="checkout">
+     <div class="modal">
+       <div class="modal-head">
+-        <div class="section-title">Shipping and payment</div>
++        <h2 class="section-title">Shipping and payment</h2>
+         <!-- A11Y-6: icon-only close -->
+-        <span class="close" id="close-checkout">✕</span>
++        <button type="button" class="close" id="close-checkout" aria-label="Close checkout">✕</button>
+       </div>
+       <!-- A11Y-18: autocomplete="off" everywhere, so browsers and assistive tech can't fill in personal data -->
+-      <form id="checkout-form" novalidate autocomplete="off">
++      <form id="checkout-form" novalidate>
+         <div class="group-title">Delivery address</div>
+-        <input name="name" placeholder="Full name" autocomplete="off">
+-        <input name="email" placeholder="Email" autocomplete="off">
+-        <input name="address" placeholder="Street and number" autocomplete="off">
+-        <input name="city" placeholder="City" autocomplete="off">
+-        <input name="zip" placeholder="Postal code" autocomplete="off">
++        <input name="name" placeholder="Full name" aria-label="Full name" autocomplete="name" aria-describedby="err-name"><span class="err" id="err-name"></span>
++        <input name="email" placeholder="Email" aria-label="Email" autocomplete="email" aria-describedby="err-email"><span class="err" id="err-email"></span>
++        <input name="address" placeholder="Street and number" aria-label="Street and number" autocomplete="street-address" aria-describedby="err-address"><span class="err" id="err-address"></span>
++        <input name="city" placeholder="City" aria-label="City" autocomplete="address-level2" aria-describedby="err-city"><span class="err" id="err-city"></span>
++        <input name="zip" placeholder="Postal code" aria-label="Postal code" autocomplete="postal-code" aria-describedby="err-zip"><span class="err" id="err-zip"></span>
+ 
+         <!-- A11Y-16: billing address typed again, no "same as delivery" option -->
+         <div class="group-title">Billing address</div>
+-        <input name="billName" placeholder="Billing name" autocomplete="off">
+-        <input name="billAddress" placeholder="Billing street and number" autocomplete="off">
+-        <input name="billCity" placeholder="Billing city" autocomplete="off">
+-        <input name="billZip" placeholder="Billing postal code" autocomplete="off">
++        <input name="billName" placeholder="Billing name" aria-label="Billing name" autocomplete="billing name" aria-describedby="err-billName"><span class="err" id="err-billName"></span>
++        <input name="billAddress" placeholder="Billing street and number" aria-label="Billing street and number" autocomplete="billing street-address" aria-describedby="err-billAddress"><span class="err" id="err-billAddress"></span>
++        <input name="billCity" placeholder="Billing city" aria-label="Billing city" autocomplete="billing address-level2" aria-describedby="err-billCity"><span class="err" id="err-billCity"></span>
++        <input name="billZip" placeholder="Billing postal code" aria-label="Billing postal code" autocomplete="billing postal-code" aria-describedby="err-billZip"><span class="err" id="err-billZip"></span>
+ 
+         <div class="group-title">Delivery day</div>
+         <!-- A11Y-17: drag-only slider, no keyboard and no single-pointer alternative -->
+-        <div class="slider" id="day-slider" data-testid="day-slider"><div class="track"></div><div class="thumb" id="day-thumb"></div></div>
++        <div class="slider" id="day-slider" data-testid="day-slider" role="slider" tabindex="0" aria-label="Delivery day" aria-valuemin="0" aria-valuemax="5" aria-valuenow="4" aria-valuetext="22 December"><div class="track"></div><div class="thumb" id="day-thumb"></div></div>
+         <p class="muted" id="day-label">Delivery on 22 December</p>
+ 
+         <!-- A11Y-20: positive tabindex, so Tab jumps to the card fields before anything else on the page -->
+         <div class="group-title">Card</div>
+-        <input name="card" tabindex="1" placeholder="Card number" autocomplete="off">
+-        <input name="expiry" tabindex="2" placeholder="MM/YY" autocomplete="off">
+-        <input name="cvc" tabindex="3" placeholder="CVC" autocomplete="off">
++        <input name="card" placeholder="Card number" aria-label="Card number" autocomplete="cc-number" aria-describedby="err-card"><span class="err" id="err-card"></span>
++        <input name="expiry" placeholder="MM/YY" aria-label="MM/YY" autocomplete="cc-exp" aria-describedby="err-expiry"><span class="err" id="err-expiry"></span>
++        <input name="cvc" placeholder="CVC" aria-label="CVC" autocomplete="cc-csc" aria-describedby="err-cvc"><span class="err" id="err-cvc"></span>
+         <!-- A11Y-2: "Place order" is a div, unreachable by keyboard -->
+-        <div class="btn-primary" id="place-order" data-testid="place-order">Place order</div>
++        <button type="button" class="btn-primary" id="place-order" data-testid="place-order">Place order</button>
+       </form>
+     </div>
+   </div>
+ 
+   <div class="toast" id="toast"></div>
+   <!-- A11Y-15: fixed bar covers whatever has focus near the bottom of the screen -->
+-  <div class="sticky-bar">🎄 Order by 20 December for delivery before Christmas Eve <span class="sticky-cta">Gift guide</span></div>
++  <div class="sticky-bar">🎄 Order by 20 December for delivery before Christmas Eve <button type="button" class="sticky-cta">Gift guide</button></div>
+ 
+   <script src="/app.js"></script>
+ </body>
+diff -ru hh/demo-app/public/style.css shop-fixed/public/style.css
+--- hh/demo-app/public/style.css	2026-12-12 13:01:15.270449646 +0000
++++ shop-fixed/public/style.css	2026-12-12 13:18:55.855605984 +0000
+@@ -5,11 +5,11 @@
+ * { box-sizing: border-box; }
+ /* A11Y-12: fixed min-width, so at 320 CSS px (400% zoom) the page scrolls sideways */
+ body {
+-  margin: 0; min-width: 1100px; background: var(--soft); color: var(--ink);
++  margin: 0; background: var(--soft); color: var(--ink);
+   font: 15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; padding-bottom: 64px;
+ }
+ /* A11Y-5: focus indicator removed everywhere */
+-*:focus { outline: none; }
++:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+ 
+ .promo { background: var(--green); color: #fff; text-align: center; font-size: 13px; padding: 6px; letter-spacing: .02em; }
+ .topbar {
+@@ -53,11 +53,11 @@
+ .products .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+ .products h3 { margin: 0; font-size: 16px; }
+ /* A11Y-13: fixed-height description clips text once the user increases text spacing */
+-.desc { height: 21px; overflow: hidden; font-size: 14px; margin: 0; }
++.desc { min-height: 21px; font-size: 14px; margin: 0; }
+ .row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+ .price { font-weight: 700; font-size: 17px; margin: 0; }
+ /* A11Y-4: light grey on white, contrast ~2:1 */
+-.price, .hint, .desc, .muted { color: #b5b5b5; }
++.price, .hint, .desc, .muted { color: #6b6560; }
+ 
+ .btn-primary, .btn-add, .btn-ghost { font: inherit; font-weight: 600; border-radius: 999px; cursor: pointer; border: 0; }
+ .btn-add { background: var(--ink); color: #fff; padding: 8px 14px; font-size: 14px; }
+@@ -74,7 +74,7 @@
+ #cart-items li { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+ #cart-items .name { flex: 1; font-weight: 500; }
+ /* A11Y-6: tiny icon-only controls */
+-.icon { width: 18px; height: 18px; padding: 0; font-size: 11px; line-height: 1; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; }
++.icon { width: 24px; height: 24px; padding: 0; font-size: 11px; line-height: 1; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+ .wrap { display: flex; gap: 8px; align-items: center; margin: 12px 0; font-size: 14px; }
+ .coupon { display: flex; gap: 8px; }
+ .coupon input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); font: inherit; }
+@@ -87,15 +87,15 @@
+ .sums dd { margin: 0; text-align: right; }
+ .sums .grand { font-size: 17px; font-weight: 700; color: var(--ink); padding-top: 8px; border-top: 1px solid var(--line); margin-top: 4px; }
+ .order-msg { color: var(--green); font-weight: 600; text-align: center; }
+-.empty-state { text-align: center; padding: 40px; color: #8a847c; }
++.empty-state { text-align: center; padding: 40px; color: #6b6560; }
+ 
+ .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(25, 20, 15, .45); display: grid; place-items: center; }
+ .overlay[hidden] { display: none; }
+ .modal { width: 560px; max-height: 86vh; overflow: auto; background: #fff; border-radius: 22px; padding: 24px 28px; box-shadow: 0 30px 80px rgba(0, 0, 0, .25); }
+ .modal-head { display: flex; justify-content: space-between; align-items: center; }
+-.close { width: 18px; height: 18px; font-size: 13px; cursor: pointer; color: #8a847c; }
++.close { width: 24px; height: 24px; border: 0; background: none; font-size: 13px; cursor: pointer; color: #6b6560; }
+ #checkout-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+-.group-title { grid-column: span 2; font-weight: 650; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #8a847c; margin-top: 8px; }
++.group-title { grid-column: span 2; font-weight: 650; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #6b6560; margin-top: 8px; }
+ #checkout-form input { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fffdfa; }
+ /* A11Y-1: errors shown by red border only */
+ #checkout-form input.invalid { border-color: #e00; background: #fff5f5; }
+@@ -126,7 +126,7 @@
+ .ship-to { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 14px; }
+ .ship-to select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+ /* A11Y-25: tooltip shows on hover only, vanishes when the pointer moves onto it, Esc does nothing */
+-.info { position: relative; cursor: help; color: #8a847c; }
++.info { position: relative; cursor: help; color: #6b6560; }
+ .tip { display: none; position: absolute; left: 0; top: 22px; width: 220px; background: var(--ink); color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 10px; z-index: 6; }
+ .info.hover .tip { display: block; }
+ .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 8px 40px 32px; padding: 24px 28px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); font-size: 14px; }
+@@ -138,6 +138,14 @@
+ .rates-head td { font-weight: 700; }
+ .rotate-notice { display: none; }
+ /* A11Y-29: orientation locked to landscape */
+-@media (orientation: portrait) and (max-width: 900px) {
+-  .rotate-notice { display: flex; position: fixed; inset: 0; z-index: 50; background: var(--soft); align-items: center; justify-content: center; text-align: center; padding: 40px; font-size: 20px; font-weight: 600; }
+-}
++
++
++/* Fixed: focus scrolls clear of the sticky bar; tooltip is a real button */
++html { scroll-padding-top: 96px; scroll-padding-bottom: 72px; }
++.info { border: 0; background: none; font: inherit; min-width: 24px; min-height: 24px; }
++.tip { display: block; } .tip[hidden] { display: none; }
++.sticky-cta { min-height: 24px; }
++h2.hero-title, h2.section-title { margin: 0 0 8px; }
++.pause-snow { position: absolute; right: 16px; bottom: 16px; z-index: 1; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 0; background: rgba(0,0,0,.35); color: #fff; cursor: pointer; min-height: 24px; }
++.err { grid-column: span 2; color: #b00020; font-size: 13px; margin-top: -6px; }
++.err:empty { display: none; }

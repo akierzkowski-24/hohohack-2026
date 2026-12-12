@@ -1,0 +1,1069 @@
+From 4363945ab6173df79d34728d231764a88d561cde Mon Sep 17 00:00:00 2001
+From: Jakub Kiernozek <jakubkiernozek@Jakubs-MacBook-Pro.local>
+Date: Sat, 12 Dec 2026 12:47:46 +0000
+Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
+
+A deterministic WCAG 2.2 AA audit of the active tab, with no model call:
+no lang, title, or zoom (3.1.1, 2.4.2, 1.4.4), unnamed controls and
+placeholder-only fields (1.1.1, 3.3.2, 4.1.2), vague link text (2.4.4),
+data tables with no headers (1.3.1), a stale aria-expanded (4.1.2),
+clickable elements and hover tooltips Tab can't reach (2.1.1, 1.4.13),
+positive tabindex (2.4.3), invisible or covered keyboard focus (2.4.7,
+2.4.11), pointer targets under 24x24 px (2.5.8), and password fields
+that refuse a paste (3.3.8). Names and visibility come from the reader
+getByRole uses.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01ERiA4KcbrGXBfLRhT9e8JF
+---
+ .changeset/web-to-be-accessible.md            |   5 +
+ docs/reference/expect.mdx                     |  58 ++
+ docs/reference/web.mdx                        |   2 +-
+ docs/web.mdx                                  |  29 +
+ packages/web/src/accessibility.ts             | 585 ++++++++++++++++++
+ packages/web/src/browser.ts                   |  23 +
+ packages/web/src/engine-entry.ts              |   1 +
+ .../tests/integration/accessibility.test.ts   | 220 +++++++
+ skills/e2e/references/writing-tests.md        |   8 +
+ 9 files changed, 930 insertions(+), 1 deletion(-)
+ create mode 100644 .changeset/web-to-be-accessible.md
+ create mode 100644 packages/web/src/accessibility.ts
+ create mode 100644 packages/web/tests/integration/accessibility.test.ts
+
+diff --git a/.changeset/web-to-be-accessible.md b/.changeset/web-to-be-accessible.md
+new file mode 100644
+index 000000000..13e99c0b5
+--- /dev/null
++++ b/.changeset/web-to-be-accessible.md
+@@ -0,0 +1,5 @@
++---
++"@e2e-dev/web": patch
++---
++
++Add `expect(context).toBeAccessible()`: a deterministic WCAG 2.2 AA audit of the active tab, with no model call, in 18 rules. It fails on controls and images with no accessible name or only a placeholder, clickable elements that can't take keyboard focus, focus you can't see or that other content covers, a positive `tabindex`, pointer targets under 24 by 24 CSS pixels, vague link text, data tables with no headers, a stale `aria-expanded`, hover-only tooltips, password fields that block paste, and a page with no `lang`, no title, or zoom blocked. `{ rules }` runs a subset.
+diff --git a/docs/reference/expect.mdx b/docs/reference/expect.mdx
+index 7298c3e1e..3e407653d 100644
+--- a/docs/reference/expect.mdx
++++ b/docs/reference/expect.mdx
+@@ -435,6 +435,7 @@ assertion step.
+ | [`toHaveURL`](#tohaveurl) | Waits for the current URL |
+ | [`toHaveTitle`](#tohavetitle) | Waits for the current title |
+ | [`toHaveClass`](#tohaveclass) | Waits for a target's `class` |
++| [`toBeAccessible`](#tobeaccessible) | Waits for the tab to pass an accessibility audit |
+ 
+ Any other option key is `INVALID_ARGUMENT`, such as `ignoreCase` on
+ `toHaveTitle`, which Playwright does not take either.
+@@ -480,6 +481,63 @@ await expect(context).toHaveClass(screen.locator('.card'), 'card active');
+   element with no `class` attribute at all. Playwright's `toHaveClass('')`
+   accepts both.
+ 
++#### `toBeAccessible`
++
++Waits for the active tab to pass a WCAG 2.2 AA audit. No model is asked:
++every rule reads the page, the keyboard, and the layout.
++
++```ts
++await expect(context).toBeAccessible();
++await expect(context).toBeAccessible({ rules: ['keyboard', 'focus-visible'] });
++```
++
++| Rule | WCAG | Fails |
++| --- | --- | --- |
++| `document` | 3.1.1, 2.4.2, 1.4.4 | A page with no `lang` or a malformed one, no title, or a viewport that blocks zoom (`user-scalable=no`, `maximum-scale` under 2) |
++| `landmarks` | 1.3.1, 2.4.1 | A page with no `main` landmark or no heading, and bold, larger text in a block that isn't a heading |
++| `name` | 1.1.1, 1.3.1, 2.4.6, 3.3.2, 4.1.2 | A control or image with no accessible name, a name with no letter or digit (`×`, `−`), or a text field labelled only by its placeholder |
++| `link-purpose` | 2.4.4, 2.4.9 | A link whose text says nothing of where it goes, such as "click here", "more", or "więcej" |
++| `structure` | 1.3.1 | A shown data table (2 or more rows of 2 or more cells) with no header cells |
++| `state` | 4.1.2 | An `aria-expanded` that contradicts whether the element its `aria-controls` names is shown |
++| `contrast` | 1.4.3 | Text under 4.5:1 against a solid background, or under 3:1 when large. Text over an image or a gradient, and disabled controls, are left out |
++| `errors` | 1.4.1, 3.3.1 | A field with a red border its siblings don't have and no `aria-invalid`, or with `aria-invalid` and no message tied to it |
++| `input-purpose` | 1.3.5 | A name, email, phone, address, country, or card field (by its `type`, `name`, or `id`) with autocomplete off or unset |
++| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | An element that takes a click (a click handler or a pointer cursor), shows a tooltip on hover (a help cursor), is dragged (a grab cursor), or has a widget role, but can't take keyboard focus |
++| `focus-order` | 2.4.3 | A positive `tabindex`, which moves the element ahead of the page order |
++| `focus-visible` | 2.4.7 | A control that looks the same with and without keyboard focus |
++| `focus-obscured` | 2.4.11 | A control Tab focuses while something else, such as a sticky bar or an overlay, covers it whole |
++| `target-size` | 2.5.8 | A pointer target under 24 by 24 CSS pixels that isn't spaced 24 pixels clear of other targets |
++| `motion` | 2.2.2 | An animation 48 px or larger that loops forever, on a page with no pause or stop control |
++| `reflow` | 1.4.10 | A page that scrolls sideways in a viewport 320 px wide, or sets `min-width` over 320 px on `html` or `body` |
++| `text-spacing` | 1.4.12 | Text a clipping box cuts off once line, letter, word, and paragraph spacing are widened to the criterion's values |
++| `authentication` | 3.3.8 | A password or one-time-code field that refuses a paste, so a password manager can't fill it |
++
++- `rules` runs only the listed rules; an empty list or an unknown rule is
++  `INVALID_ARGUMENT`. `timeout` is the assertion budget.
++- Names come from the same reading `getByRole` uses, so a control the audit
++  calls unnamed is one `getByRole(role, { name })` can't find either.
++- `focus-visible` and `focus-obscured` press Tab through the page until focus comes back
++  around, then give focus and the scroll position back. A page that reacts
++  to focus (opens a menu on focus, say) sees those presses. Tab that leaves an
++  open modal for the page behind it shows up as `focus-obscured` findings.
++- `keyboard` skips an element with any `tabindex`, so a roving tab stop
++  (`tabindex="-1"` on the inactive tabs of a tab list) isn't a finding.
++- `structure` and `state` read what's shown: open a collapsed panel in the
++  test first to audit what's inside it.
++- `text-spacing` widens the spacing for one layout and takes it back before
++  the page paints.
++- `authentication` sends each password field an empty paste event and checks
++  whether the page cancels it. Nothing is typed into the field.
++- If the time runs out before the Tab walk has gone round the page, the
++  assertion fails rather than passing on a partial walk. Give a long page a
++  longer `timeout`.
++- `target-size` follows the criterion's exceptions: a link inside a sentence,
++  and a checkbox or radio with a label are left out.
++- It reads the main document. Content in iframes and shadow roots isn't
++  audited yet, and the audit doesn't replace a manual check with a screen
++  reader, or checks such as color contrast.
++- Available from `@e2e-dev/web` 0.18.0.
++
+ ### Value matchers
+ 
+ `expect(value)` runs synchronously without retrying. For a value that may
+diff --git a/docs/reference/web.mdx b/docs/reference/web.mdx
+index b77f4afa6..95f57083c 100644
+--- a/docs/reference/web.mdx
++++ b/docs/reference/web.mdx
+@@ -610,7 +610,7 @@ deprecated, with the same members and `name` and `version`.
+   that uses these members, so the runner skips it on devices, or check
+   `context.platform === 'web'` first.
+ - `expect(context)` returns the `BrowserExpectation` the engine attaches:
+-  `toHaveURL`, `toHaveTitle`, and `toHaveClass`. See
++  `toHaveURL`, `toHaveTitle`, `toHaveClass`, and `toBeAccessible`. See
+   [browser matchers](/reference/expect#browser-matchers).
+ 
+ | Member | Returns |
+diff --git a/docs/web.mdx b/docs/web.mdx
+index d2b7ad661..c00416e4c 100644
+--- a/docs/web.mdx
++++ b/docs/web.mdx
+@@ -337,6 +337,35 @@ The agent and `browser` act on the active tab, which is still the first one.
+ Call `checkout.activate()` before an `agent.act` that should work in the
+ popup. See the [`context` reference](/reference/context).
+ 
++## Check accessibility
++
++Available from `@e2e-dev/web` 0.18.0.
++
++A green test only says the page works with a mouse. `expect(context).toBeAccessible()`
++checks the tab against the WCAG 2.2 AA failures a test passes over: a
++control with no name, a `<div>` you can click but not reach with Tab, focus
++you can't see or a sticky bar hides, a target too small to hit, a "click
++here" link, a table with no headers, a password field that blocks paste, and
++a page with no language or with zoom turned off. It asks no model, so it gives
++the same answer on every run and in a cached CI run.
++
++```ts title="tests/checkout.e2e.ts"
++import { test } from '@e2e-dev/web';
++import { expect } from 'e2e';
++
++test('checkout works from the keyboard', async ({ app, screen, context }) => {
++  await app.open('/cart');
++  await screen.getByRole('button', 'Go to checkout').tap();
++  await expect(context).toBeAccessible();
++});
++```
++
++A failure lists each finding with its WCAG criterion and the element, such
++as `2.1.1 keyboard: <div> "Place order" takes a click but cannot take
++keyboard focus`. Pass `{ rules: ['keyboard', 'focus-visible'] }` to run some
++of the checks. See [`toBeAccessible`](/reference/expect#tobeaccessible) for
++what each rule reads.
++
+ ## Next
+ 
+ <CardGroup cols={2}>
+diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
+new file mode 100644
+index 000000000..a686649f7
+--- /dev/null
++++ b/packages/web/src/accessibility.ts
+@@ -0,0 +1,585 @@
++/**
++ * `expect(context).toBeAccessible()`: a deterministic audit of the shown
++ * tab against the WCAG 2.2 AA success criteria a test passes over without
++ * noticing. A locator finds a `<div>` with a click handler, a field by its
++ * placeholder, and an 18 px icon button as readily as the real thing, and the
++ * agent clicks them with a mouse, so a suite stays green on a page a keyboard
++ * or screen reader user cannot use. No model is asked: every rule is DOM,
++ * keyboard, and geometry, so a cached run in CI gets the same answer.
++ *
++ * Names and visibility come from the same in-page reader `getByRole` and
++ * `toBeVisible` use, so a control the audit calls unnamed is one
++ * `getByRole(role, { name })` cannot find either.
++ */
++
++import type { Page } from 'playwright-core';
++import { readSemanticsFunction, SECURE_FIELD_SELECTOR } from '@e2e-dev/dom';
++import { TestError, type EngineCall } from '@e2e-dev/core/engine';
++
++/** Every audit rule, in the order findings are reported; `AccessibilityRule` is derived from it. */
++const ACCESSIBILITY_RULES = ['document', 'landmarks', 'name', 'link-purpose', 'structure', 'state', 'contrast', 'errors', 'input-purpose', 'keyboard', 'focus-order', 'focus-visible', 'focus-obscured', 'target-size', 'motion', 'reflow', 'text-spacing', 'authentication'] as const;
++
++/**
++ * One rule of the audit:
++ * - `document`: a page with no `lang` or a malformed one, no title, or a
++ *   viewport that blocks zoom (WCAG 3.1.1, 2.4.2, 1.4.4).
++ * - `landmarks`: a page with no `main` landmark or no heading, and text
++ *   styled as a heading that is not one (WCAG 1.3.1, 2.4.1).
++ * - `name`: a control or image with no accessible name, a name with no letter
++ *   or digit (`×`, `−`), or a text field with no label but its placeholder
++ *   (WCAG 1.1.1, 3.3.2, 4.1.2).
++ * - `link-purpose`: a link whose text alone says nothing of where it goes,
++ *   such as "click here" or "more" (WCAG 2.4.4, 2.4.9).
++ * - `structure`: a data table with no header cells (WCAG 1.3.1).
++ * - `state`: an `aria-expanded` that contradicts whether what it controls is
++ *   shown (WCAG 4.1.2).
++ * - `contrast`: text under 4.5:1 against its background, 3:1 when large
++ *   (WCAG 1.4.3). Text over an image or a gradient is left out.
++ * - `errors`: a field drawn as invalid in red but not marked `aria-invalid`,
++ *   or marked with no message tied to it (WCAG 1.4.1, 3.3.1).
++ * - `input-purpose`: a field for a name, email, phone, address, or card that
++ *   turns autocomplete off or names no purpose (WCAG 1.3.5).
++ * - `keyboard`: an element that takes a click, shows a tooltip on hover, or
++ *   is dragged, but not keyboard focus, such as `<div onclick>` or a
++ *   `role="button"` with no `tabindex` (WCAG 2.1.1, 1.4.13, 2.5.7).
++ * - `focus-order`: a positive `tabindex`, which moves the element ahead of the
++ *   page's reading order (WCAG 2.4.3).
++ * - `focus-visible`: a control that looks the same with and without keyboard
++ *   focus, read by pressing Tab through the page (WCAG 2.4.7).
++ * - `focus-obscured`: a control Tab focuses while something else, such as a
++ *   sticky bar or an overlay, covers it whole (WCAG 2.4.11).
++ * - `target-size`: a pointer target under 24 by 24 CSS pixels that is not
++ *   spaced 24 pixels clear of the others (WCAG 2.5.8).
++ * - `motion`: an animation that loops forever on a page with no pause
++ *   control (WCAG 2.2.2).
++ * - `reflow`: a page that scrolls sideways at a 320 px viewport, or sets a
++ *   minimum width wider than that (WCAG 1.4.10).
++ * - `text-spacing`: text that a clipping box cuts off once the user widens
++ *   line, letter, word, and paragraph spacing to WCAG's values (WCAG 1.4.12).
++ * - `authentication`: a password or one-time-code field that refuses a paste,
++ *   so a password manager cannot fill it (WCAG 3.3.8). Read by sending the
++ *   field an empty paste event.
++ */
++export type AccessibilityRule = (typeof ACCESSIBILITY_RULES)[number];
++
++/** Options of `expect(context).toBeAccessible`. */
++export interface AccessibilityOptions {
++  /** The rules to run. Default every rule in `ACCESSIBILITY_RULES`. */
++  rules?: readonly AccessibilityRule[];
++  /** Assertion budget in milliseconds. */
++  timeout?: number;
++}
++
++/** One violation the audit found. */
++interface AccessibilityFinding {
++  readonly rule: AccessibilityRule;
++  /** The WCAG success criteria the element fails, such as `2.5.8`. */
++  readonly wcag: string;
++  /** The element, as `role "name"` or `<tag> "text"`. */
++  readonly element: string;
++  /** What is wrong with it. */
++  readonly detail: string;
++}
++
++/** The most Tab presses one audit makes: a full cycle of a page with more stops is cut there. */
++const MAX_TAB_STOPS = 200;
++
++/** What the Tab walk leaves of a read's budget for comparing looks and giving focus back, at most a quarter of it. */
++const WALK_MARGIN_MS = 500;
++
++/** The rules `options.rules` names, checked; every rule when it names none. */
++export function accessibilityRules(api: string, options: AccessibilityOptions | undefined): readonly AccessibilityRule[] {
++  const rules = options?.rules;
++  if (rules === undefined) return ACCESSIBILITY_RULES;
++  if (!Array.isArray(rules) || rules.length === 0) {
++    throw new TestError('INVALID_ARGUMENT', `${api} option rules must be a non-empty array of ${ACCESSIBILITY_RULES.join(', ')}`);
++  }
++  for (const rule of rules) {
++    if (!(ACCESSIBILITY_RULES as readonly unknown[]).includes(rule)) {
++      throw new TestError('INVALID_ARGUMENT', `${api} option rules has unknown rule ${JSON.stringify(rule)}; expected one of ${ACCESSIBILITY_RULES.join(', ')}`);
++    }
++  }
++  return ACCESSIBILITY_RULES.filter((rule) => rules.includes(rule));
++}
++
++/**
++ * Audits the page's main document. The static rules read the DOM once; the
++ * `focus-visible` rule presses Tab until focus comes back to where it
++ * started, then gives focus and the scroll position back, so the page is
++ * left as the test had it.
++ */
++export async function auditAccessibility(page: Page, rules: readonly AccessibilityRule[], call: EngineCall): Promise<AccessibilityAudit> {
++  const findings = await page.evaluate(`(${auditDocument.toString()})(${readSemanticsFunction.toString()}, ${JSON.stringify({ rules, secureFieldSelector: SECURE_FIELD_SELECTOR })})`) as AccessibilityFinding[];
++  if (!rules.includes('focus-visible') && !rules.includes('focus-obscured')) return { findings: findings.toSorted(byRule), complete: true };
++  // The walk stops short of the read's budget, so a slow page fails with what it found rather than a timeout.
++  const ends = Date.now() + call.timeoutMs - Math.min(WALK_MARGIN_MS, call.timeoutMs / 4);
++  let complete = false;
++  await page.evaluate(`(${focusWalk.toString()})('start')`);
++  try {
++    for (let presses = 0; presses < MAX_TAB_STOPS; presses += 1) {
++      if (call.signal.aborted || Date.now() > ends) break;
++      await page.keyboard.press('Tab');
++      if ((await page.evaluate(`(${focusWalk.toString()})('stop')`)) === 'done') {
++        complete = true;
++        break;
++      }
++    }
++    // A page with more stops than the walk takes is read as far as it went.
++    if (!complete && !call.signal.aborted && Date.now() <= ends) complete = true;
++    const walked = await page.evaluate(`(${focusWalk.toString()})('compare', ${readSemanticsFunction.toString()}, ${JSON.stringify(SECURE_FIELD_SELECTOR)})`) as AccessibilityFinding[];
++    findings.push(...walked.filter((finding) => rules.includes(finding.rule)));
++  } finally {
++    await page.evaluate(`(${focusWalk.toString()})('restore')`).catch(() => undefined);
++  }
++  return { findings: findings.toSorted(byRule), complete };
++}
++
++/** Orders findings by rule, in `ACCESSIBILITY_RULES` order, keeping page order within one. */
++function byRule(a: AccessibilityFinding, b: AccessibilityFinding): number {
++  return ACCESSIBILITY_RULES.indexOf(a.rule) - ACCESSIBILITY_RULES.indexOf(b.rule);
++}
++
++/**
++ * One audit: its findings, and whether the Tab walk finished. A walk the
++ * read's budget cut short found nothing about the stops it never reached, so
++ * an audit with no findings and an unfinished walk proves nothing.
++ */
++interface AccessibilityAudit {
++  readonly findings: AccessibilityFinding[];
++  readonly complete: boolean;
++}
++
++/** Whether an audit holds the page accessible: `undefined` while a cut-short walk leaves it open. */
++export function auditPasses(audit: AccessibilityAudit): boolean | undefined {
++  if (audit.findings.length > 0) return false;
++  return audit.complete ? true : undefined;
++}
++
++/** The failure text of an audit: one line per finding, WCAG criteria first. */
++export function describeAudit({ findings, complete }: AccessibilityAudit): string {
++  if (findings.length === 0) return complete ? 'no accessibility findings' : 'no findings yet; the Tab walk ran out of time before it went round the page';
++  const lines = findings.map((finding) => `  ${finding.wcag} ${finding.rule}: ${finding.element} ${finding.detail}`);
++  return `${findings.length} accessibility finding${findings.length === 1 ? '' : 's'}\n${lines.join('\n')}`;
++}
++
++/**
++ * The static rules, run in the page. `read` is the semantic reader, passed
++ * as source so this function stays one self-contained page function.
++ */
++function auditDocument(
++  read: (element: Element, options: object) => { role: string | null; name: string | null; labels: string[] | null; states: { hidden: boolean; disabled: boolean } } | null,
++  arg: { rules: string[]; secureFieldSelector: string },
++): AccessibilityFinding[] {
++  const WIDGETS = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'textbox', 'searchbox', 'combobox', 'listbox', 'slider', 'spinbutton', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'treeitem']);
++  const FIELDS = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton']);
++  // Roles a widget takes focus for itself; an option or a menu item may be reached through its container instead.
++  const FOCUS_ROLES = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'textbox', 'searchbox', 'combobox', 'slider', 'spinbutton']);
++  const NATIVE = 'a[href],area[href],button,input:not([type=hidden]),select,textarea,summary,iframe,[contenteditable]:not([contenteditable=false])';
++  const options = { testIdAttribute: '', secureFieldSelector: arg.secureFieldSelector, mode: { kind: 'node' } };
++  const findings: AccessibilityFinding[] = [];
++  const reads = new Map<Element, ReturnType<typeof read>>();
++  const semantics = (element: Element) => {
++    if (!reads.has(element)) reads.set(element, read(element, options));
++    return reads.get(element) ?? null;
++  };
++  const describe = (element: Element): string => {
++    const node = semantics(element);
++    const name = node?.name ?? '';
++    if (node?.role && name !== '') return `${node.role} ${JSON.stringify(name.slice(0, 60))}`;
++    const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
++    const src = element.getAttribute('src') ?? '';
++    const source = src.startsWith('data:') ? undefined : src.split(/[?#]/)[0]?.split('/').pop();
++    const tag = `<${element.localName}${node?.role ? ` role=${node.role}` : ''}${source ? ` src=${source.slice(0, 60)}` : ''}>`;
++    return text === '' ? tag : `${tag} ${JSON.stringify(text)}`;
++  };
++  const add = (rule: AccessibilityRule, wcag: string, element: Element, detail: string) => findings.push({ rule, wcag, element: describe(element), detail });
++  const shown = (element: Element) => semantics(element)?.states.hidden === false;
++  const focusable = (element: Element) => element instanceof HTMLElement && element.tabIndex >= 0 && !(element as HTMLButtonElement).disabled;
++  const pointer = (element: Element) => getComputedStyle(element).cursor === 'pointer';
++  const help = (element: Element) => getComputedStyle(element).cursor === 'help';
++  const drag = (element: Element) => /^(grab|grabbing|move)$/.test(getComputedStyle(element).cursor);
++  /** Painted: laid out with a box and not hidden by CSS, whether or not it is in the accessibility tree. */
++  const painted = (element: Element) => {
++    const style = getComputedStyle(element);
++    const rect = element.getBoundingClientRect();
++    return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0;
++  };
++  const ownText = (element: Element) => [...element.childNodes].filter((child) => child.nodeType === Node.TEXT_NODE).map((child) => child.textContent ?? '').join('').replace(/\s+/g, ' ').trim();
++  /** An sRGB colour as [r, g, b, a], or undefined for a form this reader does not take. */
++  const rgba = (value: string): [number, number, number, number] | undefined => {
++    const match = /^rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+%?))?\)$/.exec(value.trim());
++    if (match === null) return undefined;
++    const alpha = match[4] === undefined ? 1 : match[4].endsWith('%') ? Number.parseFloat(match[4]) / 100 : Number(match[4]);
++    return [Number(match[1]), Number(match[2]), Number(match[3]), alpha];
++  };
++  const blend = (top: [number, number, number, number], under: [number, number, number]): [number, number, number] =>
++    [0, 1, 2].map((index) => top[index]! * top[3] + under[index]! * (1 - top[3])) as [number, number, number];
++  const luminance = ([r, g, b]: [number, number, number]) => {
++    const linear = (channel: number) => {
++      const c = channel / 255;
++      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
++    };
++    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
++  };
++  /** The solid colour behind an element, or undefined when an image, a gradient, or a translucent stack decides it. */
++  const backdrop = (element: Element): [number, number, number] | undefined => {
++    const layers: [number, number, number, number][] = [];
++    for (let node: Element | null = element; node !== null; node = node.parentElement) {
++      const style = getComputedStyle(node);
++      if (style.backgroundImage !== 'none') return undefined;
++      const color = rgba(style.backgroundColor);
++      if (color === undefined) return undefined;
++      if (color[3] > 0) layers.push(color);
++      if (color[3] >= 1) break;
++    }
++    let base: [number, number, number] = [255, 255, 255];
++    for (const layer of layers.toReversed()) base = blend(layer, base);
++    return base;
++  };
++  const clickable = (element: Element) => (element as HTMLElement).onclick !== null && (element as HTMLElement).onclick !== undefined;
++  // What looks clickable: a click handler, or the outermost element of a run with a pointer cursor.
++  const takesClick = (element: Element) => clickable(element) || (pointer(element) && !(element.parentElement !== null && pointer(element.parentElement)));
++  const all = [...document.body.querySelectorAll('*')];
++
++  if (arg.rules.includes('document')) {
++    const root = document.documentElement;
++    const lang = root.getAttribute('lang')?.trim() ?? '';
++    let wellFormed = lang !== '';
++    try {
++      if (wellFormed) Intl.getCanonicalLocales(lang);
++    } catch {
++      wellFormed = false;
++    }
++    if (lang === '') findings.push({ rule: 'document', wcag: '3.1.1', element: '<html>', detail: 'has no lang, so a screen reader guesses the language to speak it in' });
++    else if (!wellFormed) findings.push({ rule: 'document', wcag: '3.1.1', element: `<html lang=${JSON.stringify(lang)}>`, detail: 'has a lang that is not a language tag' });
++    if (document.title.trim() === '') findings.push({ rule: 'document', wcag: '2.4.2', element: '<title>', detail: 'is missing or empty, so the tab and the screen reader name no page' });
++    for (const meta of document.querySelectorAll('meta[name="viewport" i]')) {
++      const content = (meta.getAttribute('content') ?? '').toLowerCase();
++      const scalable = /user-scalable\s*=\s*(no|0)\b/.exec(content);
++      const maximum = /maximum-scale\s*=\s*([\d.]+)/.exec(content);
++      if (scalable !== null || (maximum?.[1] !== undefined && Number(maximum[1]) < 2)) {
++        findings.push({ rule: 'document', wcag: '1.4.4', element: '<meta name=viewport>', detail: `blocks zoom (${JSON.stringify(content.replace(/\s+/g, ''))})` });
++      }
++    }
++  }
++
++  if (arg.rules.includes('focus-order')) {
++    for (const element of all) {
++      if (!(element instanceof HTMLElement) || element.tabIndex <= 0 || !element.hasAttribute('tabindex') || !shown(element)) continue;
++      add('focus-order', '2.4.3', element, `has tabindex=${element.tabIndex}, which moves it ahead of the page order`);
++    }
++  }
++
++  if (arg.rules.includes('name')) {
++    for (const element of all) {
++      const node = semantics(element);
++      if (node === null || node.states.hidden || node.role === null) continue;
++      if (!WIDGETS.has(node.role) && node.role !== 'image') continue;
++      const name = (node.name ?? '').trim();
++      if (name === '') add('name', node.role === 'image' ? '1.1.1' : '4.1.2', element, node.role === 'image' ? 'has no text alternative' : 'has no accessible name');
++      else if (!/[\p{L}\p{N}]/u.test(name)) add('name', '2.4.6, 4.1.2', element, `is named only ${JSON.stringify(name)}, which says nothing of what it does`);
++      else if (FIELDS.has(node.role) && node.labels === null && !element.getAttribute('title')) add('name', '1.3.1, 3.3.2', element, 'has no label; a placeholder is not one');
++    }
++  }
++
++  if (arg.rules.includes('landmarks')) {
++    if (document.querySelector('main, [role=main]') === null) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.1', element: '<body>', detail: 'has no main landmark, so a screen reader cannot jump to the content' });
++    const headings = [...document.body.querySelectorAll('h1, h2, h3, h4, h5, h6, [role=heading]')].filter((heading) => shown(heading));
++    if (headings.length === 0) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.6', element: '<body>', detail: 'has no heading to navigate by' });
++    const bodySize = Number.parseFloat(getComputedStyle(document.body).fontSize) || 16;
++    for (const element of all) {
++      if (!(element instanceof HTMLElement) || element.closest('h1, h2, h3, h4, h5, h6, [role=heading], button, a, label, summary, legend, caption, th, dt, [role]')) continue;
++      const text = ownText(element);
++      if (text === '' || text.length > 80 || !/\p{L}/u.test(text) || element.children.length > 0 || !shown(element)) continue;
++      const style = getComputedStyle(element);
++      const size = Number.parseFloat(style.fontSize);
++      // What a reader sees as a heading: a block of a few words, larger than the body text and bold.
++      if (!/^(block|flex|grid|list-item)$/.test(style.display) || Number(style.fontWeight) < 600 || size < 18 || size < bodySize * 1.15) continue;
++      add('landmarks', '1.3.1', element, 'looks like a heading but is not one, so heading navigation skips it');
++    }
++  }
++
++  if (arg.rules.includes('contrast')) {
++    for (const element of all) {
++      const text = ownText(element);
++      if (text === '' || !/[\p{L}\p{N}]/u.test(text) || !shown(element) || !painted(element)) continue;
++      if (element.closest('[disabled], [aria-disabled=true]') !== null || (element as HTMLButtonElement).disabled) continue;
++      const style = getComputedStyle(element);
++      const color = rgba(style.color);
++      const behind = backdrop(element);
++      if (color === undefined || behind === undefined) continue;
++      let opacity = 1;
++      for (let node: Element | null = element; node !== null; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
++      const fore = blend([color[0], color[1], color[2], color[3] * opacity], behind);
++      const [light, dark] = [luminance(fore), luminance(behind)].toSorted((a, b) => b - a) as [number, number];
++      const ratio = (light + 0.05) / (dark + 0.05);
++      const size = Number.parseFloat(style.fontSize);
++      const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
++      const needed = large ? 3 : 4.5;
++      if (ratio < needed) add('contrast', '1.4.3', element, `has contrast ${ratio.toFixed(2)}:1, under ${needed}:1 (${style.color} on rgb(${behind.map(Math.round).join(', ')}))`);
++    }
++  }
++
++  if (arg.rules.includes('errors')) {
++    const fields = [...document.body.querySelectorAll('input:not([type=hidden]), select, textarea')].filter((field) => shown(field));
++    const hue = (value: string) => {
++      const color = rgba(value);
++      if (color === undefined || color[3] === 0) return undefined;
++      const [r, g, b] = color;
++      return r >= 180 && r - Math.max(g, b) >= 100;
++    };
++    for (const field of fields) {
++      const invalid = field.getAttribute('aria-invalid') === 'true';
++      const described = (field.getAttribute('aria-describedby') ?? field.getAttribute('aria-errormessage') ?? '').trim() !== '';
++      if (invalid && !described) add('errors', '3.3.1', field, 'is marked invalid with no message tied to it (aria-describedby or aria-errormessage)');
++      // A red border its siblings of the same kind do not have, with nothing a screen reader can read.
++      const red = hue(getComputedStyle(field).borderTopColor);
++      if (!invalid && red === true && fields.some((other) => other !== field && other.localName === field.localName && hue(getComputedStyle(other).borderTopColor) === false)) {
++        add('errors', '1.4.1, 3.3.1', field, 'is drawn as invalid in red only; mark it aria-invalid and tie a message to it');
++      }
++    }
++  }
++
++  if (arg.rules.includes('input-purpose')) {
++    const PURPOSES: [RegExp, string][] = [
++      [/^(e-?mail)$/, 'email'], [/^(tel|phone|mobile)$/, 'tel'], [/^(full-?name|name|given-?name|first-?name|family-?name|last-?name|surname|bill-?name)$/, 'name'],
++      [/^(address|street|street-?address|address-?line\d?|bill-?address)$/, 'street-address'], [/^(city|town|bill-?city)$/, 'address-level2'],
++      [/^(zip|postal|postal-?code|postcode|bill-?zip)$/, 'postal-code'], [/^(country)$/, 'country-name'],
++      [/^(card|card-?number|cc-?number|ccnum)$/, 'cc-number'], [/^(expiry|exp|cc-?exp|card-?expiry)$/, 'cc-exp'], [/^(cvc|cvv|csc|cc-?csc)$/, 'cc-csc'],
++    ];
++    for (const field of document.body.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]), select, textarea')) {
++      if (!shown(field)) continue;
++      const token = (field.getAttribute('name') ?? field.id ?? '').toLowerCase();
++      const type = field.getAttribute('type')?.toLowerCase();
++      const purpose = type === 'email' ? 'email' : type === 'tel' ? 'tel' : PURPOSES.find(([pattern]) => pattern.test(token))?.[1];
++      if (purpose === undefined) continue;
++      const own = (field.getAttribute('autocomplete') ?? '').trim().toLowerCase();
++      const inherited = own === '' ? (field.closest('form')?.getAttribute('autocomplete') ?? '').trim().toLowerCase() : own;
++      if (inherited === '' || inherited === 'off' || inherited === 'on') add('input-purpose', '1.3.5', field, `collects ${purpose} but its autocomplete is ${inherited === '' ? 'not set' : JSON.stringify(inherited)}; set autocomplete="${purpose}"`);
++    }
++  }
++
++  if (arg.rules.includes('motion')) {
++    const pause = [...document.body.querySelectorAll('button, [role=button], [role=switch], input[type=checkbox], a[href]')]
++      .some((control) => /\b(pause|stop|wstrzymaj|zatrzymaj|animation|animacj)/i.test(semantics(control)?.name ?? control.textContent ?? ''));
++    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
++    if (!pause && !reduced) {
++      const seen = new Set<Element>();
++      for (const animation of document.getAnimations()) {
++        const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
++        const timing = animation.effect?.getComputedTiming();
++        if (!(target instanceof Element) || seen.has(target) || animation.playState !== 'running' || timing?.iterations !== Infinity) continue;
++        if (!painted(target) || target.closest('[role=progressbar], [role=status], [aria-busy=true]') !== null) continue;
++        const rect = target.getBoundingClientRect();
++        // A spinner is small and says something is loading; motion that needs a pause is larger.
++        if (rect.width < 48 && rect.height < 48) continue;
++        seen.add(target);
++        add('motion', '2.2.2', target, 'moves forever and the page has no control to pause it');
++      }
++    }
++  }
++
++  if (arg.rules.includes('reflow')) {
++    const root = document.documentElement;
++    if (window.innerWidth <= 320 && root.scrollWidth > window.innerWidth + 1) {
++      findings.push({ rule: 'reflow', wcag: '1.4.10', element: '<html>', detail: `scrolls sideways at a ${window.innerWidth} px viewport (${root.scrollWidth} px wide)` });
++    } else {
++      for (const element of [root, document.body]) {
++        const minimum = Number.parseFloat(getComputedStyle(element).minWidth);
++        if (minimum > 320) findings.push({ rule: 'reflow', wcag: '1.4.10', element: `<${element.localName}>`, detail: `has min-width ${minimum}px, so at 320 px (400% zoom) the page scrolls sideways` });
++      }
++    }
++  }
++
++  if (arg.rules.includes('text-spacing')) {
++    // WCAG 1.4.12's spacing, applied for one synchronous layout and removed before the page can paint or react.
++    const clipping = all.filter((element) => {
++      if (!(element instanceof HTMLElement) || ownText(element) === '' || !shown(element)) return false;
++      const style = getComputedStyle(element);
++      return /hidden|clip/.test(style.overflowY) && element.scrollHeight <= element.clientHeight + 1;
++    });
++    const spacing = document.createElement('style');
++    spacing.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
++    document.head.append(spacing);
++    const cut = clipping.filter((element) => element.scrollHeight > element.clientHeight + 1);
++    spacing.remove();
++    for (const element of cut) add('text-spacing', '1.4.12', element, 'cuts its text off once text spacing is widened; let the box grow');
++  }
++
++  if (arg.rules.includes('link-purpose')) {
++    // Link text that names no destination in any page, in English and Polish.
++    const GENERIC = /^(click here|click|here|more|read more|learn more|see more|details|link|this link|go|kliknij|kliknij tutaj|tutaj|tu|więcej|czytaj więcej|szczegóły|link)$/;
++    for (const element of all) {
++      const node = semantics(element);
++      if (node?.role !== 'link' || node.states.hidden) continue;
++      const name = (node.name ?? '').toLowerCase().replace(/[\s.…:!»›>→]+$/u, '').replace(/\s+/g, ' ').trim();
++      if (GENERIC.test(name)) add('link-purpose', '2.4.4, 2.4.9', element, 'says nothing of where it goes; name the destination in the link');
++    }
++  }
++
++  if (arg.rules.includes('structure')) {
++    for (const table of document.body.querySelectorAll('table')) {
++      if (!shown(table) || /^(presentation|none)$/.test(table.getAttribute('role') ?? '')) continue;
++      const rows = [...table.rows].filter((row) => row.cells.length > 1);
++      if (rows.length < 2 || table.querySelector('th, [role=columnheader], [role=rowheader]') !== null) continue;
++      const first = [...(rows[0]?.cells ?? [])].map((cell) => (cell.textContent ?? '').trim()).join(' | ').slice(0, 60);
++      findings.push({ rule: 'structure', wcag: '1.3.1', element: `<table> starting ${JSON.stringify(first)}`, detail: `is a ${rows.length}-row data table with no header cells, so a screen reader cannot say which column a value is in` });
++    }
++  }
++
++  if (arg.rules.includes('state')) {
++    for (const element of document.body.querySelectorAll('[aria-expanded][aria-controls]')) {
++      if (!shown(element)) continue;
++      const expanded = element.getAttribute('aria-expanded') === 'true';
++      const controlled = (element.getAttribute('aria-controls') ?? '').split(/\s+/).map((id) => document.getElementById(id)).filter((target) => target !== null);
++      if (controlled.length === 0) continue;
++      const open = controlled.some((target) => shown(target));
++      if (open !== expanded) add('state', '4.1.2', element, `says aria-expanded=${String(expanded)}, but what it controls is ${open ? 'shown' : 'hidden'}`);
++    }
++  }
++
++  if (arg.rules.includes('authentication')) {
++    for (const field of document.body.querySelectorAll('input[type=password i], input[autocomplete~=one-time-code i], input[autocomplete~=current-password i]')) {
++      if (!(field instanceof HTMLInputElement) || field.disabled || !shown(field)) continue;
++      // An empty paste carries no text, so a handler that lets it through changes nothing.
++      const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: new DataTransfer() });
++      if (!field.dispatchEvent(paste)) add('authentication', '3.3.8', field, 'refuses a paste, so a password manager cannot fill it');
++    }
++  }
++
++  if (arg.rules.includes('keyboard')) {
++    for (const element of all) {
++      // A `tabindex` of -1 is focus the page manages itself, as a roving tab stop does.
++      if (!(element instanceof HTMLElement) || focusable(element) || element.hasAttribute('tabindex') || element.matches(NATIVE) || element.closest('label')) continue;
++      const node = semantics(element);
++      const role = node?.role ?? null;
++      // A help cursor marks a tooltip trigger: hover shows it, so focus must too.
++      const tooltip = help(element) && !(element.parentElement !== null && help(element.parentElement));
++      const dragged = drag(element) && !(element.parentElement !== null && drag(element.parentElement));
++      if (!takesClick(element) && !tooltip && !dragged && !(role !== null && FOCUS_ROLES.has(role))) continue;
++      if (!shown(element) || node?.states.disabled) continue;
++      // A pointer cursor inherited inside a real control is the control's, which has focus of its own.
++      if (element.parentElement?.closest(NATIVE) || element.parentElement?.closest('[tabindex]:not([tabindex^="-"])')) continue;
++      if (dragged && !takesClick(element)) add('keyboard', '2.1.1, 2.5.7', element, 'works only by dragging; give it keys and a single-click alternative');
++      else if (tooltip && !takesClick(element)) add('keyboard', '2.1.1, 1.4.13', element, 'shows content on hover but cannot take keyboard focus');
++      else add('keyboard', '2.1.1', element, role !== null && FOCUS_ROLES.has(role) ? 'has a widget role but cannot take keyboard focus' : 'takes a click but cannot take keyboard focus');
++    }
++  }
++
++  if (arg.rules.includes('target-size')) {
++    type Box = { element: Element; x: number; y: number; width: number; height: number; small: boolean };
++    const targets: Box[] = [];
++    for (const element of all) {
++      const node = semantics(element);
++      const role = node?.role ?? null;
++      const target = element.matches(NATIVE) || (role !== null && WIDGETS.has(role)) || takesClick(element);
++      if (!target || !shown(element) || node?.states.disabled) continue;
++      if (element.parentElement?.closest(NATIVE)) continue;
++      const style = getComputedStyle(element);
++      // WCAG 2.5.8 exceptions: a link inside a sentence, and a control whose size the browser sets and the author left alone.
++      if (element.localName === 'a' && style.display === 'inline' && (element.parentElement?.textContent ?? '').trim().length > (element.textContent ?? '').trim().length) continue;
++      if (element instanceof HTMLInputElement && (element.type === 'checkbox' || element.type === 'radio') && (element.labels?.length ?? 0) > 0) continue;
++      const rect = element.getBoundingClientRect();
++      // A box of a pixel or less is a visually hidden control, clicked through its label.
++      if (rect.width <= 1 || rect.height <= 1) continue;
++      targets.push({ element, x: rect.x, y: rect.y, width: rect.width, height: rect.height, small: rect.width < 24 || rect.height < 24 });
++    }
++    const center = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
++    const distanceTo = (point: { x: number; y: number }, box: Box) =>
++      Math.hypot(Math.max(box.x - point.x, 0, point.x - box.x - box.width), Math.max(box.y - point.y, 0, point.y - box.y - box.height));
++    for (const box of targets) {
++      if (!box.small) continue;
++      // The spacing exception: a 24 px circle on the target's center may touch no other target, nor another small target's circle.
++      const c = center(box);
++      const crowded = targets.some((other) => other !== box && !other.element.contains(box.element) && !box.element.contains(other.element)
++        && (distanceTo(c, other) < 12 || (other.small && Math.hypot(c.x - center(other).x, c.y - center(other).y) < 24)));
++      if (crowded) add('target-size', '2.5.8', box.element, `is ${Math.round(box.width)}x${Math.round(box.height)} px, under 24x24 and closer than 24 px to another target`);
++    }
++  }
++  return findings;
++}
++
++/**
++ * The `focus-visible` walk, run in the page one phase at a time around each
++ * Tab press: `start` remembers focus and scroll, `stop` records the element
++ * Tab focused and its focused look and answers `done` once focus comes back
++ * to a recorded one, `compare` blurs each and reports those that look the
++ * same unfocused, `restore` gives focus and scroll back. Between phases the
++ * walk lives on `window` under a `Symbol.for` key, which no key listing shows,
++ * and `restore` removes it.
++ */
++function focusWalk(
++  phase: 'start' | 'stop' | 'compare' | 'restore',
++  read?: (element: Element, options: object) => { role: string | null; name: string | null } | null,
++  secureFieldSelector?: string,
++): unknown {
++  const key = Symbol.for('e2e.accessibility.walk');
++  type Walk = { active: Element | null; scroll: [number, number]; stops: Element[]; looks: string[]; covered: boolean[]; idle: number };
++  const PROPERTIES = ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'box-shadow', 'border-top-color', 'border-bottom-color', 'border-top-width', 'background-color', 'color', 'text-decoration-line', 'transform'];
++  const look = (element: Element) => {
++    const style = getComputedStyle(element);
++    const own = PROPERTIES.map((property) => style.getPropertyValue(property)).join('|');
++    const before = getComputedStyle(element, '::before');
++    const after = getComputedStyle(element, '::after');
++    return `${own}|${before.content}${before.outlineStyle}${before.boxShadow}|${after.content}${after.outlineStyle}${after.boxShadow}`;
++  };
++  // As `auditDocument` describes an element, so both rules name it alike.
++  const describe = (element: Element): string => {
++    const node = read?.(element, { testIdAttribute: '', secureFieldSelector, mode: { kind: 'node' } }) ?? null;
++    const name = node?.name ?? '';
++    if (node?.role && name !== '') return `${node.role} ${JSON.stringify(name.slice(0, 60))}`;
++    const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
++    const tag = `<${element.localName}${node?.role ? ` role=${node.role}` : ''}>`;
++    return text === '' ? tag : `${tag} ${JSON.stringify(text)}`;
++  };
++  // Whole cover: every probe point of the part inside the viewport hits something that is neither the element nor around it.
++  const covered = (element: Element): boolean => {
++    const rect = element.getBoundingClientRect();
++    const left = Math.max(rect.left, 0), right = Math.min(rect.right, window.innerWidth);
++    const top = Math.max(rect.top, 0), bottom = Math.min(rect.bottom, window.innerHeight);
++    if (right - left < 1 || bottom - top < 1) return false;
++    const inset = (from: number, to: number, share: number) => from + (to - from) * share;
++    const points = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]] as const;
++    return points.every(([x, y]) => {
++      const hit = document.elementFromPoint(inset(left, right, x), inset(top, bottom, y));
++      return hit !== null && hit !== element && !element.contains(hit) && !hit.contains(element);
++    });
++  };
++  if (phase === 'start') {
++    const started: Walk = { active: document.activeElement, scroll: [window.scrollX, window.scrollY], stops: [], looks: [], covered: [], idle: 0 };
++    Reflect.set(window, key, started);
++    (document.activeElement as HTMLElement | null)?.blur?.();
++    return 'started';
++  }
++  const walk = Reflect.get(window, key) as Walk | undefined;
++  if (walk === undefined) return phase === 'compare' ? [] : 'done';
++  if (phase === 'stop') {
++    const element = document.activeElement;
++    if (element === null || element === document.body || element === document.documentElement) {
++      // Focus left the document once per cycle; twice in a row means nothing on the page takes it.
++      walk.idle += 1;
++      return walk.idle > 1 ? 'done' : 'next';
++    }
++    walk.idle = 0;
++    if (walk.stops.includes(element)) return 'done';
++    walk.stops.push(element);
++    walk.looks.push(look(element));
++    walk.covered.push(covered(element));
++    return 'next';
++  }
++  if (phase === 'compare') {
++    (document.activeElement as HTMLElement | null)?.blur?.();
++    const findings: AccessibilityFinding[] = [];
++    walk.stops.forEach((element, index) => {
++      if (!element.isConnected || element instanceof HTMLIFrameElement) return;
++      if (walk.covered[index] === true) findings.push({ rule: 'focus-obscured', wcag: '2.4.11', element: describe(element), detail: 'is covered whole by other content while it has keyboard focus' });
++      if (look(element) === walk.looks[index]) findings.push({ rule: 'focus-visible', wcag: '2.4.7', element: describe(element), detail: 'looks the same with and without keyboard focus' });
++    });
++    return findings;
++  }
++  if (walk.active instanceof HTMLElement && walk.active !== document.body && walk.active.isConnected) walk.active.focus({ preventScroll: true });
++  else (document.activeElement as HTMLElement | null)?.blur?.();
++  window.scrollTo(walk.scroll[0], walk.scroll[1]);
++  Reflect.deleteProperty(window, key);
++  return 'restored';
++}
+diff --git a/packages/web/src/browser.ts b/packages/web/src/browser.ts
+index 8f72e5672..c6ef948b7 100644
+--- a/packages/web/src/browser.ts
++++ b/packages/web/src/browser.ts
+@@ -37,6 +37,7 @@ import {
+   type EngineStepFactory,
+   type ViewportSize,
+ } from '@e2e-dev/core/engine';
++import { accessibilityRules, auditAccessibility, auditPasses, describeAudit, type AccessibilityOptions } from './accessibility.ts';
+ import { classifyInputError } from './actions.ts';
+ import {
+   clockInstallLabel,
+@@ -293,6 +294,16 @@ export interface BrowserExpectation {
+   toHaveTitle(expected: TextMatch, options?: { timeout?: number }): Promise<void>;
+   /** Waits for the target's `class` attribute to match: a string is the whole normalized class list, a RegExp is tested against it. */
+   toHaveClass(target: Locator, expected: TextMatch, options?: { timeout?: number }): Promise<void>;
++  /**
++   * Waits for the shown tab to pass a deterministic WCAG 2.2 AA audit, with
++   * no model call: the page has a language, a title, and zoom; controls,
++   * images, and links have names that say what they do; tables have headers
++   * and `aria-expanded` tells the truth; everything clickable takes keyboard
++   * focus in page order; keyboard focus is visible and uncovered; pointer
++   * targets are 24 by 24 CSS pixels or spaced; and passwords take a paste. `rules` runs a subset. The failure lists
++   * each finding with its WCAG criterion and element.
++   */
++  toBeAccessible(options?: AccessibilityOptions): Promise<void>;
+ }
+ 
+ /**
+@@ -936,6 +947,18 @@ export function createBrowser(surface: PlaywrightSurface, step: EngineStepFactor
+           });
+         },
+       ),
++      toBeAccessible: step<[options?: AccessibilityOptions], void>(
++        { name: `${prefix}toBeAccessible`, kind: 'assertion', label: (options) => (options?.rules ?? []).join(', '), timeout: (options) => timeoutOption(options) ?? 'assertion' },
++        async (call, options) => {
++          validate('toBeAccessible', options, ['rules', 'timeout']);
++          const rules = accessibilityRules(`${prefix}toBeAccessible`, options);
++          await poll(call, what('toBeAccessible'), `no accessibility findings (${rules.join(', ')})`, async (read) => {
++            const audit = await surface.guard(read, 'accessibility audit', (operation) =>
++              surface.onTab(operation, ({ page }) => auditAccessibility(page, rules, operation)));
++            return { matches: auditPasses(audit), observed: describeAudit(audit) };
++          });
++        },
++      ),
+     };
+   };
+ 
+diff --git a/packages/web/src/engine-entry.ts b/packages/web/src/engine-entry.ts
+index e35c02c6f..0722cd479 100644
+--- a/packages/web/src/engine-entry.ts
++++ b/packages/web/src/engine-entry.ts
+@@ -47,4 +47,5 @@ export type { WebMcpTool } from './webmcp.ts';
+ 
+ export type { FrameScreen, WebApp, WebContext, WebContextMembers, WebExtension, WebFixtures, WebScreen, WebScreenMembers } from './fixtures.ts';
+ export type { GotoOptions } from './page-members.ts';
++export type { AccessibilityOptions, AccessibilityRule } from './accessibility.ts';
+ 
+diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
+new file mode 100644
+index 000000000..6744c400d
+--- /dev/null
++++ b/packages/web/tests/integration/accessibility.test.ts
+@@ -0,0 +1,220 @@
++/**
++ * `expect(context).toBeAccessible()` reads a real page: each rule fails a
++ * page with the defect it names, as the agent and the locators never do, and
++ * passes the same page fixed, so a green audit is not a missed defect and a
++ * red one is not a false alarm. The audit leaves focus and scroll as it
++ * found them.
++ */
++
++import { afterAll, beforeAll, describe, expect, it } from 'vitest';
++import type { BrowserExpectation } from '../../src/index.ts';
++import { surfaceOf } from '../../src/index.ts';
++import type { PlaywrightSurface } from '../../src/surface.ts';
++import { appAt, browserOf, call, openHandle, startWorker, type OpenedHandle } from '../helpers/harness.ts';
++import type { WebWorker } from '../../src/worker.ts';
++
++/** A checkout form with every rule's defect, each marked with what fixes it. */
++const BROKEN = `<!doctype html><html lang="en"><title>Checkout</title>
++<style>*:focus { outline: none } .icon { width: 18px; height: 18px; padding: 0 } .pay { cursor: pointer }</style>
++<main>
++  <h1>Checkout</h1>
++  <input placeholder="Email">
++  <button class="icon">−</button><button class="icon">+</button>
++  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40">
++  <div class="pay" onclick="this.textContent = 'Paid'">Place order</div>
++</main>`;
++
++const FIXED = `<!doctype html><html lang="en"><title>Checkout</title>
++<style>.icon { min-width: 24px; min-height: 24px; margin: 4px } :focus-visible { outline: 3px solid #1a5fb4 }</style>
++<main>
++  <h1>Checkout</h1>
++  <label>Email <input placeholder="you@example.test" autocomplete="email"></label>
++  <button class="icon" aria-label="Remove one">−</button><button class="icon" aria-label="Add one">+</button>
++  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40" alt="Snow globe">
++  <button onclick="this.textContent = 'Paid'">Place order</button>
++  <p>Read the <a href="/terms">terms</a> before you pay.</p>
++</main>`;
++
++describe('expect(context).toBeAccessible', () => {
++  let worker: WebWorker;
++  let opened: OpenedHandle;
++  let handle: PlaywrightSurface;
++  beforeAll(async () => {
++    ({ worker } = await startWorker({}, { app: appAt(undefined, { site: 'example.test' }) }));
++    opened = await openHandle(worker);
++    handle = opened.handle;
++    await handle.navigate({ url: 'about:blank' }, call());
++  });
++  afterAll(async () => {
++    await opened?.close();
++    await worker?.dispose({ signal: AbortSignal.timeout(10_000) });
++  });
++
++  const expectation = (): BrowserExpectation =>
++    Reflect.get(browserOf(handle, [], { assertion: 1_000 }), Symbol.for('e2e.expectation.v1')) as BrowserExpectation;
++  const failure = async (run: Promise<void>): Promise<string> => {
++    const error = await run.then(() => undefined, (cause: unknown) => cause);
++    expect(error).toMatchObject({ code: 'ASSERTION_FAILED' });
++    return (error as Error).message;
++  };
++
++  it('passes a page with none of the defects', async () => {
++    await surfaceOf(handle)!.page().setContent(FIXED);
++    await expectation().toBeAccessible();
++  });
++
++  it('passes a page left to the default browser styles', async () => {
++    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>Plain</title>
++      <main><h1>Account</h1><label>Name <input></label> <label><input type="checkbox"> Remember me</label>
++      <p><button>Save</button></p><p>See the <a href="/docs">docs</a>.</p></main>`);
++    await expectation().toBeAccessible();
++  });
++
++  it('names each defect with its WCAG criterion and element', async () => {
++    await surfaceOf(handle)!.page().setContent(BROKEN);
++    const message = await failure(expectation().toBeAccessible({ timeout: 300 }));
++    expect(message).toContain('1.3.1, 3.3.2 name: textbox "Email" has no label; a placeholder is not one');
++    expect(message).toContain('2.4.6, 4.1.2 name: button "−" is named only "−"');
++    expect(message).toContain('1.1.1 name: <img role=image> has no text alternative');
++    expect(message).toContain('2.1.1 keyboard: <div> "Place order" takes a click but cannot take keyboard focus');
++    expect(message).toContain('2.4.7 focus-visible: textbox "Email" looks the same with and without keyboard focus');
++    expect(message).toContain('2.5.8 target-size: button "+" is 18x18 px');
++    expect(message).not.toContain('document:');
++  });
++
++  it('runs only the rules asked for', async () => {
++    await surfaceOf(handle)!.page().setContent(BROKEN);
++    const message = await failure(expectation().toBeAccessible({ rules: ['keyboard'], timeout: 300 }));
++    expect(message).toContain('1 accessibility finding\n');
++    expect(message).toContain('2.1.1 keyboard');
++    await expectation().not.toBeAccessible({ rules: ['target-size'] });
++  });
++
++  it('keeps a role="button" with no tabindex out of the keyboard, but not a roving tab stop', async () => {
++    const page = surfaceOf(handle)!.page();
++    await page.setContent(`<!doctype html><div role="button">Save</div>
++      <div role="tablist"><button role="tab" tabindex="0">One</button><button role="tab" tabindex="-1">Two</button></div>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['keyboard'], timeout: 300 }));
++    expect(message).toContain('button "Save" has a widget role but cannot take keyboard focus');
++    expect(message).not.toContain('"Two"');
++  });
++
++  it('spares a small target spaced clear of the others', async () => {
++    await surfaceOf(handle)!.page().setContent(`<!doctype html>
++      <button style="width: 16px; height: 16px; padding: 0" aria-label="Close">x</button>
++      <p style="margin-top: 40px"><button>Continue</button></p>`);
++    await expectation().toBeAccessible({ rules: ['target-size'] });
++  });
++
++  it('gives focus and scroll back after the Tab walk', async () => {
++    const page = surfaceOf(handle)!.page();
++    await page.setContent(FIXED.replace('</main>', '<div style="height: 3000px"></div></main>'));
++    await page.getByRole('button', { name: 'Add one' }).focus();
++    await page.evaluate(() => window.scrollTo(0, 500));
++    await expectation().toBeAccessible({ rules: ['focus-visible'] });
++    expect(await page.evaluate(() => [document.activeElement?.getAttribute('aria-label'), window.scrollY])).toEqual(['Add one', 500]);
++  });
++
++  it('names a page with no language, no title, and zoom blocked', async () => {
++    await surfaceOf(handle)!.page().setContent(`<html><head><meta name="viewport" content="width=device-width, user-scalable=no"></head>
++      <body><p>Hello</p></body></html>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['document'], timeout: 300 }));
++    expect(message).toContain('3.1.1 document: <html> has no lang');
++    expect(message).toContain('2.4.2 document: <title> is missing or empty');
++    expect(message).toContain('1.4.4 document: <meta name=viewport> blocks zoom');
++  });
++
++  it('names a positive tabindex and a focused control a sticky bar covers', async () => {
++    const page = surfaceOf(handle)!.page();
++    await page.setContent(`<!doctype html><html lang="en"><title>Sticky</title>
++      <style>:focus-visible { outline: 3px solid #000 } .bar { position: fixed; bottom: 0; left: 0; right: 0; height: 80px; background: #fff }</style>
++      <div style="height: 2000px"></div><button tabindex="3">Pay</button><div class="bar">Order today</div>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['focus-order', 'focus-obscured'], timeout: 300 }));
++    expect(message).toContain('2.4.3 focus-order: button "Pay" has tabindex=3');
++    expect(message).toContain('2.4.11 focus-obscured: button "Pay" is covered whole by other content');
++    await page.setContent(FIXED.replace('</main>', '<div style="height: 2000px"></div><button>Pay</button></main>'));
++    await expectation().toBeAccessible({ rules: ['focus-order', 'focus-obscured'] });
++  });
++
++  it('names vague links, a table with no headers, a stale aria-expanded, a hover-only tooltip, and a password that refuses paste', async () => {
++    const page = surfaceOf(handle)!.page();
++    await page.setContent(`<!doctype html><html lang="en"><title>Help</title>
++      <p>For the terms <a href="/terms">click here</a>. <a href="/help">More…</a></p>
++      <button id="toggle" aria-expanded="false" aria-controls="faq" onclick="faq.hidden = !faq.hidden">Shipping</button>
++      <div id="faq" hidden><table><tr><td>Country</td><td>Price</td></tr><tr><td>Poland</td><td>$5</td></tr></table></div>
++      <span style="cursor: help" onmouseenter="this.title = 'Ships in 2 days'">ⓘ</span>
++      <input type="password" aria-label="Password" onpaste="event.preventDefault()">`);
++    let message = await failure(expectation().toBeAccessible({ rules: ['link-purpose', 'structure', 'state', 'keyboard', 'authentication'], timeout: 300 }));
++    expect(message).toContain('2.4.4, 2.4.9 link-purpose: link "click here" says nothing of where it goes');
++    expect(message).toContain('link-purpose: link "More…"');
++    expect(message).toContain('2.1.1, 1.4.13 keyboard: <span> "ⓘ" shows content on hover but cannot take keyboard focus');
++    expect(message).toContain('3.3.8 authentication: textbox "Password" refuses a paste');
++    // The table and the stale state show once the panel opens.
++    expect(message).not.toContain('structure:');
++    await page.locator('#toggle').click();
++    message = await failure(expectation().toBeAccessible({ rules: ['structure', 'state'], timeout: 300 }));
++    expect(message).toContain('1.3.1 structure: <table> starting "Country | Price" is a 2-row data table with no header cells');
++    expect(message).toContain('4.1.2 state: button "Shipping" says aria-expanded=false, but what it controls is shown');
++    await page.setContent(`<!doctype html><html lang="en"><title>Help</title>
++      <p><a href="/terms">Gift card terms</a></p>
++      <button aria-expanded="true" aria-controls="faq">Shipping</button>
++      <div id="faq"><table><tr><th>Country</th><th>Price</th></tr><tr><td>Poland</td><td>$5</td></tr></table></div>
++      <button style="cursor: help" aria-describedby="tip">ⓘ</button><span id="tip" role="tooltip" hidden>Ships in 2 days</span>
++      <input type="password" aria-label="Password">`);
++    await expectation().toBeAccessible({ rules: ['link-purpose', 'structure', 'state', 'keyboard', 'authentication'] });
++  });
++
++  it('names faint text, red-only errors, fields with no autocomplete, endless motion, a fixed minimum width, clipped text, a drag-only slider, and missing structure', async () => {
++    const page = surfaceOf(handle)!.page();
++    await page.setContent(`<!doctype html><html lang="en"><title>Shop</title>
++      <style>
++        body { min-width: 1100px } .faint { color: #b5b5b5 } .bad { border: 2px solid #e00 } input { border: 1px solid #888 }
++        .snow { width: 300px; height: 100px; animation: fall 9s linear infinite } @keyframes fall { to { transform: translateY(20px) } }
++        .desc { width: 260px; height: 21px; overflow: hidden; font-size: 14px; line-height: 1.2; margin: 0 } .title { font-size: 24px; font-weight: 700 }
++        .slider { width: 200px; height: 28px; cursor: grab }
++      </style>
++      <div class="title">Your cart</div>
++      <p class="faint">Free shipping from $50</p>
++      <form><input name="email" aria-label="Email" autocomplete="off"><input class="bad" name="zip" aria-label="Postal code" autocomplete="postal-code"></form>
++      <div class="snow"></div>
++      <p class="desc">Soft and cuddly, with a velvet red nose.</p>
++      <div class="slider"></div>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['landmarks', 'contrast', 'errors', 'input-purpose', 'motion', 'reflow', 'text-spacing', 'keyboard'], timeout: 300 }));
++    for (const line of [
++      '1.3.1, 2.4.1 landmarks: <body> has no main landmark',
++      '1.3.1, 2.4.6 landmarks: <body> has no heading',
++      '1.3.1 landmarks: <div> "Your cart" looks like a heading but is not one',
++      '1.4.3 contrast: <p> "Free shipping from $50" has contrast 2.0',
++      '1.4.1, 3.3.1 errors: textbox "Postal code" is drawn as invalid in red only',
++      '1.3.5 input-purpose: textbox "Email" collects email but its autocomplete is "off"',
++      '2.2.2 motion: <div> moves forever',
++      '1.4.10 reflow: <body> has min-width 1100px',
++      '1.4.12 text-spacing: <p> "Soft and cuddly, with a velvet red nose." cuts its text off',
++      '2.1.1, 2.5.7 keyboard: <div> works only by dragging',
++    ]) expect(message).toContain(line);
++    await page.setContent(`<!doctype html><html lang="en"><title>Shop</title>
++      <style>
++        .muted { color: #6b6560 } input { border: 1px solid #888 } .bad { border: 2px solid #e00 }
++        .spinner { width: 16px; height: 16px; animation: spin 1s linear infinite } @keyframes spin { to { transform: rotate(1turn) } }
++        .desc { min-height: 21px; font-size: 14px; margin: 0 }
++      </style>
++      <main><h2>Your cart</h2><p class="muted">Free shipping from $50</p>
++      <form><input name="email" type="email" aria-label="Email" autocomplete="email">
++        <input class="bad" name="zip" aria-label="Postal code" autocomplete="postal-code" aria-invalid="true" aria-describedby="zip-error"><p id="zip-error">Use the format 00-000</p></form>
++      <div class="spinner"></div><p class="desc">Soft and cuddly, with a velvet red nose.</p>
++      <input type="range" aria-label="Delivery day"></main>`);
++    await expectation().toBeAccessible({ rules: ['landmarks', 'contrast', 'errors', 'input-purpose', 'motion', 'reflow', 'text-spacing', 'keyboard'] });
++  });
++
++  it('never passes on a Tab walk its budget cut short', async () => {
++    const buttons = Array.from({ length: 150 }, (_, index) => `<button>Item ${index}</button>`).join('');
++    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>Long</title>${buttons}`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['focus-visible'], timeout: 100 }));
++    expect(message).toContain('the Tab walk ran out of time before it went round the page');
++  });
++
++  it('refuses an unknown rule before it reads the page', async () => {
++    await expect(expectation().toBeAccessible({ rules: ['colour' as never] })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
++    await expect(expectation().toBeAccessible({ rules: [] })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
++  });
++});
+diff --git a/skills/e2e/references/writing-tests.md b/skills/e2e/references/writing-tests.md
+index 35997543c..aa35e6ae5 100644
+--- a/skills/e2e/references/writing-tests.md
++++ b/skills/e2e/references/writing-tests.md
+@@ -457,6 +457,14 @@ await expect(loadOrder(-1)).rejects.toThrow(NotFoundError); // resolves/rejects:
+   without comparing. `{ clip: { x, y, width, height } }` compares
+   one rectangle, and on the web and Electron `{ fullPage: true }` the whole page;
+   `app.screenshot(label, options)` takes the same two.
++- Accessibility (web): `await expect(context).toBeAccessible()` audits the
++  tab with no model call: unnamed controls and placeholder-only fields,
++  clickable elements Tab can't reach, invisible or covered focus, positive
++  tabindex, targets under 24x24 px, "click here" links, tables with no
++  headers, a stale `aria-expanded`, hover-only tooltips, passwords that block
++  paste, and no `lang`, no title, or zoom blocked (WCAG 2.2 AA). Open a
++  collapsed panel before asserting to audit what's in it. `{ rules: ['keyboard'] }` runs a subset. The
++  agent and locators click a `<div>` like a button, so only this catches it.
+ 
+ Every matcher and option: Full reference: docs/reference/expect.mdx.
+ 
+-- 
+2.43.0
+
