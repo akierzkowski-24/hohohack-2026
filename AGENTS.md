@@ -5,11 +5,11 @@ Read this file, PLAN.md, and the notes file of your task (`notes/task-N.md`) bef
 ## Context
 - Event: Ho Ho Hack (AI Safety & Agentic AI), Warsaw, 12.12.2026, Centrum Kreatywności Targowa (ul. Targowa 56). Theme: "Don't let AI steal Christmas". Runs mostly in Polish, some materials in English.
 - Organisers: Econverse, Innovis VC, Global Polish Student Society. Strategic partners: E2E, Zowie, Anthropic.
-- Day: 09:30 arrive, 10:00 opening, 10:30 team forming, 11:00–15:00 hacking, 15:00 pizza, 16:00–20:00 hacking, 20:00 jury reviews every project, 20:45 three finalists announced, 20:50 finalist pitches (3 min + 5 min Q&A), 21:25 awards.
-- Our rule: feature freeze 19:00 (official hacking ends 20:00); the last hour is for bug fixes, backup video and pitch.
-- Judging: each juror gives up to 28 points for usefulness, innovation, feasibility and presentation. Top 3 by average reach the final. Prize pool 14,500 USD (tokens included).
+- Day: 10:30 e2e walkthrough, 11:00–15:00 hacking, 15:00–16:00 lunch, 16:00–19:30 hacking, **19:30 hand-in (tag the commit; later commits are not judged)**, 19:30–20:00 checker counts rule points, 20:00–20:45 top 6 meet the jury, 20:45 six finalists pitch 3 min on stage, then awards.
+- Our rule: feature freeze 18:30; the last hour is for bug fixes, the red-run recording (`--video on`, max 2 min), README and the form.
+- Judging (Challenge I): 100 points = Risk reduced ×8 + Does it work ×8 + Real next step ×4 (each 1–5), plus measured rule points. −10 for a claimed pass that fails live. Details: CHALLENGE.md.
 - Goal: a working demo with evidence (numbers), not a complete product.
-- Challenge: two to choose from, one backed by E2E and one by Zowie. Which one: TODO (fill in at 10:30).
+- Challenge: **Challenge I (e2e)**: build our own agent product, 3 "must work" tests + 3 "never" rules proven green with the safeguard on and red with it off. Read CHALLENGE.md, then TESTING.md.
 - Model access: Claude API tokens from the Claude Console (platform.claude.com), claimed by each participant before the event. Keys go in `.env`.
 - Possibly useful: [e2e](https://github.com/e2e-inc/e2e), the E2E partner's open-source agentic testing framework for web and mobile apps (npm `e2e`). Tests can mix natural-language agent steps with normal assertions, and `npx e2e mcp` lets a coding agent drive the running app. Worth a look for the E2E challenge, or to produce pass-rate numbers for the pitch.
 
@@ -59,3 +59,4 @@ Rules for running more than one agent:
 - `evals/` : test cases and eval scripts that produce the numbers for the pitch
 
 End-to-end tests use e2e; read .agents/skills/e2e/SKILL.md before writing or running one.
+E2E track: read TESTING.md (testing rules, and what upstream e2e already tests or is building) before proposing or testing anything.

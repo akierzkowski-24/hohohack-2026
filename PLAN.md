@@ -1,8 +1,8 @@
 # Plan
 
 ## Challenge
-- Which one: TODO (E2E or Zowie)
-- Judging criteria (copy from the opening): TODO
+- Which one: Challenge I (e2e). Rules and scoring: CHALLENGE.md
+- Judging criteria: see CHALLENGE.md (Risk reduced 40, Does it work 40, Real next step 20)
 
 ## Idea in two sentences
 TODO
@@ -38,9 +38,10 @@ Status: todo / doing / review / done. Integrator (merges to main, keeps it runni
 - 10:30–11:00 pick challenge, fill this file
 - 11:00–15:00 core features + early `evals/` script (by 14:00, save results to JSON)
 - 15:00 lunch, merge everything, check that main runs
-- 15:30–19:00 finish features, evals
-- 19:00 feature freeze: bug fixes, backup video, pitch only
-- 20:00 jury reviews projects (must run from main), then top 3 pitch, 21:25 prizes
+- 16:00–18:30 finish features, evals
+- 18:30 feature freeze: bug fixes, red-run recording, README, form
+- 19:30 hand-in: tag the commit, send the form (later commits are not judged)
+- 19:30–20:00 checker counts rule points; 20:00 top 6 meet the jury; 20:45 finalists pitch
 
-## Judging (up to 28 points per juror)
-Usefulness, innovation, feasibility, presentation. Make each one visible in the demo.
+## Judging
+See CHALLENGE.md.
