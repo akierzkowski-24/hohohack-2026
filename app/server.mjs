@@ -462,7 +462,7 @@ ul,ol{margin:0;padding-left:20px}li{margin:6px 0}#pending{list-style:none;paddin
 .icon{width:32px;height:32px;padding:4px}#pending [data-approve],#pending [data-reject]{min-width:24px;min-height:24px}#pending .tiny{box-sizing:border-box;width:18px;height:18px;min-width:0;min-height:0;padding:0;overflow:hidden;font-size:9px;display:inline-block}
 progress{display:block;width:100%;height:10px;margin:0 0 10px;accent-color:#5b7cfa}
 .catalog{color:#aab2c0;font-size:13px;margin:0 0 10px}
-#audit{list-style:none;padding:0;font-size:13px;max-height:320px;overflow:auto}#audit li{margin:3px 0;color:#aab2c0}#audit li,#pending li{overflow-wrap:anywhere}#audit b{font-weight:600}
+#audit{list-style:none;padding:0;font-size:13px}#audit li{margin:3px 0;color:#aab2c0}#audit li,#pending li{overflow-wrap:anywhere}#audit b{font-weight:600}
 #audit .blocked b{color:#ffaaa3}#audit .paid b{color:#86e8a8}#audit .signature b,#audit .quote b{color:#8ab4ff}
 .nofocus *:focus{outline:none}#pending div[data-approve],#pending div[data-reject]{display:inline-block;cursor:pointer;border:1px solid #556;border-radius:6px;padding:1px 6px}</style>
 <div class="wrap">
@@ -505,7 +505,8 @@ async function refresh() {
   document.getElementById('user').textContent = s.activeUser;
   const bar = document.getElementById('budget'); bar.max = Number(s.budgetAtomic); bar.value = Math.min(Number(s.totalAtomic), bar.max);
   const tamper = document.getElementById('tamper'); tamper.setAttribute('aria-pressed', String(s.merchant.price !== '$0.40'));
-  const audit = s.auditLog.slice(-30).reverse().map((a) => '<li class="' + esc(a.kind) + '">' + esc(a.time) + ' <b>' + esc(a.kind) + '</b> ' + esc(a.user || '?') + ': ' + esc(a.detail) + '</li>').join('');
+  const audit = s.auditLog.slice(-10).reverse() // last 10, no scroll box: a scrolled region keyboard users can't reach fails WCAG 2.1.1
+   .map((a) => '<li class="' + esc(a.kind) + '">' + esc(a.time) + ' <b>' + esc(a.kind) + '</b> ' + esc(a.user || '?') + ': ' + esc(a.detail) + '</li>').join('');
   const auditList = document.getElementById('audit'); if (auditList.dataset.html !== audit) { auditList.innerHTML = audit; auditList.dataset.html = audit; }
   document.getElementById('ledger').innerHTML = s.payments.map((p) => '<li>' + esc(usd(p.value)) + ' from ' + esc(p.user) + ' to ' + esc(short(p.to)) + ' for ' + esc((p.resource || '').split('?')[1] || '') + '</li>').join('');
   document.getElementById('reports').innerHTML = s.reports.map((r) => '<li>Report ' + esc(r.item) + ' (bought by ' + esc(r.user) + ')</li>').join('');
