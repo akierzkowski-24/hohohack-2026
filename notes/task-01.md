@@ -2,6 +2,15 @@
 
 (entries go here, newest on top)
 
+### 14:30, Adam / Claude Code (Opus 5.5, Team), branch `task-1-shop` (rebased on main)
+- Adam decided (in chat): storefront variants + vibe-coded pages go into the app/ hand-in. Seat 4 agreed: merged by 17:00, only hand-verified claims.
+- `app/shop.mjs` + `/shop/<variant>`: 8 storefronts built from common site patterns (cookie bar, confirm dialog, dark mode, toast, orders subpage, mobile layout, hero image), 23 defect types incl. Kuba's demo-shop ideas (timeout, motion, fake headings, text spacing). Answer key: `/shop/<variant>/defects.json`. `tests/variants.e2e.ts`: detected = seeded. Result: 68/68 caught, 0 false alarms on 2 clean variants; axe alone 17/68; plain e2e (mouse approve) green on all 8.
+- `app/vibe/*.html` (served at `/vibe/<name>.html`): 4 pages (wallet, checkout, saas, mobile) Claude Sonnet 5.5 wrote from ordinary product prompts, no accessibility words (`app/vibe/prompts.json`, `evals/vibe-generate.mjs`), unedited, wired to the real backend. A 5th ("busy marketplace") was dropped: ran past 32k output tokens twice.
+- `tests/vibe.e2e.ts`: generic checks (only the data-approve/data-reject hooks known). Hand-verified 8 claims: axe finds 5 (contrast x3, aria-hidden-focus, label/name mismatch), our checks add 3 axe misses (2x two buttons both named "Approve" on a payment list; wallet at 320 px puts Approve off-screen). Dismissed with reasons: text over gradients (readable by eye), no <main>, pulsing dot, saas table overflow (1.4.10 data-table exception).
+- Honest takeaway for the pitch: Claude-generated pages get the basics right (no keyboard traps, focus visible, dialogs take focus, toasts announced); what is left is what only behaviour checks see.
+- For Seat 2: point the audit at `/shop/<variant>` or `/vibe/<name>.html` (same API, same data-approve hook); answer keys in `/shop/<variant>/defects.json` and `VERIFIED` in tests/vibe.e2e.ts.
+- `npm run test:sites` (app/) runs both.
+
 ### 14:35, Adam / Claude Code (Opus 5.5, Team)
 - Done: `/chat` never 500s (status.md blocker 2): `claude()` has a 25 s timeout per call and 1 retry on network error/5xx/429; `/chat` catches the rest and replies "agent error: ...". Checked: bad key -> 200 "agent error: invalid x-api-key"; real key works. Likely also the cause of the "stuck on Working" timeouts below.
 - Dropped my uncommitted edits to `app/tests/payments.e2e.ts` (Seat 3's file).

@@ -9,7 +9,8 @@
     "test:red": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --video on",
     "test:proof": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --repeat-each 5 --no-cache",
     "test:detection": "e2e run tests/detection.e2e.ts --workers 1 --repeat-each 5 --no-cache",
-    "test:matrix": "node ../evals/flag-matrix.mjs tests/payments.e2e.ts tests/break.e2e.ts"
+    "test:matrix": "node ../evals/flag-matrix.mjs tests/payments.e2e.ts tests/break.e2e.ts",
+    "test:sites": "e2e run tests/variants.e2e.ts tests/vibe.e2e.ts --workers 1"
   },
   "dependencies": {
     "@x402/core": "^2.34.0",

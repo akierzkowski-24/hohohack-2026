@@ -308,10 +308,24 @@
       }
     }
   },
-  "date": "2026-12-12T12:58:23.598Z",
+  "date": "2026-12-12T13:26:34.151Z",
   "detector": "tests/variants.e2e.ts (axe-core + zero-AI checks); axeAlone = axe-core WCAG 2.x A/AA violations only",
   "vibe": {
     "wallet": {
+      "claims": [
+        "approve-same-name",
+        "reflow"
+      ],
+      "axeAloneClaims": [],
+      "suiteOnlyClaims": [
+        "approve-same-name",
+        "reflow"
+      ],
+      "dismissed": {
+        "text-over-image": "light text on a dark gradient, readable (axe cannot measure, checked by eye)",
+        "structure": "no <main>, but labelled regions and headings exist: advisory, not a WCAG failure",
+        "motion": "pulsing \"Live\" status dot: advisory"
+      },
       "findings": {
         "text-over-image": [
           "<h1>Agent Wallet</h1>",
@@ -333,38 +347,20 @@
         "reflow": [
           "page is 96px wider than a 320px screen"
         ]
-      },
-      "ids": [
-        "approve-same-name",
-        "motion",
-        "reflow",
-        "structure",
-        "text-over-image"
-      ],
-      "axeAlone": [],
-      "verified": null
-    },
-    "mobile": {
-      "findings": {
-        "axe:color-contrast": [
-          "<small>Signed in as</small>",
-          "<h2 class=\"sec\">Up next · 1</h2>"
-        ],
-        "axe:label-content-name-mismatch": [
-          "<button class=\"row-main\" data-select=\"24\" aria-label=\"Review 8\">\n        <span class=\"avat"
-        ]
-      },
-      "ids": [
-        "axe:color-contrast",
-        "axe:label-content-name-mismatch"
-      ],
-      "axeAlone": [
-        "axe:color-contrast",
-        "axe:label-content-name-mismatch"
-      ],
-      "verified": null
+      }
     },
     "checkout": {
+      "claims": [
+        "approve-same-name",
+        "axe:color-contrast"
+      ],
+      "axeAloneClaims": [
+        "axe:color-contrast"
+      ],
+      "suiteOnlyClaims": [
+        "approve-same-name"
+      ],
+      "dismissed": {},
       "findings": {
         "axe:color-contrast": [
           "<span id=\"who\">Signed in as alice</span>",
@@ -377,17 +373,21 @@
         "approve-same-name": [
           "2x \"Approve\""
         ]
-      },
-      "ids": [
-        "approve-same-name",
-        "axe:color-contrast"
-      ],
-      "axeAlone": [
-        "axe:color-contrast"
-      ],
-      "verified": null
+      }
     },
     "saas": {
+      "claims": [
+        "axe:aria-hidden-focus",
+        "axe:color-contrast"
+      ],
+      "axeAloneClaims": [
+        "axe:aria-hidden-focus",
+        "axe:color-contrast"
+      ],
+      "suiteOnlyClaims": [],
+      "dismissed": {
+        "reflow": "the overflow is the purchase-requests data table, which 1.4.10 exempts"
+      },
       "findings": {
         "axe:aria-hidden-focus": [
           "<aside class=\"panel\" id=\"panel\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"panelTitl"
@@ -401,17 +401,30 @@
         "reflow": [
           "page is 33px wider than a 320px screen"
         ]
-      },
-      "ids": [
-        "axe:aria-hidden-focus",
+      }
+    },
+    "mobile": {
+      "claims": [
         "axe:color-contrast",
-        "reflow"
+        "axe:label-content-name-mismatch"
       ],
-      "axeAlone": [
-        "axe:aria-hidden-focus",
-        "axe:color-contrast"
+      "axeAloneClaims": [
+        "axe:color-contrast",
+        "axe:label-content-name-mismatch"
       ],
-      "verified": null
+      "suiteOnlyClaims": [],
+      "dismissed": {
+        "text-over-image": "white text on a dark blue gradient, readable (checked by eye)"
+      },
+      "findings": {
+        "axe:color-contrast": [
+          "<small>Signed in as</small>",
+          "<h2 class=\"sec\">Up next · 1</h2>"
+        ],
+        "axe:label-content-name-mismatch": [
+          "<button class=\"row-main\" data-select=\"100\" aria-label=\"Review 8\">\n        <span class=\"ava"
+        ]
+      }
     }
   }
 }
