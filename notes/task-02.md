@@ -1,5 +1,10 @@
 # Task 2 notes (Seat 2: accessibility engine)
 
+### 13:45, Jakub / Claude (Claude Code)
+- Done: full matrix, 5 live runs per row (--repeat-each 5 --no-cache), in `evals/results/a11y-detection.json`. Combined suite: 4/4 breaks caught 5/5, 0/5 false alarms. axe alone: 2/4 (misses keyboard + targetSize). Plain locators: 0/4. agent.assert (vision): fails all 4 breaks but also 5/5 on the fixed page (inconclusive), so it cannot separate broken from fixed.
+- Next step: when Seat 1 merges keyboard/targetSize flags, rerun `cd app && node a11y-audit.mjs --matrix` on main to replace the numbers (they were measured with the patch below applied locally).
+- Gotchas: none new.
+
 ### 13:20, Jakub / Claude (Claude Code)
 - Done: `app/tests/a11y.ts` (axe WCAG 2.0–2.2 + 4.1.2 control roles + keyboard-only Tab walk 2.1.1 + visible focus 2.4.7 + 2.5.8 target size with the spacing exception, zero AI), `app/tests/detection.e2e.ts` (4 columns: plain locators, agent.assert with vision, axe alone, combined; BREAK=labels|contrast|keyboard|targetSize, FIXED=1), `app/a11y-audit.mjs` (standalone audit of a running app incl. Tab+Enter approval checked on the ledger; `--matrix` writes `evals/results/a11y-detection.json`).
 - In progress: full 5× `--no-cache` matrix.

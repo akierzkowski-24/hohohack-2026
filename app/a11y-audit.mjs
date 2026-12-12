@@ -112,6 +112,11 @@ async function matrix() {
     },
     wcagCriteria: WCAG,
     matrix: rows,
+    // A column is only useful if it fails the broken pages AND passes the fixed one.
+    summary: Object.fromEntries(Object.values(columns).map((c) => [c, {
+      breaksCaughtEveryRun: Object.keys(BREAKS).filter((b) => rows[b]?.[c]?.passed === 0).length + '/' + Object.keys(BREAKS).length,
+      falseAlarmsOnFixedPage: `${(rows.fixed?.[c]?.runs ?? 0) - (rows.fixed?.[c]?.passed ?? 0)}/${rows.fixed?.[c]?.runs ?? 0}`,
+    }])),
     notCoveredByAutomation: NOT_COVERED,
   };
   const file = new URL('../evals/results/a11y-detection.json', import.meta.url);
