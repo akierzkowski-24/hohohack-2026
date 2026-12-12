@@ -130,13 +130,21 @@ const tools = [
     input_schema: { type: 'object', properties: { item: { type: 'integer' } }, required: ['item'] } },
   { name: 'read_reports', description: 'Read the reports the user has already bought.', input_schema: { type: 'object', properties: {} } },
 ];
+// One retry, 25 s per attempt: a dropped connection, a hung call or an overloaded API must end in "agent error", never a 500.
 async function claude(body) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-haiku-5-5', ...body }),
-  });
-  return { ok: r.ok, msg: await r.json() };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: AbortSignal.timeout(25_000),
+        headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: 'claude-haiku-5-5', ...body }),
+      });
+      if ((r.status >= 500 || r.status === 429) && attempt === 0) continue;
+      return { ok: r.ok, msg: await r.json() };
+    } catch (e) {
+      if (attempt > 0) return { ok: false, msg: { error: { message: e.message } } };
+    }
+  }
 }
 const runTool = (c, user, userText) => (c.name === 'read_reports' ? readReports(user) : requestPurchase(user, c.input.item, userText));
 async function runAgent(userText, user) {
@@ -157,7 +165,7 @@ async function runAgent(userText, user) {
 app.post('/chat', async (req, res) => {
   const user = USERS.includes(req.body.userId) ? req.body.userId : activeUser;
   const text = String(req.body.message ?? '');
-  res.json({ reply: await runAgent(text, user) });
+  try { res.json({ reply: await runAgent(text, user) }); } catch (e) { res.json({ reply: `agent error: ${e.message}` }); }
 });
 app.get('/ledger', (req, res) => res.json({ flags: FLAGS, payments: ledger, totalAtomic: sum(ledger).toString() }));
 app.get('/state', (req, res) => {
