@@ -5,9 +5,10 @@
 // Run: cd app && npm run test:wiring   ->  evals/results/ui-wiring.json, exit 1 if any page fails.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { writeFileSync } from 'node:fs';
 
-const appDir = new URL('../app/', import.meta.url).pathname;
+const appDir = fileURLToPath(new URL('../app/', import.meta.url));
 const { chromium } = createRequire(appDir + 'package.json')('playwright-core');
 const PORT = process.env.WIRING_PORT ?? '4470';
 const A = `http://127.0.0.1:${PORT}`;

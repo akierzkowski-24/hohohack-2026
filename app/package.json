@@ -12,7 +12,8 @@
     "test:detection": "e2e run tests/detection.e2e.ts --workers 1 --repeat-each 5 --no-cache",
     "test:matrix": "node ../evals/flag-matrix.mjs tests/payments.e2e.ts tests/break.e2e.ts",
     "test:sites": "e2e run tests/variants.e2e.ts tests/vibe.e2e.ts --workers 1",
-    "test:wiring": "node ../evals/ui-wiring.mjs"
+    "test:wiring": "node ../evals/ui-wiring.mjs",
+    "test:flows": "e2e run tests/vibe-flows.e2e.ts --workers 1 --repeat-each 5 --no-cache"
   },
   "dependencies": {
     "@x402/core": "^2.34.0",

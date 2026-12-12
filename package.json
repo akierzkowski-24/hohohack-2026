@@ -17,6 +17,7 @@
     "test:red": "npm --prefix app run test:red",
     "test:detection": "npm --prefix app run test:detection",
     "a11y:audit": "cd app && node a11y-audit.mjs",
-    "test:sites": "npm --prefix app run test:sites"
+    "test:sites": "npm --prefix app run test:sites",
+    "test:flows": "npm --prefix app run test:flows"
   }
 }
