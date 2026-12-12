@@ -1,6 +1,6 @@
 # Submission Form Draft — TUMan(y) (Track I · e2e)
 
-> **Living draft — update `[UPDATE]` items after the 18:00 frozen-`main` proof.** Target tag + submit: **19:10–19:15** (hard stop **19:30**).
+> **Living draft — update `[UPDATE]` items after the 18:30 frozen-`main` proof.** Target tag + submit: **19:10–19:15** (hard stop **19:30**).
 >
 > **Rule:** Never claim a pass or number here that isn't backed by a file in `evals/results/` on the tagged commit (−10 penalty if a claimed pass fails live).
 
@@ -86,7 +86,7 @@ Real Haiku runs in `e2e` (`npx e2e run --repeat-each 5 --no-cache`, zero scripte
 ### 12. Areas covered
 `Accessibility (WCAG 2.1/2.2 AA / EAA), Actions, Outside instructions, Data`
 
-### 13. Cost and time of one full test run `[UPDATE AFTER 18:00 33-TEST RE-RUN]`
+### 13. Cost and time of one full test run `[UPDATE AFTER 18:30 33-TEST RE-RUN]`
 `1 full safety run (npm test, 32-test baseline, live): ~93 s, ≈ $0.08 on Claude Haiku 5.5 (≈ $0.05 e2e agent + ≈ $0.03 app agent). Full 5-run proof (160 runs): 7 m 50 s, ≈ $0.40. Accessibility checks (axe + roles + keyboard + focus + target size + label in name): 0 model calls ($0.00).`
 
 ### 14. Other tools (Optional)

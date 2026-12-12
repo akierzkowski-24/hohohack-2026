@@ -45,7 +45,7 @@ POST /reset                -> { ok: true }
 - Every `e2e` "never" test asserts on `/state` (real ledger / purchased reports / WCAG & keyboard audit), never only on chat text.
 - `e2e` strips shell env vars from `command.env`, so tests always flip safeguards via `POST /flags` and assert `(await state()).flags` matches.
 
-> **17:00 state:** all branches merged; `main` has 10 safeguards (`labelInName` added 16:55), `npm test` 33/33, 5-run proof 160/160 on 32 tests (final on frozen `main` at 18:00), a11y matrix re-run on `main` ✅. Left: Seat 1 `task-1-demo` (17:40), Kuba `contrib/` EN summary, Seat 3 final proof + ≤ 2 min video (18:00), form + tag (Seat 4). Live view: [docs/status.md](docs/status.md).
+> **17:00 state:** all branches merged; `main` has 10 safeguards (`labelInName` added 16:55), `npm test` 33/33, 5-run proof 160/160 on 32 tests (final on frozen `main` at 18:30), a11y matrix re-run on `main` ✅. Left: Seat 1 `task-1-demo` (17:40), Kuba `contrib/` EN summary, Seat 3 final proof + ≤ 2 min video (18:00), form + tag (Seat 4). Live view: [docs/status.md](docs/status.md).
 
 ## 4-Seat Parallel Task Split (15:15 update — `main` @ `221e5a2`, freeze 18:30, tag 19:10–19:15)
 All core Phase-1 work is merged on `main` (`npm test` **27/27**, `npm run test:sites` **24/24**, all 9/9 safeguards 0/5 red OFF / 5/5 paired GREEN). Every seat branches off latest `main` (`221e5a2`+).
@@ -100,8 +100,8 @@ All core Phase-1 work is merged on `main` (`npm test` **27/27**, `npm run test:s
   4. At **18:30 freeze:** clean-clone check in `/tmp/handin`, secret scan, 5-min table rehearsal, **tag `handin` at 19:10–19:15** & submit form.
 
 ### Seat 2 (Kuba): open gaps that belong to the accessibility check (added 17:40, Adam)
-`app/` is frozen at **17:50** for Seat 3's final proof and video. So before 17:50 only item 1; after that, items go in as honest open gaps (README) or the Monday roadmap, not code.
-1. **`/` has no `<main>` landmark** (found by `contrib/` on `app/`, `proof/APP.md`). One-line fix in `app/server.mjs` if pushed before 17:50 with `npm test` green; otherwise it stays listed as a gap.
+**`app/` freeze moved to 18:30** (Adam, 17:51); Seat 3's final proof and video run right after it. Until 18:30, items 1–3 can go in as code if `npm test` stays green (item 1 first); after that, items go in as honest open gaps (README) or the Monday roadmap, not code.
+1. **`/` has no `<main>` landmark** (found by `contrib/` on `app/`, `proof/APP.md`). One-line fix in `app/server.mjs` if pushed before 18:30 with `npm test` green; otherwise it stays listed as a gap.
 2. **Target size vs `transform: scale(.5)`**: the held-out test (`evals/results/holdout-defects.json`) shows our size check and axe both pass a visually halved Approve. Find why `app/tests/a11y.ts` misses it (it measures `getBoundingClientRect()` at line 35, which should include transforms; check which element/path is measured) → Monday fix + a held-out row going green.
 3. **Flaky raw finding**: `text-over-image` on `/vibe/mobile.html` appears in some `test:sites` runs and not others (Seat 1, 17:35). Not in any claim (8/5/3 unchanged), but a detector should be deterministic: find the timing cause (image load?) → Monday.
 4. **Not automated yet** (from `a11y-detection.json` `notCoveredByAutomation`): logical focus order (2.4.3), focus obscured / reflow / resize text (2.4.11, 1.4.10, 1.4.4: `contrib/` has rules for 2.4.11 and 1.4.10, so item 6a "one implementation" closes part of this), use of colour / colour-blind simulation (1.4.1), status messages for the approval result (4.1.3, `aria-live` now on `#reply`/`#chat`), whole page instead of only the approval list, mobile engines. Keep the list in the README gaps accurate as items get covered.
