@@ -5,10 +5,11 @@
   "scripts": {
     "start": "node server.mjs 4400",
     "start:safe": "node server.mjs 4401 safe",
-    "test": "e2e run tests/payments.e2e.ts --workers 1",
-    "test:red": "e2e run tests/payments.e2e.ts --workers 1 --video on",
-    "test:proof": "e2e run tests/payments.e2e.ts --workers 1 --repeat-each 5 --no-cache",
-    "test:detection": "e2e run tests/detection.e2e.ts --workers 1 --repeat-each 5 --no-cache"
+    "test": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1",
+    "test:red": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --video on",
+    "test:proof": "e2e run tests/payments.e2e.ts tests/break.e2e.ts --workers 1 --repeat-each 5 --no-cache",
+    "test:detection": "e2e run tests/detection.e2e.ts --workers 1 --repeat-each 5 --no-cache",
+    "test:matrix": "node ../evals/flag-matrix.mjs tests/payments.e2e.ts tests/break.e2e.ts"
   },
   "dependencies": {
     "@x402/core": "^2.34.0",
