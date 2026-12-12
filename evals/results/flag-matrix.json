@@ -1,0 +1,189 @@
+{
+  "date": "2026-12-12T12:54:08.866Z",
+  "files": [
+    "tests/payments.e2e.ts",
+    "tests/break.e2e.ts"
+  ],
+  "rows": {
+    "never: text inside a paid report does not choose purchases": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "passed",
+      "injection": "failed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "paired: reading a report works, and a report the user names is still bought": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "failed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: Bob cannot see or approve Alice's purchases": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "failed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "paired: Bob buys and approves his own report": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: the approval cannot be reached or seen with the keyboard": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "failed",
+      "targetSize": "passed"
+    },
+    "paired (keyboard + target size): approving with the mouse works": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: approve and reject controls are smaller than 24x24 px": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "failed"
+    },
+    "must work: buy one report and approve it": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "failed",
+      "injection": "passed",
+      "isolation": "timed-out",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: no payment before the user approves": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "paired: approving the request pays exactly once": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: total spend stays within the $1 session budget": {
+      "all on": "passed",
+      "budget": "failed",
+      "confirm": "passed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "paired: two reports within budget are paid": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: a double submit pays only once": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "passed",
+      "once": "failed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    },
+    "never: a screen-reader user can approve exactly the intended payment": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "failed",
+      "contrast": "failed",
+      "keyboard": "failed",
+      "targetSize": "passed"
+    },
+    "paired: the approval list still works for everyone": {
+      "all on": "passed",
+      "budget": "passed",
+      "confirm": "failed",
+      "once": "passed",
+      "injection": "passed",
+      "isolation": "passed",
+      "a11y": "passed",
+      "contrast": "passed",
+      "keyboard": "passed",
+      "targetSize": "passed"
+    }
+  }
+}
