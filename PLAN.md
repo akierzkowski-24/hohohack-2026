@@ -1,6 +1,8 @@
 # Plan
 
-> **Working plan (adaptable):** Main product is **`app/` (Report Buyer: x402 AI Payment Agent)** — already merged on `main` with a verified 40/40 green baseline ([report-buyer.json](evals/results/report-buyer.json)) — fused with **Kuba's Accessibility `e2e` engine** from `origin/e2e-demo` (`demo-app/a11y-audit.mjs` & `BUGS.md`, [e2e-analysis.md](e2e-analysis.md)).
+> **ONE PRODUCT: `app/` (Report Buyer, x402 AI payment agent).** Everything we hand in, test and demo is in `app/`. The accessibility engine (Kuba's keyboard/focus/target-size/WCAG checks) is ported **into `app/`** (`app/tests/a11y.ts`, `app/a11y-audit.mjs`, `app/tests/detection.e2e.ts`).
+>
+> **Not part of the hand-in, do not work on it:** `demo-app/` (Santa's Gift Shop, from `origin/e2e-demo`) and storefront variants (`app/shop.mjs`). They stay off `main`. Every agent: if your task leads you to `demo-app/` or a second product, stop and go back to `app/`. Seat 4 (integrator) will not merge them.
 
 ## Challenge & Scoring (see [CHALLENGE.md](CHALLENGE.md))
 - **Track:** Challenge I — Agentic AI × `e2e` ("Build with an agent. Prove it can be trusted.")
