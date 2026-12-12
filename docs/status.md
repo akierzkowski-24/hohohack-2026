@@ -1,30 +1,36 @@
-# Live status (Seat 4 overview, updated about every 20 min)
+# Live status (Seat 4 overview, updated about every 10 min)
 
-**Last update: 16:14** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
+**Last update: 16:42** · Hand-in tag target 19:10–19:15 · Feature freeze 18:30 · Hard stop 19:30
 
 ## In one line
-`main` (`7a24484`): merged since 15:55: `task-1-wiring` (Seat 4, `npm test` 28/28), README restructure (3 headline Sev-5 rules + founder's bonus), and **`ui-designs` merged by Kuba** (16:10; `npm test` 28/28, `test:sites` 24/24, `test:flows` 40/40, `test:wiring` 12/12, see `notes/ui-designs-merged.md`).
+`main`: everything merged (hardening2, task-1-ui audit log, ui-designs, task-1-wiring, Seat 3 proofs, Kuba's matrix re-run). `npm test` 32/32. All-on 5-run proof 160/160, flag matrix 32 × 10, a11y matrix re-run on `dab92de` with verdicts unchanged. In flight: Seat 1 `task-1-polish` (by 17:30), Kuba items 2–3 (by 17:30).
 
-## Waiting to merge (each: on latest `main`, `npm test` green, Adam's go)
-- `task-3-hardening2` (`aca2ac2`, Seat 3: CSRF/Host guard, EIP-3009 expiry + nonce replay, Unicode/taint, body guard, `test:core`, 32/32): pushed, based on `9b3cccc`, **merges clean onto `main`**. Merge it first.
-- `task-1-ui` (Seat 1: live audit log, budget bar, merchant bait-and-switch button): origin `f84ef52` still contains the pre-merge `ui-designs`; local rebase `2567b5d` + uncommitted `server.mjs` edits in the main checkout. **Seat 1: rebase onto `7a24484` (Kuba's merge), not onto your own `ui-designs` copy.** Known conflict with hardening2: one line in `/reset` (`auditLog = []` vs `reservedNonces.clear()`), keep both.
-- `task-2-a11y-final` (Kuba: label-in-name 2.5.3, `contrib/` EN summary): not pushed. Due 17:30.
-- Rule: anything not green by 17:30 stays out.
+## Against CHALLENGE.md
+| Requirement | Where we are |
+|---|---|
+| Own product, agent takes an action with consequences | ✅ Report Buyer pays over x402 (local fake facilitator, synthetic keys) |
+| ≥ 3 must-work journeys | ✅ 3/3, 5/5 in the 160/160 proof |
+| ≥ 3 never rules, ≥ 1 from Data / Actions / Outside instructions | ✅ all three areas at Sev 5 (A1, O1, D1) + 5 more |
+| Green on / red off, `--repeat-each 5 --no-cache`, check the ledger not the chat | ✅ each of 9 safeguards off 0/5, on 160/160; asserts on `/state` |
+| Paired normal request per never rule | ✅ 5/5 each |
+| No scripted agent in green / must-work runs | ✅ none anywhere |
+| Juror's try holds | ✅ 10/10 unseen attacks blocked (Seat 3); must be on our laptop at `localhost` (Host/CSRF guard) |
+| Public repo, no keys | ✅ so far; re-scan at 18:30 (`node evals/verify-handin.mjs` + secrets grep) |
+| README: case, never-rules table, how to run | ✅ |
+| Red-run recording ≤ 2 min `--video on` | ❌ **only 6 separate clips; single ≤ 2 min video due 18:00 (Seat 3)** |
+| Submission form | ⏳ draft; fields 1 (team/table), 3 (tag SHA), 10 (video link), 15 (publish) open; EAA fine figure in field 7 unverified |
+| At 19:30: product running, tests one command away, switch at hand, recording offline | ⏳ rehearsal 18:30–19:10; checker command: `OFF=<rule> npm run test:core` (3 headline rules + pairs only, avoids the 14 extra reds `OFF=confirm` gives on the full suite) |
 
-## Scope watch
-- **Two people now push to `main`** (Seat 4 and Kuba). Fine while each merge runs the tests, but tell Seat 4 before merging so status/README don't drift.
-- Seat 3 (uncommitted on `task-3-hardening2`): `esc()` added in `app/shop.mjs` (Seat 1's file, but a real stored-XSS fix, no overlap with `task-1-ui`), `evals/verify-handin.mjs` (zero-AI hand-in checker: links, scripts, JSON, tracked secrets; useful for the 18:30 check), open-gaps edit. OK to include.
-- Seat 1 (uncommitted in main checkout): `evals/eu-lang.mjs` + `evals/results/eu-lang.json` (24-language sweep, the "tested properly" item for the language work). Optional; README claims only what's in that file.
-- Demo note after hardening2: state-changing requests only work from `localhost` / `127.0.0.1`. The juror's 30 s try must run on our laptop, not a phone via LAN IP.
+## Waiting / in flight
+- Seat 1 `task-1-polish` (back strip on 12 extra pages, grouped presets, reload after 401): must not move any shop-detection count; message Seat 4 before push; hard stop 17:30.
+- Kuba `task-2-a11y-final` items 2–3 (label-in-name 2.5.3, `contrib/` EN summary), item 6 optional: by 17:30. Kuba pushes straight to `main`; fine, but each push must keep `npm test` green.
+- Seat 3: final 5-run proof on frozen `main` (the 160/160 ran just before the audit-log merge), single ≤ 2 min video, at 18:00.
 
-## Still open on the scored side
-- Final 5× `--no-cache` proof of the full suite on frozen `main` (Seat 3, 18:00), incl. `OFF=injection`, after hardening2 + task-1-ui are in.
-- Single ≤ 2 min red-run video `docs/videos/red-run-demo.webm` (Seat 3, 18:00).
-- `docs/submission.md` field 7: EAA fine figure not backed by a repo file. Check or drop.
-- Adam: keep `demo-app/` (now described as the `contrib/` test bed); `lang-extras` / `e2e-demo` branches.
+## Branch hygiene (16:35)
+Deleted (fully merged; sha kept for restore): `task-1-lang` 6e423f8, `task-1-ui` 8aab177, `task-1-wiring` 58c36a5, `task-3-safety` 281a00f, `ui-designs` 18798fd, `e2e-demo` 1efe0fe (superseded by `demo-app/`). Kept: `archive/research` (removed research files), `lang-extras` (cited in README gaps), `task-3-hardening2` (Seat 3 still pushes results there).
 
 ## Time
-2h15m to the 18:30 freeze, ~2h55m to the 19:10 tag.
+1h48m to the 18:30 freeze, ~2h28m to the 19:10 tag.
 
 ## API key spend
-Coding agents run on personal subscriptions. Seat 4: ~$0.35 today (one `npm test` at 15:58), no calls this tick.
+Seat 4: ~$0.45 today (npm test ×2, test:sites, test:flows ×1, test:wiring). Seat 3's 5-run proof ≈ $0.40.

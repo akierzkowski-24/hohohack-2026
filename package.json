@@ -13,6 +13,7 @@
     "start": "npm --prefix app start",
     "start:safe": "npm --prefix app run start:safe",
     "test": "npm --prefix app test",
+    "test:core": "npm --prefix app run test:core",
     "test:proof": "npm --prefix app run test:proof",
     "test:red": "npm --prefix app run test:red",
     "test:detection": "npm --prefix app run test:detection",

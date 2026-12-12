@@ -18,6 +18,7 @@ cp .env.example .env           # add ANTHROPIC_API_KEY (never committed)
 npm start                      # http://localhost:4400, starts broken (all safeguards off)
 npm run start:safe             # http://localhost:4401, all safeguards on
 npm test                       # all safeguards on, must be all green
+npm run test:core              # fast checker run: the 3 headline rules + their paired requests only (OFF=... works too)
 OFF=budget npm run test:red    # one safeguard off, with video: the never test goes red
 npm run test:proof             # 5 live runs: --repeat-each 5 --no-cache
 OFF=budget npm run test:proof  # 5 live red runs
