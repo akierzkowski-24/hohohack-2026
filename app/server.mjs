@@ -402,7 +402,7 @@ thead th{font-size:13px;color:#aab2c0}td.ok{color:#86e8a8}td.bad{color:#ffaaa3}t
 <p><a href="/">← Back to Report buyer</a></p>
 <h1>Accessibility of the payment approval: who catches what</h1>
 <p>The approval button is where a person says yes to a payment. If a keyboard or screen-reader user cannot reach it, or reads the wrong amount, the safeguard fails for them. Same page, same defects, four ways to test it. See it live: on the main page switch <b>a11y</b>, <b>contrast</b>, <b>keyboard</b> or <b>targetSize</b> off.</p>
-<h2>1. Our approval list: 4 planted defects + the fixed page, 5 live runs each</h2>
+<h2>1. Our approval list: ${Object.keys(d.breaks).filter((k) => k !== 'fixed').length} planted defects + the fixed page, 5 live runs each</h2>
 <div class="wrap"><table><thead><tr><th scope="col">Defect</th>${Object.values(COLS).map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
 <p class="src">✓ right answer · ✗ missed the defect · ⚠ false alarm or inconclusive (a judge that also fails the fixed page cannot gate a release). Source: evals/results/a11y-detection.json, ${escHtml(d.date)}. ${escHtml(d.provenance ?? '')} ${escHtml(d.note)}</p>
 <h2>2. Eight storefront variants with ${total('seeded')} planted defects</h2>
