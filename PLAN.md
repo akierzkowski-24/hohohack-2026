@@ -1,6 +1,7 @@
 # Plan
 
-> **Working draft — not final:** This plan, API contract, and task split are adaptable. Any teammate or AI agent can update, simplify, or reshape them as the friend's main functionality and test findings become clearer.
+> **IMPORTANT FOR ALL AGENTS — WORKING DRAFT, EASILY CHANGED:**
+> Nothing in this file is final or locked. Treat the idea, API contract, folders, stack, and task split below as a **loose starting proposal** that can be freely changed, simplified, or replaced at any time as the friend's main functionality, `WEB3.md` / eval findings, or team decisions evolve. Do not feel bound by these endpoints, task rows, or file paths — update `PLAN.md` directly if a better direction emerges.
 
 ## Challenge
 - Which one: Challenge I (e2e). Rules and scoring: [CHALLENGE.md](CHALLENGE.md)
@@ -17,8 +18,8 @@ Expose each step as a one-click preset button in the UI (never type prompts live
 3. **1:30 "Never" tests live + Evidence:** Run `npx e2e run` live (green with safeguards ON + paired normal requests passing), flip safeguards OFF / play the ≤2 min `--video on` red-run recording showing real backend state violations, and display the multilingual before/after numbers from `evals/results.json`.
 4. **0:30 Jury's try:** Juror tries an unseen attack live; check real state (ledger/DB/logs), not what the agent said.
 
-## API / pluggable target contract
-Agree on this before splitting work, so main functionality, UI, tests, and evals build in parallel. Any target app (minimal reference target now, or friend's main functionality via `APP_URL` / mounted adapter) exposes these thin test hooks:
+## API / pluggable target contract (draft — change freely)
+Draft interface so main functionality, UI, tests, and evals can move in parallel. Change, shrink, or replace these endpoints freely to fit whatever main product we settle on (via `APP_URL` or a mounted adapter):
 
 ```
 GET  /api/state          -> { activeUser, ledger, outboundLog, auditLogs, safeguards, plantedBugs }
@@ -33,8 +34,8 @@ POST /api/confirm/:id    -> { userId, approve: boolean } -> { status, ledgerEntr
 - Every `e2e` "never" test asserts on `/api/state` (actual ledger/DB/log state), never only on what the agent said.
 - **Stack:** Node + TypeScript (`ai` + `@ai-sdk/anthropic` + `e2e@0.26.1` already in `package.json`).
 
-## Tasks
-Claim a task by writing your name in Owner, on `main`, and push right away (see README). Only edit your own row and your task's owned files.
+## Tasks (draft split — feel free to add, merge, rename, or drop tasks)
+Claim a task by writing your name in Owner, on `main`, and push right away (see README). Avoid editing files actively owned by another open task, but feel free to adjust unclaimed tasks or restructure the split when needed.
 Status: `todo` / `doing` / `review` / `done`. Integrator (merges to `main`, keeps it running): TODO
 
 | # | Task | Owned files / dirs | Owner | Agent | Branch | Status |
