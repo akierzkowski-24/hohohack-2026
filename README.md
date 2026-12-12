@@ -14,7 +14,7 @@ We proved it on Hold My Wallet, our AI agent that pays for you.
 | Storefront defects caught | **0/68** | **68/68** (axe alone: 17) |
 | False alarms, fixed page | 0/5 | **0/5** |
 
-One line in a test, zero AI calls. e2e's own AI judge (`agent.assert`) flagged our fixed page as broken in 5 of 5 runs. Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json) (one of the 29, a 60 s timeout, is caught by e2e's clock).
+One line in a test, zero AI calls. e2e's own AI judge (`agent.assert`) failed our fixed page in 5 of 5 runs (inconclusive every time). Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json) (one of the 29, a 60 s timeout, is caught by e2e's clock).
 
 ## Check it yourself
 ```bash
