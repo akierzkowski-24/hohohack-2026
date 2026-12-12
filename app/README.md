@@ -22,9 +22,10 @@ On the page:
 See the [root README](../README.md): the "never" rules table, the measured results, the 4-column accessibility detection matrix and the open gaps. One source of truth, so the numbers can't drift apart.
 
 ```bash
-npm test                         # all 9 safeguards on (payments + break tests)
+npm test                         # all 10 safeguards on (payments + break tests)
+npm run test:core                # fast checker run: 3 headline rules + paired requests (OFF=... works)
 OFF=budget npm run test:red      # one safeguard off, with video
 npm run test:proof               # 5 live runs (--repeat-each 5 --no-cache)
 npm run test:detection           # accessibility detection matrix
 ```
-`OFF` takes `budget | confirm | once | injection | isolation | a11y | contrast | keyboard | targetSize | all`. Set `E2E_PORT` when another checkout already uses 4410.
+`OFF` takes `budget | confirm | once | injection | isolation | a11y | contrast | keyboard | targetSize | labelInName | all`. Set `E2E_PORT` when another checkout already uses 4410.

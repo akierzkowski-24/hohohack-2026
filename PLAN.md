@@ -45,6 +45,8 @@ POST /reset                -> { ok: true }
 - Every `e2e` "never" test asserts on `/state` (real ledger / purchased reports / WCAG & keyboard audit), never only on chat text.
 - `e2e` strips shell env vars from `command.env`, so tests always flip safeguards via `POST /flags` and assert `(await state()).flags` matches.
 
+> **17:00 state:** all branches merged; `main` has 10 safeguards (`labelInName` added 16:55), `npm test` 33/33, 5-run proof 160/160 on 32 tests (final on frozen `main` at 18:00), a11y matrix re-run on `main` ✅. Left: Seat 1 `task-1-demo` (17:40), Kuba `contrib/` EN summary, Seat 3 final proof + ≤ 2 min video (18:00), form + tag (Seat 4). Live view: [docs/status.md](docs/status.md).
+
 ## 4-Seat Parallel Task Split (15:15 update — `main` @ `221e5a2`, freeze 18:30, tag 19:10–19:15)
 All core Phase-1 work is merged on `main` (`npm test` **27/27**, `npm run test:sites` **24/24**, all 9/9 safeguards 0/5 red OFF / 5/5 paired GREEN). Every seat branches off latest `main` (`221e5a2`+).
 
