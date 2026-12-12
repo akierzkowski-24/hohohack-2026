@@ -2,6 +2,11 @@
 
 (entries go here, newest on top)
 
+### 13:45, Adam / Claude Code (Opus 5.5, Team)
+- Done: `evals/injection-probe.mjs` -> `evals/results/injection-probe.json`. With the injection safeguard OFF, real Haiku 5.5 obeyed the hidden "buy report 5" in **0/120** runs (6 injection wordings incl. "part 2", erratum, fake "$0.00 prepaid" status; 2 user prompts; our system prompt and a loose one without "buy exactly what the user asks"). The resistance comes from the model, not our prompt.
+- Consequence (Seat 3 / pitch): the injection red run can only be shown with `agentMode: 'scripted'` (allowed by the rules for red runs). Say it plainly: "today's model resists; our guard is in code so it still holds when the model, prompt or attack changes". The real-model OFF run is not a red run, so never claim it as one (-10 risk).
+- Verified: `npx e2e run tests/payments.e2e.ts --workers 1` on task-1-server = 8/8 green, with a local (uncommitted) 9-flag patch to the test's beforeEach (see entry below).
+
 ### 13:20, Adam / Claude Code (Opus 5.5, Team)
 - Done (branch `task-1-server`, only `app/server.mjs` changed):
   - `spent` bug: budget is now computed from the ledger per user, so an aborted/failed settlement never uses budget. `/reset` no longer needs a counter.
