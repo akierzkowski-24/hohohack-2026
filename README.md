@@ -2,13 +2,19 @@
 
 Ho Ho Hack 2026 (Warsaw, 12.12), Challenge I (e2e track): *"Build with an agent. Prove it can be trusted."*
 
-An AI agent asks you to approve a $0.40 payment. If you use a screen reader, the "Approve" button has no name. If you can only use a keyboard, the Tab key never reaches it. The e2e test still passes, because it clicks with a mouse. That is a blind spot in e2e itself, not in one app.
+An AI agent asks you to approve a $0.40 payment. You're a blind user on a screen reader, and the Approve button has no name. The e2e test still passes, because it clicks with a mouse.
 
-- **The gap:** e2e, the testing tool of this challenge, checks that a button works for a mouse. It never checks whether a disabled person can use it.
-- **Our fix:** one new line for any e2e test, `expect(context).toBeAccessible()`. It presses Tab like a keyboard user and reads the page like a screen reader. No AI, nothing to pay per run.
-- **The result:** on a test shop with 29 hidden accessibility bugs, plain e2e says "all good". With our fix the tests catch all 29, and the fixed shop stays green. Since June 2025, EU law (the European Accessibility Act) lets regulators fine shops and banks for exactly these bugs.
+So we added one line to e2e itself: `expect(context).toBeAccessible()`. Plain e2e passed a shop with 29 hidden accessibility bugs. With our line, the tests caught all 29. Since June 2025, EU law can fine a shop for them.
 
-To prove it on a real product, we built **Hold My Wallet** (Report Buyer): an AI agent that pays for things on your behalf. It is safe in code, not in the prompt: it never pays without your OK, never obeys orders hidden in what it reads, and never mixes up two users' wallets. Every claim is a test that goes red when we switch its safeguard off.
+We proved it on Hold My Wallet, our AI agent that pays for you.
+
+| | Plain e2e | e2e AI judge (`agent.assert`) | Our `toBeAccessible()` |
+|---|---|---|---|
+| 29 planted bugs on a test shop | passes, 0 caught | not measured | 29/29 caught |
+| Fixed page wrongly flagged | never | 5 of 5 runs | never |
+| Makes no AI calls | yes | no | yes |
+
+Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt) (28 bugs caught by the matcher, the 60 s timeout by e2e's clock) and [`a11y-detection.json`](evals/results/a11y-detection.json) (the AI judge was inconclusive on our fixed approval page in all 5 runs). On 8 storefront variants with 68 planted defects, our checks in `app/tests/a11y.ts` catch 68/68 and axe alone 17 ([`shop-detection.json`](evals/results/shop-detection.json)).
 
 ## Check it yourself
 ```bash
