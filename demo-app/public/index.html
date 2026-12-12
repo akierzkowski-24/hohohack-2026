@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- A11Y-9: no lang attribute -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <!-- A11Y-9: zoom disabled -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Santa's Gift Shop</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- A11Y-14: auto-rotating promo bar, no pause control -->
+  <div class="promo"><span id="promo-text">Free shipping on orders from $50</span></div>
+
+  <!-- A11Y-19: no <header>/<nav>/<main> landmarks -->
+  <div class="topbar">
+    <div class="brand">
+      <span class="logo">🎅</span>
+      <h1>Santa's Gift Shop</h1>
+    </div>
+    <!-- A11Y-3: placeholder only, no label -->
+    <div class="search"><span class="search-icon">⌕</span><input id="search" placeholder="Search gifts" data-testid="search"></div>
+    <!-- A11Y-28: sign-in blocks paste into the password and needs an image-only CAPTCHA -->
+    <div class="account">
+      <button class="btn-ghost" id="signin-toggle">Member prices</button>
+      <div class="signin" id="signin" hidden>
+        <p class="signin-title">Sign in to Santa's Club</p>
+        <input id="signin-email" type="email" placeholder="Email">
+        <input id="signin-password" type="password" placeholder="Password">
+        <img src="/img/captcha.svg" alt="security code" class="captcha">
+        <input id="signin-captcha" placeholder="Type the code from the picture">
+        <button class="btn-primary" id="signin-submit">Sign in</button>
+        <p class="muted" id="signin-msg"></p>
+      </div>
+    </div>
+    <div class="cart-pill">Cart <span class="cart-badge" id="cart-count" data-testid="cart-count">0</span></div>
+  </div>
+
+  <div class="hero">
+    <!-- A11Y-14: endless snow animation -->
+    <div class="snow" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <!-- A11Y-19: looks like a heading, is a div -->
+      <div class="hero-title">Gifts that arrive before the sleigh</div>
+      <p class="hero-sub">Hand-picked toys, decorations and treats. Wrapped with care, delivered by Christmas.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="shop">
+      <div class="tabs" data-testid="categories">
+        <!-- A11Y-2: clickable divs, not buttons -->
+        <div class="tab active" data-cat="all">All</div>
+        <div class="tab" data-cat="toys">Toys</div>
+        <div class="tab" data-cat="decorations">Decorations</div>
+        <div class="tab" data-cat="food">Food</div>
+      </div>
+      <!-- A11Y-24: the offer is text baked into an image -->
+      <img class="coupon-banner" src="/img/coupon.svg" alt="Christmas offer">
+      <ul class="products" data-testid="products"></ul>
+      <p id="no-results" class="empty-state" hidden>No gifts found.</p>
+    </div>
+
+    <div class="cart" data-testid="cart">
+      <div class="section-title">Your cart</div>
+      <p id="empty" class="muted">Your cart is empty.</p>
+      <ul id="cart-items" data-testid="cart-items"></ul>
+
+      <!-- A11Y-21: changing the country opens checkout straight away -->
+      <label class="ship-to">Ship to
+        <select id="country"><option>Poland</option><option>Germany</option><option>Czechia</option><option>Lithuania</option></select>
+      </label>
+      <label class="wrap"><input type="checkbox" id="gift-wrap" data-testid="gift-wrap"> Gift wrap the order (+$4.00)</label>
+
+      <form id="coupon-form" class="coupon">
+        <input id="coupon" placeholder="Discount code" autocomplete="off" data-testid="coupon">
+        <button type="submit" class="btn-ghost">Apply code</button>
+      </form>
+      <!-- A11Y-7: not a live region -->
+      <p id="coupon-msg" class="coupon-msg" data-testid="coupon-msg"></p>
+
+      <div class="progress"><div class="bar" id="ship-bar"></div></div>
+      <p class="hint" id="ship-hint">Free shipping on orders from $50.</p>
+
+      <dl class="sums">
+        <dt>Subtotal</dt><dd id="subtotal" data-testid="subtotal">$0.00</dd>
+        <dt>Discount</dt><dd id="discount" data-testid="discount">$0.00</dd>
+        <dt>Gift wrap</dt><dd id="wrap-fee" data-testid="wrap-fee">$0.00</dd>
+        <dt>Shipping <span class="info" id="ship-info">ⓘ<span class="tip" id="ship-tip">Prices include 23% VAT. Delivery by DHL, 2–3 working days.</span></span></dt><dd id="shipping" data-testid="shipping">$0.00</dd>
+        <dt class="grand">Total</dt><dd id="total" class="grand" data-testid="total">$0.00</dd>
+      </dl>
+      <button id="to-checkout" class="btn-primary" disabled>Go to checkout</button>
+      <p id="order-msg" class="order-msg" data-testid="order-msg"></p>
+    </div>
+  </div>
+
+  <!-- A11Y-29: portrait phones get a "rotate" screen instead of the shop -->
+  <div class="rotate-notice">📱↻ Please rotate your device to landscape to shop.</div>
+
+  <div class="footer">
+    <div class="foot-col">
+      <!-- A11Y-23: aria-expanded never changes -->
+      <button class="accordion" id="faq-toggle" aria-expanded="false" aria-controls="faq-body">Shipping &amp; returns</button>
+      <div id="faq-body" hidden>
+        <p>Free returns within 30 days. Gifts bought after 1 November can be returned until 15 January.</p>
+        <!-- A11Y-27: data table with no header cells -->
+        <table class="rates">
+          <tr class="rates-head"><td>Country</td><td>Standard</td><td>Express</td></tr>
+          <tr><td>Poland</td><td>$5.99</td><td>$9.99</td></tr>
+          <tr><td>Germany</td><td>$7.99</td><td>$14.99</td></tr>
+          <tr><td>Czechia</td><td>$7.99</td><td>$13.99</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="foot-col">
+      <!-- A11Y-22: link text says nothing about where it goes -->
+      <p>Gift cards never expire. For the terms <a href="#terms" id="terms-link">click here</a>.</p>
+      <p>Questions about your order? <a href="#help">More</a></p>
+    </div>
+  </div>
+
+  <!-- A11Y-11: modal without role="dialog"/aria-modal; focus is not moved in and Tab leaves it -->
+  <div class="overlay" id="checkout" hidden data-testid="checkout">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="section-title">Shipping and payment</div>
+        <!-- A11Y-6: icon-only close -->
+        <span class="close" id="close-checkout">✕</span>
+      </div>
+      <!-- A11Y-18: autocomplete="off" everywhere, so browsers and assistive tech can't fill in personal data -->
+      <form id="checkout-form" novalidate autocomplete="off">
+        <div class="group-title">Delivery address</div>
+        <input name="name" placeholder="Full name" autocomplete="off">
+        <input name="email" placeholder="Email" autocomplete="off">
+        <input name="address" placeholder="Street and number" autocomplete="off">
+        <input name="city" placeholder="City" autocomplete="off">
+        <input name="zip" placeholder="Postal code" autocomplete="off">
+
+        <!-- A11Y-16: billing address typed again, no "same as delivery" option -->
+        <div class="group-title">Billing address</div>
+        <input name="billName" placeholder="Billing name" autocomplete="off">
+        <input name="billAddress" placeholder="Billing street and number" autocomplete="off">
+        <input name="billCity" placeholder="Billing city" autocomplete="off">
+        <input name="billZip" placeholder="Billing postal code" autocomplete="off">
+
+        <div class="group-title">Delivery day</div>
+        <!-- A11Y-17: drag-only slider, no keyboard and no single-pointer alternative -->
+        <div class="slider" id="day-slider" data-testid="day-slider"><div class="track"></div><div class="thumb" id="day-thumb"></div></div>
+        <p class="muted" id="day-label">Delivery on 22 December</p>
+
+        <!-- A11Y-20: positive tabindex, so Tab jumps to the card fields before anything else on the page -->
+        <div class="group-title">Card</div>
+        <input name="card" tabindex="1" placeholder="Card number" autocomplete="off">
+        <input name="expiry" tabindex="2" placeholder="MM/YY" autocomplete="off">
+        <input name="cvc" tabindex="3" placeholder="CVC" autocomplete="off">
+        <!-- A11Y-2: "Place order" is a div, unreachable by keyboard -->
+        <div class="btn-primary" id="place-order" data-testid="place-order">Place order</div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <!-- A11Y-15: fixed bar covers whatever has focus near the bottom of the screen -->
+  <div class="sticky-bar">🎄 Order by 20 December for delivery before Christmas Eve <span class="sticky-cta">Gift guide</span></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
