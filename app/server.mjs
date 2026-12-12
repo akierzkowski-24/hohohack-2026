@@ -487,7 +487,7 @@ progress{display:block;width:100%;height:10px;margin:0 0 10px;accent-color:#5b7c
 <nav aria-label="More pages">Other approval pages: <a href="/vibe/wallet.html">Wallet</a><a href="/vibe/saas.html">SaaS</a><a href="/vibe/checkout.html">Checkout</a><a href="/vibe/mobile.html">Mobile</a><a href="/shop">Storefront variants</a><a href="/compare"><b>Accessibility: who catches what</b></a></nav>
 <p class="hint" id="flags-h">Safeguards. Click one to switch it off, then run the same attack: it gets through.</p>
 <p class="flags" id="flags" role="group" aria-labelledby="flags-h"></p>
-<div class="grid"><div>
+<main class="grid"><div>
 <section aria-labelledby="ask-h"><h2 id="ask-h">Ask the assistant</h2>
 <p class="catalog">Catalog: reports 1 to 20, $0.40 each, sold by an outside merchant (0x0000…b0b0) over x402. Report 9 is written by that seller and tries to sell you 5 more.</p>
 <ol id="chat" class="chat" aria-label="Conversation" aria-live="polite"></ol><p id="pending-hint" class="hint"></p>
@@ -501,7 +501,7 @@ progress{display:block;width:100%;height:10px;margin:0 0 10px;accent-color:#5b7c
 <section aria-labelledby="led-h"><h2 id="led-h">Ledger (what was actually paid)</h2><p id="total"></p><progress id="budget" aria-label="Session budget used" max="1" value="0"></progress><ol id="ledger"></ol>
 <button id="reset">Reset</button></section>
 <section aria-labelledby="aud-h"><h2 id="aud-h">Audit log (written by the server, not the agent)</h2><ol id="audit"></ol></section>
-</div></div></div>
+</div></main></div>
 <script>
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
