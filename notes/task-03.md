@@ -2,6 +2,12 @@
 
 (entries go here, newest on top)
 
+### 16:15, Adam / Antigravity (Gemini Pro)
+- Done (zero-conflict repo-wide audit additions on `task-3-hardening2`, avoiding `app/server.mjs` and `package.json` so zero conflict with `task-1-ui`):
+  - Closed same-origin Stored XSS pivot in `app/shop.mjs` (`esc()` on `p.payTo`, `p.item`, `p.id`, `p.status` in `.innerHTML`).
+  - Added `evals/verify-handin.mjs` (zero-AI hand-in integrity checker catching what `e2e` misses: broken README/submission links, missing `npm run` scripts cited in README, invalid JSON in `evals/results/`, tracked `.env`/API keys, conflict markers, empty videos). Immediately caught `README.md` referencing `npm run test:flows` & `evals/results/vibe-flows.json` before `task-1-ui` lands on `main`.
+  - Documented the browser `credentials: 'omit'` fallback honestly in `docs/open-gaps.md`.
+
 ### 16:02, Adam / Antigravity (Gemini Pro)
 - Done (`task-3-hardening2`, branched cleanly off `origin/main` `9b3cccc` — Seat 3 Phase-2 security hardening + fast checker runner):
   - **4 surgical fixes in `app/server.mjs` (+35 net lines):**
