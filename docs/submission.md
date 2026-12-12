@@ -62,7 +62,7 @@ All `e2e` tests run live on Claude Haiku with `--repeat-each 5 --no-cache` and n
 `https://github.com/akierzkowski-24/hohohack-2026`
 
 ### 10. Recording link (max 2 min)
-`https://github.com/akierzkowski-24/hohohack-2026/blob/handin/docs/videos/red-run-demo.webm` - 67 s `--video on` recording made by one e2e test (`app/tests/red-demo.e2e.ts`, not part of `npm test`): A1 `confirm`, O1 `injection`, D1 `isolation` and the accessible approval (keyboard + label in name), each with the safeguard ON then OFF. Live app, real model, pass/fail read from `GET /state`. Captions are drawn on the page by the test (hidden from assistive tech, no AI test steps); the opening card says so. `RAW=1` records the same runs without captions.
+`https://drive.google.com/file/d/1KbkOhWoa4yT3VtlQANMOiUa-ox74lTXk/view?usp=sharing` (same file in the repo: `red-run-demo-a11y-intro.webm`) - 1:45 `--video on` recording made by one e2e test (`app/tests/red-demo.e2e.ts`, not part of `npm test`): A1 `confirm`, O1 `injection`, D1 `isolation` and the accessible approval (keyboard + label in name), each with the safeguard ON then OFF. Live app, real model, pass/fail read from `GET /state`. Captions are added on top by the test (hidden from assistive tech, no AI test steps); the footer says so. Same runs without captions: `red-run-raw.webm`.
 
 ### 11. Never rules
 Main 3 (Severity 5, all 3 required areas; in code, ON 5/5, OFF 0/5, normal request 5/5):
