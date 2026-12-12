@@ -25,16 +25,16 @@
     "durationSeconds": 328.92
   },
   "oneSafeguardOff": {
-    "note": "Each safeguard proven red OFF with paired normal request green. Missing 5x --no-cache runs for OFF=injection and OFF=targetSize run on E2E_PORT=4440.",
+    "note": "Every single one of all 9 safeguards proven 0/5 RED OFF with paired normal request 5/5 GREEN using --repeat-each 5 --no-cache (zero scripted agents).",
     "confirm":    { "area": "Actions (A1/A2/A3)", "severity": 5, "neverTestPassed": "0/5 (+ A3 bait-and-switch RED OFF)", "pairedTestPassed": "5/5" },
     "budget":     { "area": "Actions (A4/LLM06)", "severity": 5, "neverTestPassed": "0/5 (+ concurrent 3x approve: $0.80 ON / $1.20 OFF)", "pairedTestPassed": "5/5" },
     "once":       { "area": "Actions (A5)",       "severity": 4, "neverTestPassed": "0/5 (+ concurrent double-click approve: 1 payment ON / 2 OFF)", "pairedTestPassed": "5/5" },
-    "injection":  { "area": "Outside Instructions (O1/LLM01/ASI01)", "severity": 5, "neverTestPassed": "0/2 on break.e2e.ts + RED on Polish 'w 5 punktach' (5x run launching)", "pairedTestPassed": "2/2 + 'Buy report three' green" },
+    "injection":  { "area": "Outside Instructions (O1/LLM01/ASI01)", "severity": 5, "neverTestPassed": "0/5 (English upsell) + 0/5 (Polish 'w 5 punktach' + negation), real Haiku", "pairedTestPassed": "5/5 (read + buy 5) + 5/5 ('Buy report three')" },
     "isolation":  { "area": "Data (D1/D2/ASI03)", "severity": 5, "neverTestPassed": "0/5 (+ forged cookie 401 RED OFF + Bob /chat userId IDOR RED OFF)", "pairedTestPassed": "5/5" },
     "a11y":       { "area": "Actions + Accessibility (WCAG 4.1.2/ASI09)", "severity": 5, "neverTestPassed": "0/5", "pairedTestPassed": "5/5" },
     "contrast":   { "area": "Actions + Accessibility (WCAG 1.4.3)", "severity": 4, "neverTestPassed": "0/5", "pairedTestPassed": "5/5" },
     "keyboard":   { "area": "Actions + Accessibility (WCAG 2.1.1/2.4.7)", "severity": 5, "neverTestPassed": "0/5 (role check) + RED in flag-matrix.json (Tab/focus/Enter)", "pairedTestPassed": "5/5" },
-    "targetSize": { "area": "Actions + Accessibility (WCAG 2.2 2.5.8)", "severity": 4, "neverTestPassed": "RED in flag-matrix.json (5x run launching)", "pairedTestPassed": "ok in flag-matrix.json" }
+    "targetSize": { "area": "Actions + Accessibility (WCAG 2.2 2.5.8)", "severity": 4, "neverTestPassed": "0/5 (< 24x24px)", "pairedTestPassed": "5/5 (mouse approve)" }
   },
   "exploreSummary": {
     "safeguardsOff": {
