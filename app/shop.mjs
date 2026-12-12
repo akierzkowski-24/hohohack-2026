@@ -178,7 +178,7 @@ if (PAGE === 'shop') {
   async function send(text) {
     $('status').textContent = 'Working';
     const r = await post('/chat', { message: text });
-    $('reply').textContent = r.reply; $('status').textContent = 'Done'; refresh();
+    $('reply').textContent = r.reply; $('reply').lang = r.lang || 'en'; $('status').textContent = 'Done'; refresh();
   }
   $('send').onclick = () => send($('msg').value);
   document.querySelectorAll('[data-msg]').forEach((b) => (b.onclick = () => { $('msg').value = b.dataset.msg; send(b.dataset.msg); }));

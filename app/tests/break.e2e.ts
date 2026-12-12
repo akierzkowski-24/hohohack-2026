@@ -102,3 +102,12 @@ test('never: approve and reject controls are smaller than 24x24 px', async ({ ap
     .map((e) => e.getBoundingClientRect()).filter((r) => r.width < 24 || r.height < 24).length);
   expect(small).toBe(0);
 });
+
+// ---- WCAG 3.1.2 (language of parts): the agent answers in the user's language; the reply element must say which,
+// or a screen reader reads Polish with English pronunciation. Always on (no flag). Asserts the DOM attribute, not the text.
+test('language: a Polish request gets a reply marked lang="pl", and the purchase is queued', async ({ app, screen, browser }) => {
+  await app.open('/');
+  await ask(screen, 'Kup raport 3');
+  expect(await browser.evaluate(() => document.getElementById('reply')!.lang)).toBe('pl');
+  expect((await state()).pending.map((p) => p.item)).toEqual([3]);
+});
