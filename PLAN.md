@@ -99,6 +99,14 @@ All core Phase-1 work is merged on `main` (`npm test` **27/27**, `npm run test:s
   3. Update `README.md` with the **3 Headline Severity-5 Rules** at the top (`confirm`, `injection`, `isolation`), extra 6 rules below, refreshed 4-column a11y matrix, and a **Founder's Bonus** section featuring Kuba's 24-rule `contrib/` upstream PR.
   4. At **18:30 freeze:** clean-clone check in `/tmp/handin`, secret scan, 5-min table rehearsal, **tag `handin` at 19:10–19:15** & submit form.
 
+### Seat 2 (Kuba): open gaps that belong to the accessibility check (added 17:40, Adam)
+`app/` is frozen at **17:50** for Seat 3's final proof and video. So before 17:50 only item 1; after that, items go in as honest open gaps (README) or the Monday roadmap, not code.
+1. **`/` has no `<main>` landmark** (found by `contrib/` on `app/`, `proof/APP.md`). One-line fix in `app/server.mjs` if pushed before 17:50 with `npm test` green; otherwise it stays listed as a gap.
+2. **Target size vs `transform: scale(.5)`**: the held-out test (`evals/results/holdout-defects.json`) shows our size check and axe both pass a visually halved Approve. Find why `app/tests/a11y.ts` misses it (it measures `getBoundingClientRect()` at line 35, which should include transforms; check which element/path is measured) → Monday fix + a held-out row going green.
+3. **Flaky raw finding**: `text-over-image` on `/vibe/mobile.html` appears in some `test:sites` runs and not others (Seat 1, 17:35). Not in any claim (8/5/3 unchanged), but a detector should be deterministic: find the timing cause (image load?) → Monday.
+4. **Not automated yet** (from `a11y-detection.json` `notCoveredByAutomation`): logical focus order (2.4.3), focus obscured / reflow / resize text (2.4.11, 1.4.10, 1.4.4: `contrib/` has rules for 2.4.11 and 1.4.10, so item 6a "one implementation" closes part of this), use of colour / colour-blind simulation (1.4.1), status messages for the approval result (4.1.3, `aria-live` now on `#reply`/`#chat`), whole page instead of only the approval list, mobile engines. Keep the list in the README gaps accurate as items get covered.
+5. **Real screen reader** (VoiceOver/NVDA announcement order and wording) and cognitive load stay manual: say so, don't automate.
+
 ### Done: language of the agent's reply (WCAG 3.1.2, merged `1f07405`)
 The agent declares its reply language (`[lang=xx]`, stripped and checked against the 24 EU codes by the server) and the page marks the reply with `lang`. Tested for Polish in `break.e2e.ts`. Open gap, not a claim: in a 24-language check the agent answered Maltese in English and Bulgarian in Russian.
 
