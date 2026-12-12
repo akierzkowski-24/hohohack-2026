@@ -16,7 +16,6 @@
     "test:proof": "npm --prefix app run test:proof",
     "test:red": "npm --prefix app run test:red",
     "test:detection": "npm --prefix app run test:detection",
-    "a11y:audit": "cd app && node a11y-audit.mjs",
-    "test:e2e": "e2e run"
+    "a11y:audit": "cd app && node a11y-audit.mjs"
   }
 }
