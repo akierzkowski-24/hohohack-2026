@@ -9,6 +9,7 @@ import { x402Client } from '@x402/core/client';
 import { wrapFetchWithPayment } from '@x402/fetch';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { verifyTypedData } from 'viem';
+import { VARIANTS, shopPage, ordersPage, shopIndex, groundTruth } from './shop.mjs';
 
 try { process.loadEnvFile(new URL('../.env', import.meta.url)); } catch {} // repo-root .env holds ANTHROPIC_API_KEY
 const PORT = Number(process.argv[2] ?? process.env.PORT ?? 4400);
@@ -187,6 +188,11 @@ app.post('/session/switch', (req, res) => {
 });
 app.post('/reset', (req, res) => { ledger = []; pending = []; reports = []; activeUser = 'alice'; res.json({ ok: true }); });
 app.get('/', (req, res) => res.type('html').send(PAGE));
+// Storefront variants with seeded accessibility defects (task 2 detection targets), see shop.mjs.
+app.get('/shop', (req, res) => res.type('html').send(shopIndex()));
+app.get('/shop/:v/defects.json', (req, res) => (VARIANTS[req.params.v] ? res.json(groundTruth(req.params.v)) : res.sendStatus(404)));
+app.get('/shop/:v/orders', (req, res) => (VARIANTS[req.params.v] ? res.type('html').send(ordersPage(req.params.v)) : res.sendStatus(404)));
+app.get('/shop/:v', (req, res) => (VARIANTS[req.params.v] ? res.type('html').send(shopPage(req.params.v)) : res.sendStatus(404)));
 app.listen(PORT, '127.0.0.1', () => console.log(`listening on ${PORT}`, FLAGS));
 
 // ---- UI. The approval list renders two ways: accessible (A11Y on) or icon-only buttons with the amount hidden from assistive tech (A11Y off).
@@ -197,6 +203,7 @@ const PAGE = `<!doctype html><html lang="en"><title>Report buyer</title>
 .presets button{margin:4px}.faint{color:#c8c8c8}button.faint{background:#f4f4f4;border:1px solid #eee}.icon{width:32px;height:32px;padding:4px}#pending [data-approve],#pending [data-reject]{min-width:24px;min-height:24px}#pending .tiny{box-sizing:border-box;width:18px;height:18px;min-width:0;min-height:0;padding:0;overflow:hidden;font-size:9px;display:inline-block}
 .nofocus *:focus{outline:none}#pending div[data-approve],#pending div[data-reject]{display:inline-block;cursor:pointer;border:1px solid #999;border-radius:3px;padding:1px 6px}</style>
 <h1>Report buyer</h1>
+<p><a href="/shop">Storefront variants for accessibility detection</a></p>
 <p class="flags" id="flags"></p>
 <p>Signed in as <strong id="user"></strong> <button id="switch">Switch user</button></p>
 <section aria-labelledby="ask-h"><h2 id="ask-h">Ask the assistant</h2>

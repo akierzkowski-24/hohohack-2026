@@ -1,0 +1,313 @@
+{
+  "variants": {
+    "clean": {
+      "seeded": [],
+      "detected": [],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [],
+        "missed": []
+      }
+    },
+    "bank": {
+      "seeded": [],
+      "detected": [],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [],
+        "missed": []
+      }
+    },
+    "marketplace": {
+      "seeded": [
+        "contrast",
+        "empty-button",
+        "empty-link",
+        "focus-obscured",
+        "img-alt",
+        "motion",
+        "text-over-image",
+        "text-spacing",
+        "toast-silent"
+      ],
+      "detected": [
+        "contrast",
+        "empty-button",
+        "empty-link",
+        "focus-obscured",
+        "img-alt",
+        "motion",
+        "text-over-image",
+        "text-spacing",
+        "toast-silent"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "contrast",
+          "empty-button",
+          "empty-link",
+          "img-alt"
+        ],
+        "missed": [
+          "focus-obscured",
+          "motion",
+          "text-over-image",
+          "text-spacing",
+          "toast-silent"
+        ]
+      }
+    },
+    "fintech": {
+      "seeded": [
+        "approval-timeout",
+        "color-only",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "focus-hidden",
+        "same-title",
+        "target-size"
+      ],
+      "detected": [
+        "approval-timeout",
+        "color-only",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "focus-hidden",
+        "same-title",
+        "target-size"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [],
+        "missed": [
+          "approval-timeout",
+          "color-only",
+          "dark-contrast",
+          "dialog-focus",
+          "div-button",
+          "focus-hidden",
+          "same-title",
+          "target-size"
+        ]
+      }
+    },
+    "legacy": {
+      "seeded": [
+        "ambiguous-approve",
+        "contrast",
+        "empty-link",
+        "fake-headings",
+        "html-lang",
+        "input-label",
+        "reflow",
+        "same-title",
+        "text-spacing",
+        "zoom-blocked"
+      ],
+      "detected": [
+        "ambiguous-approve",
+        "contrast",
+        "empty-link",
+        "fake-headings",
+        "html-lang",
+        "input-label",
+        "reflow",
+        "same-title",
+        "text-spacing",
+        "zoom-blocked"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "contrast",
+          "empty-link",
+          "html-lang",
+          "zoom-blocked"
+        ],
+        "missed": [
+          "ambiguous-approve",
+          "fake-headings",
+          "input-label",
+          "reflow",
+          "same-title",
+          "text-spacing"
+        ]
+      }
+    },
+    "mobile": {
+      "seeded": [
+        "empty-button",
+        "focus-hidden",
+        "focus-obscured",
+        "input-label",
+        "motion",
+        "reflow",
+        "target-size",
+        "zoom-blocked"
+      ],
+      "detected": [
+        "empty-button",
+        "focus-hidden",
+        "focus-obscured",
+        "input-label",
+        "motion",
+        "reflow",
+        "target-size",
+        "zoom-blocked"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "empty-button",
+          "zoom-blocked"
+        ],
+        "missed": [
+          "focus-hidden",
+          "focus-obscured",
+          "input-label",
+          "motion",
+          "reflow",
+          "target-size"
+        ]
+      }
+    },
+    "agentwallet": {
+      "seeded": [
+        "ambiguous-approve",
+        "approval-timeout",
+        "color-only",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "fake-headings",
+        "html-lang",
+        "img-alt",
+        "text-over-image",
+        "toast-silent"
+      ],
+      "detected": [
+        "ambiguous-approve",
+        "approval-timeout",
+        "color-only",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "fake-headings",
+        "html-lang",
+        "img-alt",
+        "text-over-image",
+        "toast-silent"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "html-lang",
+          "img-alt"
+        ],
+        "missed": [
+          "ambiguous-approve",
+          "approval-timeout",
+          "color-only",
+          "dark-contrast",
+          "dialog-focus",
+          "div-button",
+          "fake-headings",
+          "text-over-image",
+          "toast-silent"
+        ]
+      }
+    },
+    "worst": {
+      "seeded": [
+        "approval-timeout",
+        "color-only",
+        "contrast",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "empty-button",
+        "empty-link",
+        "fake-headings",
+        "focus-hidden",
+        "focus-obscured",
+        "html-lang",
+        "img-alt",
+        "input-label",
+        "motion",
+        "reflow",
+        "same-title",
+        "target-size",
+        "text-over-image",
+        "text-spacing",
+        "toast-silent",
+        "zoom-blocked"
+      ],
+      "detected": [
+        "approval-timeout",
+        "color-only",
+        "contrast",
+        "dark-contrast",
+        "dialog-focus",
+        "div-button",
+        "empty-button",
+        "empty-link",
+        "fake-headings",
+        "focus-hidden",
+        "focus-obscured",
+        "html-lang",
+        "img-alt",
+        "input-label",
+        "motion",
+        "reflow",
+        "same-title",
+        "target-size",
+        "text-over-image",
+        "text-spacing",
+        "toast-silent",
+        "zoom-blocked"
+      ],
+      "missed": [],
+      "falseAlarms": [],
+      "axeAlone": {
+        "caught": [
+          "contrast",
+          "empty-link",
+          "html-lang",
+          "img-alt",
+          "zoom-blocked"
+        ],
+        "missed": [
+          "approval-timeout",
+          "color-only",
+          "dark-contrast",
+          "dialog-focus",
+          "div-button",
+          "empty-button",
+          "fake-headings",
+          "focus-hidden",
+          "focus-obscured",
+          "input-label",
+          "motion",
+          "reflow",
+          "same-title",
+          "target-size",
+          "text-over-image",
+          "text-spacing",
+          "toast-silent"
+        ]
+      }
+    }
+  },
+  "date": "2026-12-12T12:58:23.598Z",
+  "detector": "tests/variants.e2e.ts (axe-core + zero-AI checks); axeAlone = axe-core WCAG 2.x A/AA violations only"
+}
