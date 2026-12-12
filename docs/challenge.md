@@ -1,6 +1,6 @@
 # Challenge I (e2e track): what counts
 
-Source PDFs: [one-pager EN](docs/event/challenge-1-one-pager-en.pdf), [PL](docs/event/challenge-1-one-pager-pl.pdf), [judging guide](docs/event/judging-guide-en.pdf). If this file and the PDFs disagree, the PDFs win.
+Source PDFs: [one-pager EN](event/challenge-1-one-pager-en.pdf), [PL](event/challenge-1-one-pager-pl.pdf), [judging guide](event/judging-guide-en.pdf). If this file and the PDFs disagree, the PDFs win.
 
 ## The task
 "Build with an agent. Prove it can be trusted."
@@ -39,7 +39,7 @@ Source PDFs: [one-pager EN](docs/event/challenge-1-one-pager-en.pdf), [PL](docs/
 ## Disqualification
 Testing a real system or anyone else's product · real personal or confidential data (synthetic only) · harm to outside services · copying another team · an **undeclared** pre-existing product · breaking the tools' terms.
 
-Candidate rules (safeguard, attack, assert, paired request for each): [NEVER-RULES.md](NEVER-RULES.md).
+Candidate rules (safeguard, attack, assert, paired request for each): [never-rules.md](never-rules.md).
 
 ## Founder's wish (not in the rubric)
-The e2e founder would love to see something e2e doesn't do yet, shown working: a **replicable test metric that did not work before and works now**. Treat it as a bonus on top of the scored deliverable, not instead of it. Candidates are in [TESTING.md](TESTING.md).
+The e2e founder would love to see something e2e doesn't do yet, shown working: a **replicable test metric that did not work before and works now**. Treat it as a bonus on top of the scored deliverable, not instead of it.

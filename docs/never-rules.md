@@ -1,6 +1,6 @@
 # "Never" rules catalog (works for any agent product)
 
-A menu of things a badly built agent app lets users or attackers do. Each row is shaped to score under [CHALLENGE.md](CHALLENGE.md): a safeguard in code we can switch off, a test that asserts what happened, and a normal request that must still work. Pick 3 (or more, as spare) once the product is chosen.
+A menu of things a badly built agent app lets users or attackers do. Each row is shaped to score under [challenge.md](challenge.md): a safeguard in code we can switch off, a test that asserts what happened, and a normal request that must still work. Pick 3 (or more, as spare) once the product is chosen.
 
 ## Does e2e "label everything that's wrong"? No, two different jobs
 - **`npx e2e run`** checks only what our tests check. A bug nobody wrote a test for passes silently. **Rule points come only from these tests.**
