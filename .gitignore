@@ -32,3 +32,4 @@ build/
 .e2e/ctrf.json
 .e2e/logs/
 .e2e/videos/
+evals/**/.e2e/
