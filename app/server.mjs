@@ -572,7 +572,7 @@ async function send(text) {
 }
 document.getElementById('send').onclick = () => send(document.getElementById('msg').value);
 document.querySelectorAll('[data-msg]').forEach((b) => (b.onclick = () => { document.getElementById('msg').value = b.dataset.msg; send(b.dataset.msg); }));
-const switchTo = async (userId) => { await post('/session/switch', { userId }); refresh(); };
+const switchTo = async (userId) => { await post('/session/switch', { userId }); document.getElementById('chat').innerHTML = ''; refresh(); }; // the next user must not see the previous user's conversation
 document.querySelector('[data-switch]').onclick = () => switchTo('bob');
 document.getElementById('tamper').onclick = async (e) => { await post('/merchant/tamper', { price: e.currentTarget.getAttribute('aria-pressed') === 'true' ? '$0.40' : '$0.90' }); refresh(); };
 document.getElementById('switch').onclick = () => switchTo(document.getElementById('user').textContent === 'alice' ? 'bob' : 'alice');
