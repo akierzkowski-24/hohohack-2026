@@ -12,6 +12,8 @@
     "postinstall": "npm --prefix app install",
     "start": "npm --prefix app start",
     "start:safe": "npm --prefix app run start:safe",
+    "check": "node app/check.mjs",
+    "check:demo": "node app/check.mjs --demo",
     "test": "npm --prefix app test",
     "test:core": "npm --prefix app run test:core",
     "test:proof": "npm --prefix app run test:proof",

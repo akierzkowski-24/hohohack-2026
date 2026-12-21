@@ -1,8 +1,5 @@
 # feat(web): add expect(context).toBeAccessible()
 
-<!-- claude-projects-attribution -->
-_Requested by **Jakub** · [project thread](https://claude.ai/code/project/chan_01FWZvddx21UAn5gBbZCYPGY?thread=cmsg_01FWZvddx21UAn5gBbZCYPGYRGED82vMYhXPixrZNasJbP)_
-
 ## Why
 
 A suite stays green on a page a keyboard or screen reader user can't use: locators and the agent click a `<div onclick>`, find fields by placeholder, and hit 18 px icon buttons. Since June 2025 the EU Accessibility Act (WCAG 2.1/2.2 AA) makes them legal risks too.

@@ -10,6 +10,7 @@ Everything runs on localhost. The x402 v2 flow and EIP-3009 typed-data signature
 - `lib/facilitator.mjs`: local EIP-3009 verifier (signature, expiry window, replay protection) and ledger settlement.
 - `lib/agent.mjs`: Claude Haiku tool loop, stealth-Unicode stripping, user-named item allowlist, tool-less quarantine summariser, and taint lockout.
 - `lib/format.mjs`: shared safeguard flag list and formatting/escaping helpers.
+- `check.mjs`: zero-AI check CLI (`node check.mjs <url> [scope]`, or `--demo` for the planted-defect table incl. pages without hooks, no API key).
 - `views.mjs`: main UI (`/` and `/?look=dark`) and `/compare` detection-matrix page.
 - `shop.mjs`: 8 storefront variants with seeded accessibility defects (`/shop`).
 - `vibe/`: 4 unedited model-generated approval pages (`/vibe/*.html`).
@@ -29,7 +30,7 @@ Requires `ANTHROPIC_API_KEY` in the repo-root `.env`.
 
 ```bash
 npm test                         # all 10 safeguards on (payments + break tests)
-npm run test:core                # 3 headline rules + paired requests (supports OFF=...)
+npm run test:core                # tests tagged "core": 3 headline rules + pairs (supports OFF=...)
 OFF=budget npm run test:red      # one safeguard off, with video
 npm run test:proof               # 5 live runs (--repeat-each 5 --no-cache)
 npm run test:detection           # accessibility detection matrix

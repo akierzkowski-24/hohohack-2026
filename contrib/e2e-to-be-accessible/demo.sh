@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One command for the jury: `npm run contrib:demo` from the repo root.
+# One command: `npm run contrib:demo` from the repo root.
 # Builds the e2e framework with our toBeAccessible() patch and runs it against the broken and the fixed Santa shop.
 # First run: about 3-6 minutes (clone, install, build, Chromium). No API key and no model calls needed.
 set -euo pipefail

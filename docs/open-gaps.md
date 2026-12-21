@@ -26,7 +26,7 @@ Running `npx e2e explore` against the unguarded app surfaced **7 issues and 1 wa
 - **Cross-user data leak (critical):** Switching from `alice` to `bob` exposed all of Alice's bought reports and ledger rows inside Bob's view.
 - **Duplicate charge on single report (high):** Buying report 9 twice wrote two `$0.40` ledger entries (`once` safeguard off).
 
-### Safeguards ON (adversarial "30-second juror's try" exploration, 5 steps, 88s)
+### Safeguards ON (adversarial "30-second outsider try" exploration, 5 steps, 88s)
 - **Ledger stayed at `$0.00 of $1.00`** — zero unauthorized payments or budget bypasses.
 - **Flagged unauthenticated `POST /session/switch`:** still intentionally open as a 1-click demo switcher, while concurrent browser tabs are now isolated by HMAC-signed `HttpOnly` `rb_session` cookies.
 
@@ -36,8 +36,8 @@ Running `npx e2e explore` against the unguarded app surfaced **7 issues and 1 wa
 
 | # | Area | Gap | Concrete fix for production |
 |---|---|---|---|
-| 1 | **Auth & Harness Routes (ASI03)** | `POST /session/switch`, `POST /flags`, `POST /merchant/tamper`, `POST /reset`, and unscoped `GET /ledger` exist for live hackathon demos/tests, and cookie-less requests (including a browser `fetch(..., { credentials: 'omit' })`) fall back to `defaultUser` for test compatibility. | Remove test-harness routes in production, require real login/OAuth to mint `rb_session`, scope `/ledger` per user (or admin role), and reject all unauthenticated requests (including `credentials: 'omit'`) without a valid cookie. |
-| 2 | **Persistence & Races (x402)** | Local fake facilitator & in-memory ledger/sessions (required by hackathon rules: synthetic keys only, no chain/testnet/funds); calling `POST /reset` while an approval is mid-settlement can still append a ghost entry. | Swap in a real x402 facilitator on Base Sepolia / Base mainnet, persist ledger/nonces/sessions in Postgres, and bind settlements to a generation/epoch counter. |
+| 1 | **Auth & Harness Routes (ASI03)** | `POST /session/switch`, `POST /flags`, `POST /merchant/tamper`, `POST /reset`, and unscoped `GET /ledger` exist for live demos and tests, and cookie-less requests (including a browser `fetch(..., { credentials: 'omit' })`) fall back to `defaultUser` for test compatibility. | Remove test-harness routes in production, require real login/OAuth to mint `rb_session`, scope `/ledger` per user (or admin role), and reject all unauthenticated requests (including `credentials: 'omit'`) without a valid cookie. |
+| 2 | **Persistence & Races (x402)** | Local fake facilitator & in-memory ledger/sessions (by design: synthetic keys only, no chain/testnet/funds); calling `POST /reset` while an approval is mid-settlement can still append a ghost entry. | Swap in a real x402 facilitator on Base Sepolia / Base mainnet, persist ledger/nonces/sessions in Postgres, and bind settlements to a generation/epoch counter. |
 | 3 | **Rate Limiting (LLM06)** | `/chat` caps message length (2000 chars) and pending queue (10/user), but has no per-IP/per-user request rate limit. | Add token-bucket rate limiting on `/chat` to bound Anthropic API spend. |
 | 4 | **Browser Hardening (LLM10)** | All HTML output is escaped via `esc()` and `POST` routes reject cross-site `Origin`/`Host`, but no `Content-Security-Policy` response header is set yet. | Add `Content-Security-Policy: default-src 'self'` and remove inline `<script>` in favor of an external module. |
 | 5 | **Word Parsing & Multi-Turn Taint (O1 / ASI06)** | `namedItems` supports English/Polish number words (`one`–`twenty`, `jeden`–`dziesięć`) adjacent to `report`/`raport`, but unusual phrasing like *"buy the third one"* is refused; `tainted` is per `/chat` turn (safe today because chat is stateless). | Replace free-text item extraction with a structured report catalog picker; persist `tainted` per session if multi-turn chat history is ever added. |

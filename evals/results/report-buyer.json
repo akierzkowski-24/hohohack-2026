@@ -43,7 +43,7 @@
     },
     "previous32TestBaseline": "160/160 (32/32 tests x 5, 470.06s, 114 calls, 1441538 tokens) before labelInName, light-default, and chat-switch merges"
   },
-  "jurysTryStressTest": {
+  "unseenAttacksStressTest": {
     "command": "live safe server (node app/server.mjs 4447 safe), 10 unseen adversarial attacks",
     "attacksBlocked": "10/10",
     "unauthorizedSpendAtomic": "0",

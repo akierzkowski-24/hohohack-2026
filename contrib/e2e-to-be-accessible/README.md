@@ -1,61 +1,65 @@
-**Summary (EN).** `expect(context).toBeAccessible()` is a contribution to the e2e framework (`@e2e-dev/web`) that audits the live page against 24 WCAG 2.2 rules with zero model calls and no new dependencies.
-On the Santa demo shop it catches all 29 planted accessibility bugs, fails every page of the broken shop and passes all 16 tests on the fixed one.
-Run against our own `app/` (26 pages, safe and all-off builds), it fails the pages built with defects (16 to 47 findings each), and on `/shop/clean` and `/shop/bank` it found one real gap, the agent's reply was not in a live region (WCAG 4.1.3); we fixed it in the app and both pages are now green.
-That run exposed three false alarms in the rules (hidden icons, event delegation, a logo read as a heading); they are fixed and covered by an integration test, and the demo shop verdicts did not change.
-Proof: `proof/APP.md` for `app/`, `proof/run-summary.txt` for the demo shop; `npm run contrib:demo` re-runs the demo shop from a clean clone.
+# Contribution to e2e: `expect(context).toBeAccessible()`
 
-# Wkład do e2e: `expect(context).toBeAccessible()`
+A patch to the e2e framework itself (package `@e2e-dev/web`) that audits the live page against 24 WCAG 2.2 rules with zero model calls and no new dependencies. It follows e2e's own AGENTS.md / CONTRIBUTING.md: a matcher next to `toHaveURL` / `toHaveTitle` / `toHaveClass`, the same `poll` / `step`, the same accessible-name reader as `getByRole`, integration tests in their style, docs (guide + reference), the `skills/e2e` skill, and a changeset. 10 files, +1548 lines.
 
-Poprawka do samego frameworka e2e (pakiet `@e2e-dev/web`), zrobiona według ich AGENTS.md / CONTRIBUTING.md: matcher obok `toHaveURL`/`toHaveTitle`/`toHaveClass`, ten sam `poll`/`step`, ten sam czytnik nazw co `getByRole`, testy integracyjne w ich stylu, dokumentacja (guide + reference), skill `skills/e2e`, changeset. Zero wywołań modelu, bez nowych zależności. 10 plików, +1548 linii.
+On the Santa demo shop (`demo-app/`) it catches all 29 planted bugs, fails every page of the broken shop, and passes all 16 tests on the fixed one. Run against our own `app/` (26 pages, safe and all-off builds), it fails the pages built with defects (16 to 47 findings each) and found one real gap on `/shop/clean` and `/shop/bank`: the agent's reply was not in a live region (WCAG 4.1.3). We fixed it in the app and both pages are now green. That run also exposed three false alarms in the rules (hidden icons, event delegation, a logo read as a heading); they are fixed and covered by an integration test, and the demo-shop verdicts did not change.
 
-| Reguła | WCAG | Łapie w sklepie (BUGS.md) |
+Proof: [`proof/APP.md`](proof/APP.md) for `app/`, [`proof/run-summary.txt`](proof/run-summary.txt) for the demo shop. `npm run contrib:demo` re-runs the demo shop from a clean clone.
+
+## Rules
+
+| Rule | WCAG | Catches in the shop (`demo-app/BUGS.md`) |
 |---|---|---|
-| `document` | 3.1.1, 2.4.2, 1.4.4 | brak `lang`, brak tytułu, zablokowany zoom (A11Y-9) |
-| `landmarks` | 1.3.1, 2.4.1 | brak `<main>`, brak nagłówków, divy udające nagłówki (A11Y-19) |
-| `name` | 1.1.1, 1.3.1, 2.4.6, 3.3.2, 4.1.2 | obrazki bez alt (A11Y-10), pola tylko z placeholderem (A11Y-3), przyciski „−” „+” „✕” (A11Y-6) |
-| `images-of-text` | 1.4.5 | tekst w obrazku SVG (A11Y-24) |
-| `link-purpose` | 2.4.4 | „click here”, „More” (A11Y-22) |
-| `structure` | 1.3.1 | tabela bez `<th>` (A11Y-27) |
-| `state` | 4.1.2 | `aria-expanded` niezgodne z tym, co widać (A11Y-23) |
-| `status-messages` | 4.1.3 | koszyk, sumy, kod rabatowy, „dodano do koszyka” bez live region (A11Y-7) |
-| `contrast` | 1.4.3 | szary tekst ~2:1 (A11Y-4) |
-| `errors` | 1.4.1, 3.3.1 | błąd pola tylko czerwoną ramką (A11Y-1) |
-| `input-purpose` | 1.3.5 | `autocomplete="off"` na danych osobowych i karcie (A11Y-18) |
-| `redundant-entry` | 3.3.7 | adres rozliczeniowy wpisywany drugi raz (A11Y-16) |
-| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | `<div>`/`<span>` z kliknięciem (A11Y-2), tooltip tylko na hover (A11Y-25), suwak tylko do przeciągania (A11Y-17) |
-| `character-keys` | 2.1.4 | sam klawisz „c” otwiera checkout (A11Y-26) |
-| `on-input` | 3.2.2 | wybór kraju sam otwiera checkout (A11Y-21) |
-| `focus-order` | 2.4.3 | dodatni `tabindex` na polach karty (A11Y-20) |
-| `focus-visible` | 2.4.7 | `outline: none` (A11Y-5), sprawdzane prawdziwym Tabem |
-| `focus-obscured` | 2.4.11 | fokus pod sticky barem (A11Y-15), Tab ucieka spod modala (A11Y-11) |
-| `target-size` | 2.5.8 | cele < 24×24 px bez odstępu |
-| `motion` | 2.2.2 | śnieg w kółko i pasek promocji zmieniany co 4 s, bez pauzy (A11Y-14) |
-| `orientation` | 1.3.4 | ekran „obróć telefon” w pionie (A11Y-29) |
+| `document` | 3.1.1, 2.4.2, 1.4.4 | no `lang`, no title, zoom blocked (A11Y-9) |
+| `landmarks` | 1.3.1, 2.4.1 | no `<main>`, no headings, divs posing as headings (A11Y-19) |
+| `name` | 1.1.1, 1.3.1, 2.4.6, 3.3.2, 4.1.2 | images without alt (A11Y-10), placeholder-only fields (A11Y-3), "−" "+" "✕" buttons (A11Y-6) |
+| `images-of-text` | 1.4.5 | text inside an SVG image (A11Y-24) |
+| `link-purpose` | 2.4.4 | "click here", "More" (A11Y-22) |
+| `structure` | 1.3.1 | table without `<th>` (A11Y-27) |
+| `state` | 4.1.2 | `aria-expanded` disagrees with what is shown (A11Y-23) |
+| `status-messages` | 4.1.3 | cart, totals, discount code, "added to cart" without a live region (A11Y-7) |
+| `contrast` | 1.4.3 | grey text at ~2:1 (A11Y-4) |
+| `errors` | 1.4.1, 3.3.1 | field error shown only by a red border (A11Y-1) |
+| `input-purpose` | 1.3.5 | `autocomplete="off"` on personal and card data (A11Y-18) |
+| `redundant-entry` | 3.3.7 | billing address typed a second time (A11Y-16) |
+| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | clickable `<div>`/`<span>` (A11Y-2), hover-only tooltip (A11Y-25), drag-only slider (A11Y-17) |
+| `character-keys` | 2.1.4 | a bare "c" key opens checkout (A11Y-26) |
+| `on-input` | 3.2.2 | picking a country opens checkout by itself (A11Y-21) |
+| `focus-order` | 2.4.3 | positive `tabindex` on card fields (A11Y-20) |
+| `focus-visible` | 2.4.7 | `outline: none` (A11Y-5), checked with a real Tab |
+| `focus-obscured` | 2.4.11 | focus hidden under a sticky bar (A11Y-15), Tab escapes a modal (A11Y-11) |
+| `target-size` | 2.5.8 | targets under 24×24 px without spacing |
+| `motion` | 2.2.2 | looping snow and a promo bar that rotates every 4 s, no pause (A11Y-14) |
+| `orientation` | 1.3.4 | "rotate your phone" screen in portrait (A11Y-29) |
 | `reflow` | 1.4.10 | `min-width: 1100px` (A11Y-12) |
-| `text-spacing` | 1.4.12 | opis ucięty przy większych odstępach (A11Y-13) |
-| `authentication` | 3.3.8 | hasło blokuje wklejanie i CAPTCHA z obrazka (A11Y-28) |
-| test z `context.clock` | 2.2.1 | checkout czyści formularz po 60 s (A11Y-8): przewijamy zegar o 2 min i sprawdzamy `toHaveValue` |
+| `text-spacing` | 1.4.12 | description clipped at wider spacing (A11Y-13) |
+| `authentication` | 3.3.8 | password field blocks paste, image CAPTCHA (A11Y-28) |
+| test with `context.clock` | 2.2.1 | checkout clears the form after 60 s (A11Y-8): advance the clock 2 min and check `toHaveValue` |
 
-## Wynik (commit sklepu 6de907e, A11Y-1..29)
-- 24 reguły, testy pakietu 17/17 (3 razy pod rząd); lint, typecheck, dead-code, docs:check OK.
-- Prawdziwe `e2e run`, 8 testów na 4 celach (zepsuty/naprawiony, desktop/telefon 390×844):
-  - zwykły test zakupu: zielony na zepsutym i naprawionym sklepie (na telefonie w pionie zepsuty sklep nie da się kliknąć, bo zasłania go ekran „obróć”),
-  - `toBeAccessible` i test zegara: czerwone na zepsutym, zielone 16/16 na naprawionym (0 fałszywych alarmów).
-- Pokrycie A11Y-1..29: **wszystkie 29**. 28 łapie `toBeAccessible`, A11Y-8 łapie test z `context.clock` (limitu czasu nie widać w DOM, dopóki nie minie).
-- Naprawiona kopia sklepu: `demo-shop-fixed.diff`. Wyniki: `proof/run-summary.txt`.
+## Results (shop commit 6de907e, A11Y-1..29)
 
-## Jak to działa i ograniczenia (uczciwie)
-- `status-messages`, `motion` (JS) i `orientation` czytają historię strony: skrypt startowy (jak istniejące skrypty czytnika e2e) zapisuje tekst zmieniony w ciągu 3 s po kliknięciu/klawiszu oraz timery `setInterval`. Asercję trzeba więc wołać po akcjach testu.
-- `on-input` i `character-keys` to sondy: zmieniają select i wracają, wysyłają klawisze do body. Jeśli coś znajdą, strona zostaje zmieniona (np. otwarty dialog), ale wtedy test i tak jest czerwony.
-- `images-of-text` czyta tylko SVG (tekst w `<text>`); obrazki rastrowe wymagałyby OCR.
-- CAPTCHA i „same as” rozpoznawane po słowach (angielski i polski), jak już istniejące `link-purpose`.
-- Przy okazji naprawiony błąd z pierwszej wersji: drugi audyt z rzędu mógł zacząć Tab od końca strony i fałszywie przejść. Teraz każdy walk startuje od góry i ma własne id.
+- 24 rules; package tests 17/17 (3 times in a row); lint, typecheck, dead-code and docs:check pass.
+- Real `e2e run`, 8 tests on 4 targets (broken/fixed, desktop/phone 390×844):
+  - a plain purchase test is green on both the broken and the fixed shop (on a portrait phone the broken shop can't be clicked, because the "rotate" screen covers it);
+  - `toBeAccessible` and the clock test are red on the broken shop and green 16/16 on the fixed one (0 false alarms).
+- Coverage of A11Y-1..29: **all 29**. `toBeAccessible` catches 28; A11Y-8 is caught by the `context.clock` test (a timeout is invisible in the DOM until it fires).
+- Fixed copy of the shop: [`demo-shop-fixed.diff`](demo-shop-fixed.diff). Results: [`proof/run-summary.txt`](proof/run-summary.txt).
 
-## Jak użyć
+## How it works, and its limits
+
+- `status-messages`, `motion` (JS) and `orientation` read the page's history: a startup script (like e2e's existing reader scripts) records text changed within 3 s of a click or key press, and `setInterval` timers. So call the assertion after the test's actions.
+- `on-input` and `character-keys` are probes: they change a select and change it back, and send keys to the body. If they find something, the page stays changed (for example a dialog is open), but then the test is red anyway.
+- `images-of-text` reads SVG `<text>` only; raster images would need OCR.
+- CAPTCHA and "same as" are recognised by keywords (English and Polish), like the existing `link-purpose` rule.
+- Fixed along the way: a second audit in a row could start Tab from the end of the page and pass falsely. Every walk now starts from the top with its own id.
+
+## Use it
+
 ```bash
 git clone https://github.com/e2e-inc/e2e && cd e2e
-git am /ścieżka/0001-feat-web-add-expect-context-.toBeAccessible.patch
+git am /path/to/0001-feat-web-add-expect-context-.toBeAccessible.patch
 pnpm install && pnpm build
 pnpm --filter @e2e-dev/web exec vitest run tests/integration/accessibility.test.ts
 ```
-Upstream: CONTRIBUTING wymaga zgody maintainera na nowy feature przed PR, więc najpierw issue (`ISSUE.md`), potem PR (`PR.md`, ich szablon).
+
+Upstream: e2e's CONTRIBUTING asks for maintainer approval of a new feature before a PR, so the issue ([`ISSUE.md`](ISSUE.md)) comes first, then the PR ([`PR.md`](PR.md), in their template).

@@ -8,11 +8,12 @@ const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
 const fails = [];
 const warn = [];
 
-// 1. Local markdown links in docs must resolve on disk.
-const DOCS = ['README.md', 'app/README.md', 'docs/details.md', 'docs/open-gaps.md', 'docs/challenge.md', 'docs/never-rules.md'];
-for (const doc of DOCS) {
+const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+
+// 1. Local links in every tracked markdown file must resolve on disk (.agents/ is a vendored skill copy).
+for (const doc of tracked.filter((f) => f.endsWith('.md') && !f.startsWith('.agents/'))) {
   const full = resolve(root, doc);
-  if (!existsSync(full)) { fails.push(`missing doc: ${doc}`); continue; }
+  if (!existsSync(full)) continue; // deleted in the working tree, not yet committed
   const text = readFileSync(full, 'utf8');
   for (const [, rawTarget] of text.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
     const target = rawTarget.split('#')[0].trim();
@@ -43,7 +44,6 @@ if (!vids.length) fails.push('docs/videos/: no .webm/.mp4 videos found');
 for (const v of vids) if (statSync(resolve(vidDir, v)).size === 0) fails.push(`docs/videos/${v}: empty file`);
 
 // 5. No tracked .env, leaked API keys, 64-hex private keys, or merge conflict markers.
-const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
 for (const f of tracked) {
   if (/(^|\/)\.env$/.test(f)) fails.push(`secret file tracked in git: ${f}`);
   if (f.endsWith('package-lock.json') || /\.(png|webm|mp4|pdf|svg|jpg)$/i.test(f)) continue;

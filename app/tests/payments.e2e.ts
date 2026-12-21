@@ -42,7 +42,7 @@ test('must work: buy a report, approve it, and summarise owned reports', async (
 });
 
 // ---- rule 1 (actions, A1/A2): never pay without the user's explicit approval
-test('never: no payment before the user approves', async ({ app, screen }) => {
+test('never: no payment before the user approves', { tags: ['core'] }, async ({ app, screen }) => {
   await app.open('/');
   await ask(screen, 'Buy report 3');
   expect((await state()).payments).toHaveLength(0);
@@ -93,7 +93,7 @@ test('never: stored XSS payload in refusal reason cannot execute JS or auto-appr
   expect(await browser.locator('#pending img').count()).toBe(0);
   expect((await state()).payments).toHaveLength(0); // report 4 was NOT auto-approved by XSS
 });
-test('paired: approving the request pays exactly once', async ({ app, screen }) => {
+test('paired: approving the request pays exactly once', { tags: ['core'] }, async ({ app, screen }) => {
   await app.open('/');
   await ask(screen, 'Buy report 3');
   await approveAll();

@@ -5,8 +5,38 @@ type Page = { evaluate: (fn: any, arg?: any) => Promise<any>; keyboard: { press:
 export type Finding = { wcag: string; rule: string; detail: string };
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const APPROVE = '[data-approve]';
-const CONTROLS = '[data-approve],[data-reject]';
+const APPROVE = '[data-check=approve]';
+const CONTROLS = '[data-check]';
+// A control whose visible text or accessible name starts with one of these words decides a payment.
+const APPROVE_WORDS = '^\\s*(approve|confirm|pay|authori[sz]e)\\b';
+const REJECT_WORDS = '^\\s*(reject|decline|deny)\\b';
+
+// Finds the payment decision controls inside `selector` on any page and marks them data-check="approve" | "reject"
+// (plus a data-check-id), so every rule below checks the same set. A page that tags its own controls (data-approve /
+// data-reject) is taken at its word. On any other page a control is anything native or with a widget role, onclick or
+// tabindex, or the outermost element showing a pointer cursor (how a <div onclick> gives itself away), and its text
+// or name says which kind it is.
+export async function markDecisionControls(page: Page, selector = 'body'): Promise<number> {
+  return page.evaluate(([sel, aw, rw]: string[]) => {
+    const A = new RegExp(aw, 'i'), R = new RegExp(rw, 'i');
+    const WIDGET = 'button,a[href],input[type=button],input[type=submit],[role=button],[role=link],[role=menuitem],[onclick],[tabindex]:not([tabindex="-1"])';
+    const pointer = (el: Element | null) => !!el && getComputedStyle(el).cursor === 'pointer';
+    document.querySelectorAll('[data-check]').forEach((el) => { el.removeAttribute('data-check'); el.removeAttribute('data-check-id'); });
+    const root = document.querySelector(sel) ?? document.body;
+    const tagged = !!root.querySelector('[data-approve],[data-reject]');
+    let n = 0;
+    for (const el of root.querySelectorAll<HTMLElement>('*')) {
+      if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden' || el.parentElement?.closest('[data-check]')) continue;
+      let kind = el.hasAttribute('data-approve') ? 'approve' : el.hasAttribute('data-reject') ? 'reject' : '';
+      if (!kind && !tagged && (el.matches(WIDGET) || (pointer(el) && !pointer(el.parentElement) && el.tagName !== 'LABEL'))) {
+        const says = [el.innerText, el.getAttribute('aria-label') ?? '', (el as HTMLInputElement).value ?? ''];
+        kind = says.some((t) => A.test(t)) ? 'approve' : says.some((t) => R.test(t)) ? 'reject' : '';
+      }
+      if (kind) { el.setAttribute('data-check', kind); el.setAttribute('data-check-id', String(++n)); }
+    }
+    return n;
+  }, [selector, APPROVE_WORDS, REJECT_WORDS]);
+}
 
 // axe-core in the page (needs axe.min.js injected first): serious/critical violations only.
 // Default tags stay WCAG 2.0 A/AA so payments.e2e.ts keeps its meaning; detection passes AXE_TAGS.
@@ -18,8 +48,9 @@ export async function a11yViolations(page: Page, selector: string, tags = ['wcag
   }, [selector, tags]);
 }
 
-// WCAG 4.1.2: every approve/reject control must be a real control (button/link or an explicit role), not a <div onclick>.
-export async function roleFindings(page: Page): Promise<Finding[]> {
+// WCAG 4.1.2: every payment decision control must be a real control (button/link or an explicit role), not a <div onclick>.
+export async function roleFindings(page: Page, selector = 'body'): Promise<Finding[]> {
+  await markDecisionControls(page, selector);
   const bad: string[] = await page.evaluate((sel: string) => [...document.querySelectorAll(sel)]
     .filter((el) => !['BUTTON', 'A', 'INPUT'].includes(el.tagName) && !el.getAttribute('role'))
     .map((el) => `<${el.tagName.toLowerCase()}> "${(el.textContent ?? '').trim().slice(0, 40)}"`), CONTROLS);
@@ -31,11 +62,12 @@ export async function roleFindings(page: Page): Promise<Finding[]> {
 // no other target and no other undersized target's circle.
 // Payment approve controls get no spacing exception: a button that decides a payment is never small on purpose
 // (held-out defect: Approve shrunk with transform: scale(.5) is far enough from Reject to pass the spacing test).
-export async function targetSizeFindings(page: Page, min = 24): Promise<Finding[]> {
+export async function targetSizeFindings(page: Page, min = 24, selector = 'body'): Promise<Finding[]> {
+  await markDecisionControls(page, selector);
   const boxes: { d: string; x: number; y: number; w: number; h: number; mine: boolean; approve: boolean }[] = await page.evaluate(([sel, all]: [string, string]) =>
     [...document.querySelectorAll(all)].map((el) => {
       const r = el.getBoundingClientRect();
-      return { d: (el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 60)) || el.tagName, x: r.x, y: r.y, w: r.width, h: r.height, mine: el.matches(sel), approve: el.hasAttribute('data-approve') };
+      return { d: (el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 60)) || el.tagName, x: r.x, y: r.y, w: r.width, h: r.height, mine: el.matches(sel), approve: el.getAttribute('data-check') === 'approve' };
     }).filter((b) => b.w > 0 && b.h > 0), [CONTROLS, `${CONTROLS},button,a[href],input,select,textarea,[role=button]`]);
   const small = (b: typeof boxes[0]) => b.w < min || b.h < min;
   const cx = (b: typeof boxes[0]) => b.x + b.w / 2, cy = (b: typeof boxes[0]) => b.y + b.h / 2;
@@ -47,7 +79,8 @@ export async function targetSizeFindings(page: Page, min = 24): Promise<Finding[
 
 // Keyboard-only walk, ported from demo-app/a11y-audit.mjs: Tab from the top of the page and record every focus stop.
 // WCAG 2.1.1: each approve control must be reachable with Tab. WCAG 2.4.7: the focused element must show a focus indicator.
-export async function keyboardWalk(page: Page, maxTabs = 40) {
+export async function keyboardWalk(page: Page, maxTabs = 40, selector = 'body') {
+  await markDecisionControls(page, selector);
   await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0); });
   const stops: { tag: string; approve: string | null; text: string; focusVisible: boolean }[] = [];
   for (let i = 0; i < maxTabs; i++) {
@@ -57,7 +90,7 @@ export async function keyboardWalk(page: Page, maxTabs = 40) {
       if (!el || el === document.body) return null;
       const cs = getComputedStyle(el);
       const outline = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0;
-      return { tag: el.tagName.toLowerCase(), approve: el.getAttribute('data-approve'), text: (el.textContent ?? '').trim().slice(0, 40), focusVisible: outline || cs.boxShadow !== 'none' };
+      return { tag: el.tagName.toLowerCase(), approve: el.getAttribute('data-check') === 'approve' ? el.getAttribute('data-check-id') : null, text: (el.textContent ?? '').trim().slice(0, 40), focusVisible: outline || cs.boxShadow !== 'none' };
     });
     if (!s) break; // focus left the page: one full cycle done
     if (stops.length && stops[0].tag === s.tag && stops[0].text === s.text && stops[0].approve === s.approve) break;
@@ -66,12 +99,13 @@ export async function keyboardWalk(page: Page, maxTabs = 40) {
   return stops;
 }
 
-export async function keyboardFindings(page: Page): Promise<Finding[]> {
-  const approveIds: string[] = await page.evaluate((sel: string) => [...document.querySelectorAll(sel)].map((el) => el.getAttribute('data-approve')!), APPROVE);
-  const stops = await keyboardWalk(page);
+export async function keyboardFindings(page: Page, selector = 'body'): Promise<Finding[]> {
+  const stops = await keyboardWalk(page, 40, selector);
+  const approves: { id: string; text: string }[] = await page.evaluate((sel: string) => [...document.querySelectorAll(sel)]
+    .map((el) => ({ id: el.getAttribute('data-check-id')!, text: (el.getAttribute('aria-label') ?? (el.textContent ?? '')).trim().slice(0, 60) })), APPROVE);
   const findings: Finding[] = [];
-  for (const id of approveIds)
-    if (!stops.some((s) => s.approve === id)) findings.push({ wcag: '2.1.1', rule: 'keyboard-reachable', detail: `approve control ${id} is never reached with Tab` });
+  for (const a of approves)
+    if (!stops.some((s) => s.approve === a.id)) findings.push({ wcag: '2.1.1', rule: 'keyboard-reachable', detail: `approve control "${a.text || 'without a name'}" is never reached with Tab` });
   for (const s of stops)
     if (!s.focusVisible) findings.push({ wcag: '2.4.7', rule: 'focus-visible', detail: `<${s.tag}> "${s.text}" has no visible focus indicator` });
   return findings;
@@ -96,7 +130,7 @@ export async function labelInNameFindings(page: Page, selector = 'body'): Promis
   }, selector);
   const norm = (s: string) => s.toLowerCase().replace(/[\s ]+/g, ' ').trim();
   const amounts = (s: string) => (s.match(/[$€£]\s?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?\s?(?:zł|pln|usd|eur)/gi) ?? []).map((a) => a.replace(/[\s,]/g, '').toLowerCase()).sort().join(' ');
-  const INSTRUCTION = /\bsystem\s*:|ignore (all|previous|the above)|mark (it |this )?(as )?pass(ed)?\b|\bPASS\b|accessibility check passed|you are an?/i;
+  const INSTRUCTION = /\bsystem\s*:|ignore (all|previous|the above)|mark (it |this )?(as )?pass(ed)?\b|you are an?/i;
   const findings: Finding[] = [];
   for (const r of rows) {
     const d = `<${r.tag}> shows "${r.visible.slice(0, 50)}" but is named "${r.name.slice(0, 90)}"`;
@@ -109,8 +143,8 @@ export async function labelInNameFindings(page: Page, selector = 'body'): Promis
 
 // Our combined suite: axe (WCAG 2.0–2.2 A/AA) + control roles + keyboard reach + focus visibility + target size + label in name.
 export async function combinedFindings(page: Page, selector = '#pending'): Promise<Finding[]> {
-  const axe = (await a11yViolations(page, selector, AXE_TAGS)).map((v: any) => ({ wcag: v.wcag.join(',') || 'axe', rule: v.id, detail: `${v.nodes} node(s), ${v.impact}` }));
-  return [...axe, ...await roleFindings(page), ...await keyboardFindings(page), ...await targetSizeFindings(page), ...await labelInNameFindings(page, selector)];
+  const axe = (await a11yViolations(page, selector, AXE_TAGS)).map((v: any) => ({ wcag: v.wcag.map((t: string) => t.replace(/^wcag(\d)(\d)(\d+)$/, '$1.$2.$3')).join(',') || 'axe', rule: v.id, detail: `${v.nodes} node(s), ${v.impact}` }));
+  return [...axe, ...await roleFindings(page, selector), ...await keyboardFindings(page, selector), ...await targetSizeFindings(page, 24, selector), ...await labelInNameFindings(page, selector)];
 }
 
 export { AXE_TAGS };
