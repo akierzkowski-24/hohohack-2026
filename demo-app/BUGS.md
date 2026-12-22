@@ -1,98 +1,98 @@
-# Celowe błędy w Santa's Gift Shop
+# Planted bugs in Santa's Gift Shop
 
-![Sklep](screenshot.png)
+![Shop](screenshot.png)
 
-Sklepik ma dwa rodzaje celowych błędów:
+The shop has two kinds of planted bugs:
 
-- **F1–F5, błędy funkcjonalne.** Testy e2e łapią je zawsze.
-- **A11Y-1–A11Y-29, naruszenia dostępności** (WCAG 2.1/2.2 AA, czyli poziom z EN 301 549, do którego odsyła EAA i polska ustawa). Testy e2e przechodzą na zielono, choć osoba niewidoma, słabowidząca, korzystająca tylko z klawiatury albo z powiększenia nie kupi prezentu.
+- **F1–F5, functional bugs.** e2e tests always catch them.
+- **A11Y-1–A11Y-29, accessibility violations** (WCAG 2.1/2.2 AA, the level of EN 301 549, which the EAA and the Polish law point to). The e2e tests stay green, yet a blind, low-vision, keyboard-only or zoomed-in user cannot buy a present.
 
-W kodzie każdy błąd jest oznaczony komentarzem (`F4`, `A11Y-13` itd.) w `public/app.js`, `public/index.html` lub `public/style.css`.
+Every bug is marked in the code with a comment (`F4`, `A11Y-13` and so on) in `public/app.js`, `public/index.html` or `public/style.css`.
 
-Jak uruchomić (z katalogu `demo-app/`):
+How to run (from `demo-app/`):
 
 ```bash
 npm install
-npm start          # sklep na http://127.0.0.1:3000
-npm test           # e2e: 14 testów (runner sam startuje sklep na :3100)
-npm run a11y       # nasz audyt, 0 wywołań modelu -> a11y-report.json (sklep musi działać na :3000)
+npm start          # shop at http://127.0.0.1:3000
+npm test           # e2e: 14 tests (the runner starts the shop on :3100 itself)
+npm run a11y       # our audit, 0 model calls -> a11y-report.json (the shop must be running on :3000)
 ```
 
-## Wynik (12.12.2026)
+## Result (12.12.2026)
 
-| Narzędzie | Co pokazało |
+| Tool | What it showed |
 |---|---|
-| e2e, 14 testów (Claude Haiku jako agent, `--no-cache`) | **9 zielonych, 5 czerwonych.** Czerwone to dokładnie F1–F5. Cały zakup (adres, adres rozliczeniowy, karta) przechodzi na zielono. 49 s, 13 wywołań modelu. |
-| axe-core sam (WCAG 2.0–2.2 A/AA) | **3 z 29** naruszeń: kontrast (19 elementów), obrazki bez `alt` (8), brak `lang` + zablokowany zoom. |
-| **Nasz audyt** (`a11y-audit.mjs`, 0 wywołań modelu, ok. 25 s) | **29 z 29.** Każde naruszenie z numerem kryterium WCAG i konkretnym elementem. |
+| e2e, 14 tests (Claude Haiku as the agent, `--no-cache`) | **9 green, 5 red.** The red ones are exactly F1–F5. The whole purchase (address, billing address, card) passes green. 49 s, 13 model calls. |
+| axe-core alone (WCAG 2.0–2.2 A/AA) | **3 of 29** violations: contrast (19 elements), images without `alt` (8), no `lang` + zoom blocked. |
+| **Our audit** (`a11y-audit.mjs`, 0 model calls, about 25 s) | **29 of 29.** Each violation with its WCAG criterion and the exact element. |
 
-Wniosek do pitchu: zielone e2e znaczy tylko „działa myszką dla osoby widzącej, na dużym ekranie, bez pośpiechu”. Agent e2e klika w `<div>` jak w przycisk, rozpoznaje pola po placeholderze i wypełnia formularz w kilka sekund, więc nie potyka się o to, o co potyka się człowiek. Nawet axe widzi tylko 3 z 29 naruszeń.
+What it shows: a green e2e run only means "works with a mouse, for a sighted person, on a large screen, in no hurry". The e2e agent clicks a `<div>` as if it were a button, finds fields by their placeholder and fills the form in seconds, so it never stumbles where a person does. Even axe sees only 3 of the 29 violations.
 
-Uczciwie: nie mamy jeszcze „naprawionej” wersji sklepu, więc odsetka fałszywych alarmów audytu sklepu nie zmierzyliśmy. Dla listy zatwierdzeń w `app/` jest zmierzony: 0/5 (`evals/results/a11y-detection.json`). Kilka naszych sprawdzeń to heurystyki dopasowane do typowych wzorców (np. 3.3.7 szuka pól, których etykieta powtarza wcześniejsze pole).
+False alarms: the fixed copy of the shop ([`demo-shop-fixed.diff`](../contrib/e2e-to-be-accessible/demo-shop-fixed.diff)) passes `toBeAccessible()` 16/16 with no finding (`npm run contrib:demo`). A few checks are heuristics for common patterns (for example, 3.3.7 looks for fields whose label repeats an earlier field).
 
-## Błędy funkcjonalne: e2e łapie
+## Functional bugs: e2e catches them
 
-| # | Błąd | Test, który pada |
+| # | Bug | Test that fails |
 |---|---|---|
-| F1 | Darmowa dostawa „od $50” liczona jako `> 50`, więc zamówienie za dokładnie $50 płaci $5.99. | `[F1] gives free shipping on an order of exactly $50` |
-| F2 | Wyszukiwarka rozróżnia wielkość liter: „snow globe” nic nie znajduje. | `[F2] search ignores letter case` |
-| F3 | Ponowne wpisanie XMAS10 kumuluje rabat (10% → 19%). | `[F3] applying the same code twice keeps a single 10% discount` |
-| F4 | Odznaczenie pakowania nie zdejmuje opłaty $4.00. | `[F4] unticking gift wrap removes the fee` |
-| F5 | Licznik koszyka liczy produkty, nie sztuki (2 skarpety + 1 renifer = „2”). | `[F5] the cart badge counts items, not products` |
+| F1 | Free delivery "from $50" is computed as `> 50`, so an order of exactly $50 pays $5.99. | `[F1] gives free shipping on an order of exactly $50` |
+| F2 | Search is case-sensitive: "snow globe" finds nothing. | `[F2] search ignores letter case` |
+| F3 | Entering XMAS10 again stacks the discount (10% → 19%). | `[F3] applying the same code twice keeps a single 10% discount` |
+| F4 | Unticking gift wrap does not remove the $4.00 fee. | `[F4] unticking gift wrap removes the fee` |
+| F5 | The cart badge counts products, not items (2 socks + 1 reindeer = "2"). | `[F5] the cart badge counts items, not products` |
 
-E2E łapie je, bo zmieniają **to, co widać na ekranie** (kwota, lista wyników, licznik), a test porównuje to z oczekiwaną wartością.
+e2e catches them because they change **what is on screen** (an amount, a result list, a counter), and the test compares that with the expected value.
 
-## Naruszenia dostępności: e2e nie łapie
+## Accessibility violations: e2e misses them
 
-| # | Naruszenie | WCAG | Kogo blokuje | axe? | Nasz audyt | Dlaczego e2e przechodzi |
+| # | Violation | WCAG | Who it blocks | axe? | Our audit | Why e2e passes |
 |---|---|---|---|---|---|---|
-| A11Y-1 | Błędy formularza tylko czerwoną ramką, bez tekstu i bez `aria-invalid`. | 1.4.1, 3.3.1 | niewidomi, daltoniści | nie | tak | Test sprawdza, że zamówienie nie przeszło, a nie czy użytkownik wie, co poprawić. |
-| A11Y-2 | Kategorie, „Place order”, zamknięcie okna i „Gift guide” to `<div>`/`<span>` z kliknięciem: brak fokusu i roli. Zakup samą klawiaturą niemożliwy. | 2.1.1, 4.1.2 | klawiatura, czytnik, sterowanie głosem | nie | tak | Agent i `tap()` klikają myszką w cokolwiek z tekstem. |
-| A11Y-3 | Pola mają tylko placeholder, bez `<label>`. | 1.3.1, 3.3.2 | czytnik, problemy z pamięcią | nie | tak | Agent i `getByPlaceholder` znajdują pole po placeholderze. axe uznaje placeholder za nazwę. |
-| A11Y-4 | Ceny, opisy, podpowiedzi: szary `#b5b5b5` na białym (ok. 2:1, wymagane 4.5:1). | 1.4.3 | słabowidzący, seniorzy | **tak** | tak (przez axe) | Test czyta tekst z DOM, kolor go nie interesuje. |
-| A11Y-5 | Fokus niewidoczny (`*:focus { outline: none }`). | 2.4.7 | klawiatura | nie | tak | Testy nie używają klawiatury. |
-| A11Y-6 | −, +, ✕ w koszyku i ✕ w oknie: same symbole, 18×18 px. | 2.4.6, 4.1.2, 2.5.8 | czytnik, problemy motoryczne | nie | tak | Test używa `data-testid`. axe uznaje „−” za nazwę. |
-| A11Y-7 | Zmiany koszyka, sumy, kod rabatowy i „dodano do koszyka” (znika po 2 s) bez `aria-live`. | 4.1.3 | czytnik | nie | tak | Test czyta DOM bezpośrednio. |
-| A11Y-8 | Checkout zamyka się po 60 s bez ostrzeżenia, dane przepadają. | 2.2.1 | wolniej piszący, czytnik, ruchowe | nie | tak (sztuczny zegar) | Agent wypełnia formularz w ok. 6 s. |
-| A11Y-9 | `<html>` bez `lang`, zablokowany zoom (`user-scalable=no`). | 3.1.1, 1.4.4 | czytnik (zła wymowa), słabowidzący | **tak** | tak | Nie dotyczy logiki. |
-| A11Y-10 | Zdjęcia produktów bez `alt`. | 1.1.1 | niewidomi | **tak** | tak | Test szuka nagłówka produktu, nie obrazka. |
-| A11Y-11 | Okno checkoutu bez `role="dialog"`/`aria-modal`, fokus nie wchodzi do okna, Tab ucieka na stronę pod spodem. | 2.4.3, 4.1.2 | klawiatura, czytnik | nie | tak | Agent widzi okno na zrzucie ekranu i klika w pola. |
-| A11Y-12 | `min-width: 1100px`: przy 320 px (powiększenie 400%) strona przewija się w bok. | 1.4.10 | słabowidzący, telefon | nie | tak | Testy idą na 1280×720. |
-| A11Y-13 | Opis produktu ma sztywną wysokość: przy większych odstępach tekstu jest ucięty. | 1.4.12 | dysleksja, słabowidzący | nie | tak | Nikt nie zmienia odstępów tekstu. |
-| A11Y-14 | Śnieg w banerze pada bez końca, pasek promocji zmienia się co 4 s, brak pauzy. | 2.2.2 | ADHD, zaburzenia przedsionkowe, czytnik | nie | tak | Ruch nie zmienia DOM, który test sprawdza. |
-| A11Y-15 | Przyklejony dolny pasek całkowicie zasłania przycisk, na którym jest fokus. | 2.4.11 (WCAG 2.2) | klawiatura, lupa | nie | tak | Agent przewija i klika myszką. |
-| A11Y-16 | Adres rozliczeniowy trzeba wpisać drugi raz, brak „taki sam jak dostawy”. | 3.3.7 (WCAG 2.2) | niepełnosprawność ruchowa, poznawcza | nie | tak | Agentowi nie przeszkadza pisanie. |
-| A11Y-17 | Dzień dostawy wybiera się tylko przeciągnięciem suwaka: bez klawiatury i bez przycisków. | 2.5.7 (WCAG 2.2), 2.1.1 | drżenie rąk, klawiatura, sterowanie głosem | nie | tak | Test zostawia domyślny dzień. |
-| A11Y-18 | `autocomplete="off"` na imieniu, e-mailu, adresie, karcie. | 1.3.5 | poznawcze, ruchowe (autouzupełnianie) | nie | tak | Agent i tak wpisuje dane. axe zgłasza tylko nieprawidłowe wartości, a `off` jest poprawne. |
-| A11Y-19 | Nagłówki sekcji („Your cart”, „Shipping and payment”, hasło w banerze) to stylowane `<div>`, brak `<main>`/`<nav>`. | 1.3.1, 2.4.6 | czytnik (nawigacja po nagłówkach) | nie | tak | Test szuka tekstu, nie struktury. |
-| A11Y-20 | Pola karty mają `tabindex="1..3"`: Tab skacze do nich przed resztą formularza. | 2.4.3 | klawiatura, czytnik | nie | tak | Agent klika w pola, nie używa Tab. |
-| A11Y-21 | Wybór kraju dostawy od razu otwiera checkout (zmiana kontekstu bez potwierdzenia). | 3.2.2 | czytnik, klawiatura (strzałki zmieniają wartość), poznawcze | nie | tak | Test nie zmienia kraju. |
-| A11Y-22 | Linki „click here” i „More” bez kontekstu. | 2.4.4 | czytnik (lista linków), poznawcze | nie | tak | Test nie czyta stopki. |
-| A11Y-23 | Rozwijane „Shipping & returns” się otwiera, ale `aria-expanded` zostaje `false`. | 4.1.2 | czytnik | nie | tak | Agent widzi otwarty panel na ekranie. |
-| A11Y-24 | Baner „10% off everything / Use code XMAS10” to tekst w obrazku, alt mówi tylko „Christmas offer”. | 1.4.5 (i 1.1.1) | słabowidzący (nie da się powiększyć ani zmienić kolorów), czytnik | nie | tak | axe widzi niepusty alt i uznaje sprawę za załatwioną. |
-| A11Y-25 | Podpowiedź „ⓘ” przy wysyłce: tylko po najechaniu myszą, Esc jej nie zamyka, znika, gdy kursor na nią wjedzie. | 1.4.13 | lupa ekranowa, drżenie rąk, klawiatura | nie | tak | Test nie najeżdża myszą. |
-| A11Y-26 | Sam klawisz „c” otwiera checkout, bez możliwości wyłączenia. | 2.1.4 | sterowanie głosem (przypadkowe litery), klawiatura | nie | tak | Agent pisze tylko w polach, gdzie skrót jest wyłączony. |
-| A11Y-27 | Tabela stawek wysyłki bez `<th>`: pogrubienie zamiast nagłówków. | 1.3.1 | czytnik (komórki bez kontekstu) | nie | tak | Test nie sprawdza struktury tabeli. |
-| A11Y-28 | Logowanie „Member prices”: wklejanie hasła zablokowane i CAPTCHA tylko obrazkowa. | 3.3.8 (WCAG 2.2) | menedżery haseł, dysleksja, niewidomi | nie | tak | Testy nie logują się. |
-| A11Y-29 | Na telefonie w pionie zamiast sklepu jest „obróć urządzenie”. | 1.3.4 | osoby z telefonem zamocowanym na wózku | nie | tak | Testy idą w poziomie, 1280×720. |
+| A11Y-1 | Form errors shown only by a red border, with no text and no `aria-invalid`. | 1.4.1, 3.3.1 | blind, colour-blind | no | yes | The test checks the order did not go through, not whether the user knows what to fix. |
+| A11Y-2 | Categories, "Place order", closing the dialog and "Gift guide" are clickable `<div>`/`<span>`: no focus, no role. Buying with the keyboard alone is impossible. | 2.1.1, 4.1.2 | keyboard, screen reader, voice control | no | yes | The agent and `tap()` click anything with text. |
+| A11Y-3 | Fields have only a placeholder, no `<label>`. | 1.3.1, 3.3.2 | screen reader, memory impairments | no | yes | The agent and `getByPlaceholder` find a field by its placeholder. axe counts a placeholder as a name. |
+| A11Y-4 | Prices, descriptions, hints: grey `#b5b5b5` on white (about 2:1, 4.5:1 required). | 1.4.3 | low vision, older people | **yes** | yes (via axe) | The test reads text from the DOM; colour does not matter to it. |
+| A11Y-5 | Focus invisible (`*:focus { outline: none }`). | 2.4.7 | keyboard | no | yes | The tests do not use the keyboard. |
+| A11Y-6 | −, +, ✕ in the cart and ✕ in the dialog: bare symbols, 18×18 px. | 2.4.6, 4.1.2, 2.5.8 | screen reader, motor impairments | no | yes | The test uses `data-testid`. axe counts "−" as a name. |
+| A11Y-7 | Cart changes, totals, discount code and "added to cart" (gone after 2 s) with no `aria-live`. | 4.1.3 | screen reader | no | yes | The test reads the DOM directly. |
+| A11Y-8 | Checkout closes after 60 s without warning and the data is lost. | 2.2.1 | slower typists, screen reader, motor | no | yes (fake clock) | The agent fills the form in about 6 s. |
+| A11Y-9 | `<html>` without `lang`, zoom blocked (`user-scalable=no`). | 3.1.1, 1.4.4 | screen reader (wrong pronunciation), low vision | **yes** | yes | Not about logic. |
+| A11Y-10 | Product photos without `alt`. | 1.1.1 | blind | **yes** | yes | The test looks for the product heading, not the image. |
+| A11Y-11 | Checkout window without `role="dialog"`/`aria-modal`; focus does not enter it and Tab escapes to the page underneath. | 2.4.3, 4.1.2 | keyboard, screen reader | no | yes | The agent sees the window in the screenshot and clicks the fields. |
+| A11Y-12 | `min-width: 1100px`: at 320 px (400% zoom) the page scrolls sideways. | 1.4.10 | low vision, phone | no | yes | The tests run at 1280×720. |
+| A11Y-13 | The product description has a fixed height: with wider text spacing it is cut off. | 1.4.12 | dyslexia, low vision | no | yes | Nobody changes text spacing. |
+| A11Y-14 | Snow in the banner falls forever and the promo bar changes every 4 s, with no pause. | 2.2.2 | ADHD, vestibular disorders, screen reader | no | yes | The motion does not change the DOM the test checks. |
+| A11Y-15 | A sticky bottom bar fully covers the focused button. | 2.4.11 (WCAG 2.2) | keyboard, magnifier | no | yes | The agent scrolls and clicks with the mouse. |
+| A11Y-16 | The billing address must be typed again, with no "same as delivery". | 3.3.7 (WCAG 2.2) | motor, cognitive | no | yes | Typing does not bother the agent. |
+| A11Y-17 | The delivery day is chosen only by dragging a slider: no keyboard and no buttons. | 2.5.7 (WCAG 2.2), 2.1.1 | hand tremor, keyboard, voice control | no | yes | The test leaves the default day. |
+| A11Y-18 | `autocomplete="off"` on name, email, address and card. | 1.3.5 | cognitive, motor (autofill) | no | yes | The agent types the data anyway. axe reports only invalid values, and `off` is valid. |
+| A11Y-19 | Section headings ("Your cart", "Shipping and payment", the banner slogan) are styled `<div>`s; no `<main>`/`<nav>`. | 1.3.1, 2.4.6 | screen reader (heading navigation) | no | yes | The test looks for text, not structure. |
+| A11Y-20 | Card fields have `tabindex="1..3"`: Tab jumps to them before the rest of the form. | 2.4.3 | keyboard, screen reader | no | yes | The agent clicks the fields and never uses Tab. |
+| A11Y-21 | Choosing the delivery country opens checkout at once (a change of context without confirmation). | 3.2.2 | screen reader, keyboard (arrow keys change the value), cognitive | no | yes | The test does not change the country. |
+| A11Y-22 | "click here" and "More" links with no context. | 2.4.4 | screen reader (links list), cognitive | no | yes | The test does not read the footer. |
+| A11Y-23 | "Shipping & returns" expands, but `aria-expanded` stays `false`. | 4.1.2 | screen reader | no | yes | The agent sees the open panel on screen. |
+| A11Y-24 | The "10% off everything / Use code XMAS10" banner is text in an image; its alt says only "Christmas offer". | 1.4.5 (and 1.1.1) | low vision (cannot zoom or recolour it), screen reader | no | yes | axe sees a non-empty alt and is satisfied. |
+| A11Y-25 | The "ⓘ" shipping hint shows only on mouse hover, Esc does not close it, and it vanishes when the pointer moves onto it. | 1.4.13 | screen magnifier, hand tremor, keyboard | no | yes | The test never hovers. |
+| A11Y-26 | The bare "c" key opens checkout, with no way to turn it off. | 2.1.4 | voice control (stray letters), keyboard | no | yes | The agent types only in fields, where the shortcut is off. |
+| A11Y-27 | The shipping rates table has no `<th>`: bold text instead of headers. | 1.3.1 | screen reader (cells without context) | no | yes | The test does not check table structure. |
+| A11Y-28 | "Member prices" sign-in: pasting the password is blocked and the CAPTCHA is image-only. | 3.3.8 (WCAG 2.2) | password managers, dyslexia, blind | no | yes | The tests never sign in. |
+| A11Y-29 | On a portrait phone the shop shows "rotate your device" instead of the shop. | 1.3.4 | people with a phone mounted on a wheelchair | no | yes | The tests run in landscape, 1280×720. |
 
-Pełne wyniki z konkretnymi elementami: `a11y-report.json` (generuje `npm run a11y`).
+Full results with the exact elements: `a11y-report.json` (made by `npm run a11y`).
 
-## Czego nasz audyt nie sprawdza
+## What our audit does not check
 
-- Jak to naprawdę brzmi w czytniku ekranu (VoiceOver/NVDA): kolejność i treść komunikatów.
-- 2.4.3: sprawdzamy tylko, czy da się dojść Tabem i czy fokus zostaje w oknie, a nie, czy kolejność jest logiczna.
-- Zrozumiałość tekstów, język prosty, obciążenie poznawcze.
-- 1.4.1 poza formularzem (np. wykresy kolorem), symulacja daltonizmu.
-- Urządzenia mobilne poza orientacją (gesty wielopalcowe 2.5.1, ruch urządzenia 2.5.4).
-- 3.3.3 (sugestia poprawy błędu) i 3.2.6 (spójna pomoc) nie są jeszcze sprawdzane.
+- How it really sounds in a screen reader (VoiceOver/NVDA): the order and wording of announcements.
+- 2.4.3: we check only that Tab reaches things and that focus stays in a dialog, not that the order is logical.
+- Plain language, clarity of text, cognitive load.
+- 1.4.1 outside forms (charts drawn in colour, say), colour-blindness simulation.
+- Mobile beyond orientation (multi-finger gestures 2.5.1, device motion 2.5.4).
+- 3.3.3 (error suggestion) and 3.2.6 (consistent help) are not checked yet.
 
-## Dlaczego to kosztuje: prawo
+## Why it costs money: the law
 
-- **EAA:** dyrektywa (UE) 2019/882, European Accessibility Act. Od 28.06.2025 obejmuje m.in. usługi handlu elektronicznego. Zgodność z EN 301 549 (która zawiera WCAG 2.1 AA) daje domniemanie spełnienia wymagań.
-- **Polska:** ustawa z 26.04.2024 o zapewnianiu spełniania wymagań dostępności niektórych produktów i usług przez podmioty gospodarcze (Dz.U. 2024 poz. 731), tzw. Polski Akt o Dostępności. Obowiązuje od 28.06.2025.
-  - **Art. 73:** za niezapewnienie dostępności usługi Prezes PFRON (lub organ nadzoru rynku) nakłada karę **do 10-krotności przeciętnego miesięcznego wynagrodzenia, ale nie więcej niż 10% obrotu** z poprzedniego roku. Wysokość zależy od wagi naruszenia, liczby niedostępnych usług i **liczby osób, na które wpływa**.
-  - **Art. 62:** można też nakazać poprawki (do 120 dni) albo zakazać świadczenia usługi (do 180 dni).
-  - **Art. 4 pkt 1:** mikroprzedsiębiorcy świadczący usługi są wyłączeni.
+- **EAA:** Directive (EU) 2019/882, the European Accessibility Act. Since 28.06.2025 it covers e-commerce services among others. Conformance with EN 301 549 (which includes WCAG 2.1 AA) gives a presumption of meeting the requirements.
+- **Poland:** the Act of 26.04.2024 on ensuring that certain products and services meet accessibility requirements (Dz.U. 2024 poz. 731), the Polish Accessibility Act. In force since 28.06.2025.
+  - **Art. 73:** for failing to make a service accessible, the President of PFRON (or the market surveillance authority) imposes a fine of **up to 10 times the average monthly salary, but no more than 10% of turnover** from the previous year. The amount depends on how serious the breach is, how many services are inaccessible and **how many people it affects**.
+  - **Art. 62:** it can also order fixes (up to 120 days) or ban the service (up to 180 days).
+  - **Art. 4(1):** micro-enterprises providing services are exempt.
 
-Źródła: [tekst ustawy (Sejm, ELI)](https://api.sejm.gov.pl/eli/acts/DU/2024/731/text.html), [gov.pl: PAD a handel elektroniczny](https://www.gov.pl/web/dostepnosc-cyfrowa/polski-akt-o-dostepnosci--uslugi-handlu-elektronicznego), [CCPC: EAA a mikroprzedsiębiorstwa](https://www.ccpc.ie/business/enforcement/accessibility/european-accessibility-act-guidelines-for-microenterprises/). To nie jest porada prawna.
+Sources: [text of the Act (Sejm, ELI)](https://api.sejm.gov.pl/eli/acts/DU/2024/731/text.html), [gov.pl: the Polish Accessibility Act and e-commerce](https://www.gov.pl/web/dostepnosc-cyfrowa/polski-akt-o-dostepnosci--uslugi-handlu-elektronicznego), [CCPC: the EAA and micro-enterprises](https://www.ccpc.ie/business/enforcement/accessibility/european-accessibility-act-guidelines-for-microenterprises/). This is not legal advice.

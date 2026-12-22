@@ -14,6 +14,7 @@
     "start:safe": "npm --prefix app run start:safe",
     "check": "node app/check.mjs",
     "check:demo": "node app/check.mjs --demo",
+    "audit": "node contrib/e2e-to-be-accessible/audit.mjs",
     "test": "npm --prefix app test",
     "test:core": "npm --prefix app run test:core",
     "test:proof": "npm --prefix app run test:proof",

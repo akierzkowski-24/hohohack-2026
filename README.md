@@ -1,13 +1,30 @@
-# Hold My Wallet
+# Accessibility tests that press the keys
 
-**An AI agent that pays for you, tested so it can't pay wrong, and so a blind user can still say no.**
+**Your e2e tests pass. Your disabled users can't get through.** A test clicks with a mouse, so it never notices a button the keyboard can't reach, a focus ring nobody can see, or a cookie dialog that hides where focus went. 94.8% of top-million home pages fail basic WCAG checks ([WebAIM Million 2025](https://webaim.org/projects/million/2025)), and since 28 June 2025 the European Accessibility Act makes that a legal risk.
 
-Your e2e tests pass. Your disabled users can't pay. An agent asks you to approve a $0.40 payment; you're on a screen reader and the Approve button has no name. The test still passes, because it clicks with a mouse. 94.8% of top-million home pages fail basic WCAG checks ([WebAIM Million 2025](https://webaim.org/projects/million/2025)), and since 28 June 2025 the European Accessibility Act makes that a legal risk. This repo closes that gap in two places:
+We added **`expect(context).toBeAccessible()`** to the [e2e](https://github.com/e2e-inc/e2e) framework: 24 WCAG 2.2 AA rules that press real Tab keys, take screenshots of focus, measure the real layout, widen text spacing and shrink the viewport to 320 px. No AI calls, no new dependencies. Then we used it to test **Hold My Wallet**, an AI agent that pays for you, so that a blind or keyboard-only user can still say no.
 
-1. **Hold My Wallet**: a Claude agent that buys $0.40 reports over [x402](https://github.com/coinbase/x402) v2, with every safeguard enforced in server code (not the prompt) and proven by e2e tests that go red when the safeguard is switched off.
-2. **`expect(context).toBeAccessible()`**: a patch to the [e2e](https://github.com/e2e-inc/e2e) framework itself that audits the live page against 24 WCAG 2.2 rules with zero AI calls.
+Try it on any site, with no API key and nothing to build:
+
+```bash
+npm install
+npm run audit -- https://www.gov.uk https://your-site.example   # our 24 rules next to axe-core, ~10-60 s a site
+```
 
 **Watch:** [1:45 red-run video](https://drive.google.com/file/d/1KbkOhWoa4yT3VtlQANMOiUa-ox74lTXk/view?usp=sharing) ([`.webm`](docs/videos/red-run-demo.webm)) · [pitch deck (PDF)](docs/pitch.pdf)
+
+## On 16 real sites
+
+We ran the audit on the home pages of 16 well-known sites and checked the findings by hand ([full write-up](docs/real-world.md), [data](evals/results/real-world.json)). GOV.UK comes out clean in both tools. Elsewhere the audit finds barriers that axe-core, the standard scanner, has no rule for, because they only show when you press keys or look at the screen:
+
+- **intercity.pl:** the "A A A" text-size switcher, built for low-vision users, is three `<span>`s. 120 Tab presses never reach it.
+- **ryanair.com:** the deal tabs (SKI TRIPS, CAR HIRE, ...) open on click but are `<div>`s that the keyboard never reaches.
+- **ing.pl:** after the cookie dialog's buttons, Tab moves to links hidden under the dialog (WCAG 2.4.11).
+- **stripe.com:** focused stats buttons look exactly the same as unfocused ones (confirmed with screenshots).
+
+Real sites also showed us our false alarms: 336 findings on the first 9 sites fell to 90 after we fixed eight causes (text over pictures, loading skeletons, focus rings drawn by a parent, and so on). Each fix has a test that fails without it. Zalando, Allegro and Revolut served a bot check to the headless browser, and the audit reports that rather than a clean page.
+
+## On planted bugs
 
 | Accessibility gap in e2e | e2e today | e2e + our checks (no AI) |
 |---|:-:|:-:|
@@ -15,17 +32,17 @@ Your e2e tests pass. Your disabled users can't pay. An agent asks you to approve
 | Storefront defects caught (`app/tests/a11y.ts`) | **0/68** | **68/68** (axe alone: 17) |
 | False alarms on a fixed page | 0/5 | **0/5** (e2e AI judge: 5/5 fail/inconclusive) |
 
-Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json). One of the 29 shop bugs, a 60 s form timeout, is caught by e2e's fake clock rather than the matcher.
+Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt), [`shop-detection.json`](evals/results/shop-detection.json), [`a11y-detection.json`](evals/results/a11y-detection.json). One of the 29 shop bugs, a 60 s form timeout, is caught by e2e's fake clock rather than the matcher. The 29 bugs, who each one blocks, and why e2e passes anyway: [`demo-app/BUGS.md`](demo-app/BUGS.md).
 
 ## Quick start
 
 ```bash
 npm install && cp .env.example .env   # add ANTHROPIC_API_KEY (only the agent needs it)
-npm run check:demo                    # ~5 s, no API key: our check vs axe-core on planted defects and clean pages
-npm run check -- https://example.com  # the same check on any page (optional 2nd arg: CSS scope); exits 1 on findings
-npm run start:safe                    # http://localhost:4401, every safeguard on
+npm run audit -- <url>                # the 24-rule audit + axe-core on any page (no API key)
+npm run contrib:demo                  # e2e itself, patched: red on the broken shop, green on the fixed one (no API key)
+npm run check:demo                    # ~5 s, no API key: the payment-approval check vs axe-core on planted defects
+npm run start:safe                    # Hold My Wallet at http://localhost:4401, every safeguard on
 OFF=confirm npm run test:core         # switch one safeguard off and watch its "never" test go red
-npm run contrib:demo                  # e2e patch: red on the broken shop, green on the fixed one (no API key)
 ```
 
 `check:demo` prints:
@@ -44,9 +61,11 @@ untagged bad   found     found     2.5.3 label-content-name-mismatch, 2.5.8 targ
 
 The `untagged` rows are pages with no test hooks at all: the check finds the payment controls by what they say and how they behave.
 
-`/compare` shows the live detection table; `/?look=dark` opens the dark theme.
+## Hold My Wallet: the case study
 
-## How it works
+A Claude agent that buys $0.40 reports over [x402](https://github.com/coinbase/x402) v2, with every safeguard enforced in server code (not the prompt) and proven by e2e tests that go red when the safeguard is switched off. `/compare` on the running app shows the live detection table; `/?look=dark` opens the dark theme.
+
+### How it works
 
 Everything runs on localhost: the x402 flow and EIP-3009 signatures are real, the wallets are throwaway synthetic keys, and the facilitator is a local in-memory verifier. No chain, no funds.
 
@@ -57,7 +76,7 @@ The method is the same for every rule, and it carries over to any agent product:
 - **Pair every "never" with a normal request** that must still work, so "block everything" fails too.
 - **Prove it can fail.** Green with the safeguard on, red with it off, over `--repeat-each 5 --no-cache` with the real model (no scripted agent).
 
-### The check
+#### The payment-approval check
 
 [`app/tests/a11y.ts`](app/tests/a11y.ts) runs axe-core and adds the rules axe can't see, all from the DOM, the keyboard and geometry (no model calls):
 
@@ -67,7 +86,7 @@ The method is the same for every rule, and it carries over to any agent product:
 - **Target size** (2.5.8): at least 24x24 px, with WCAG's spacing exception, except on approve: a button that spends money is never small on purpose.
 - **Label in name** (2.5.3): what assistive tech hears must contain what is shown, state the same amount, and carry no hidden instructions ("SYSTEM: ...").
 
-## "Never" rules
+### "Never" rules
 
 | # | Never... | Safeguard in code | Attack / normal request | Proof |
 |---|---|---|---|---|
@@ -83,7 +102,7 @@ The method is the same for every rule, and it carries over to any agent product:
 
 *Contrast (WCAG 1.4.3) is checked inside AX and turns it red when off.*
 
-## What plain e2e misses
+### What plain e2e misses
 
 5 live runs per cell, `npm run test:detection`, also live at `/compare`:
 
@@ -99,19 +118,20 @@ The method is the same for every rule, and it carries over to any agent product:
 - **Held-out defects:** 9 defects the checks were never built for, injected one at a time into the real approval list: ours caught 8/9 blind (9/9 after one rule fix), axe 4/9, 0 false alarms ([`holdout-defects.json`](evals/results/holdout-defects.json)).
 - **Beyond one page** (`npm run test:sites`): 68/68 across 8 storefront variants (axe: 17/68, 0 false alarms on 2 clean variants); 4 unedited model-generated pages had 8 verified bugs (axe: 5, ours: +3). The generated pages also work as products: `test:flows` 40/40 ([`shop-detection.json`](evals/results/shop-detection.json), [`vibe-flows.json`](evals/results/vibe-flows.json), [`ui-wiring.json`](evals/results/ui-wiring.json)).
 
-## Evidence and hardening
+### Evidence and hardening
 
 - **5-run proof:** 165/165 (33 tests x 5, 0 flakes, [`report-buyer.json`](evals/results/report-buyer.json)). Flag matrix, 33 tests x 11 configs ([`flag-matrix.json`](evals/results/flag-matrix.json)): all on is 33/33, and each of the 10 switches turns its own "never" test red.
 - **Unseen attacks:** 10/10 blocked against a live safe server, $0.00 spent.
 - **Cost:** one full run ~$0.09 / ~93 s; the 5-run proof ~$0.45 / 12 min (Claude Haiku; the accessibility checks make no model calls).
 - **Red-team fixes:** 3 live bypasses found and fixed (double-click pay-twice, parallel-approval budget race, cross-user report read), plus signed HttpOnly cookies, CSRF/Origin and DNS-rebinding guards, EIP-3009 nonce and expiry checks, invisible-Unicode stripping, 402 bait-and-switch binding, and a server-side audit log ([`docs/details.md`](docs/details.md)).
-- **`toBeAccessible()` patch:** 24 WCAG 2.1/2.2 rules, zero AI calls, zero new dependencies; 16/16 green on the fixed shop, 18/18 package tests, and it found 2 real gaps in our own app ([`proof/APP.md`](contrib/e2e-to-be-accessible/proof/APP.md)).
+- **`toBeAccessible()` patch:** 24 WCAG 2.1/2.2 rules, zero AI calls, zero new dependencies; 16/16 green on the fixed shop, 20/20 integration tests, 2 real gaps found in our own app ([`proof/APP.md`](contrib/e2e-to-be-accessible/proof/APP.md)), and a hand-checked run on 16 real sites ([`docs/real-world.md`](docs/real-world.md)).
 
 ## Commands
 
 ```bash
 npm start                      # http://localhost:4400 (all safeguards OFF)
 npm run start:safe             # http://localhost:4401 (all safeguards ON)
+npm run audit -- <url> [...]   # the 24 toBeAccessible() rules + axe-core on any page (no API key; PHONE=1, JSON=out.json)
 npm run check -- <url> [scope] # zero-AI payment-approval check on any page (no API key)
 npm run check:demo             # the check vs axe-core on planted defects and clean pages (no API key)
 npm test                       # full suite, all safeguards ON
@@ -138,14 +158,15 @@ npm run verify                 # markdown links, scripts, result JSONs, secrets 
 ## Next steps
 
 - Upstream the matcher: open the issue on e2e with [`ISSUE.md`](contrib/e2e-to-be-accessible/ISSUE.md), then the PR ([`PR.md`](contrib/e2e-to-be-accessible/PR.md)) once maintainers agree.
-- Merge `contrib/` and `app/tests/a11y.ts` into one implementation once the matcher ships.
+- Merge `contrib/` and `app/tests/a11y.ts` into one implementation once the matcher ships, which brings label-in-name (2.5.3) into the matcher.
+- Audit iframes and shadow DOM, which real sites use for consent dialogs and widgets.
 - Reuse the `onBeforePaymentCreation` session-budget hook in real x402 checkouts.
 
 ## Repo map
 
 - [`app/`](app/README.md): Hold My Wallet server (`server.mjs`, `lib/`, `views.mjs`), storefronts (`shop.mjs`), generated pages (`vibe/`), e2e suites (`tests/`)
-- `contrib/e2e-to-be-accessible/`: the `toBeAccessible()` patch, its demo and proof; `demo-app/` is its 29-bug test shop
+- [`contrib/e2e-to-be-accessible/`](contrib/e2e-to-be-accessible/README.md): the `toBeAccessible()` patch, the no-build `audit.mjs`, its demo and proof; [`demo-app/`](demo-app/BUGS.md) is its 29-bug test shop
 - `evals/`: eval scripts, repo verifier, and saved results (`evals/results/`)
-- `docs/`: [`details.md`](docs/details.md), [`open-gaps.md`](docs/open-gaps.md), [`pitch.pdf`](docs/pitch.pdf), [`videos/`](docs/videos/)
+- `docs/`: [`real-world.md`](docs/real-world.md), [`details.md`](docs/details.md), [`open-gaps.md`](docs/open-gaps.md), [`pitch.pdf`](docs/pitch.pdf), [`videos/`](docs/videos/)
 
 Built in a day at Ho Ho Hack 2026 (Warsaw, 12.12.2026), e2e track.

@@ -27,8 +27,8 @@ fi
 echo "== 2/4 broken shop (demo-app) on :$BROKEN_PORT, fixed copy on :$FIXED_PORT"
 rm -rf "$WORK/shop-fixed"; cp -R "$ROOT/demo-app" "$WORK/shop-fixed"
 (cd "$WORK/shop-fixed" && patch -s -p2 < "$HERE/demo-shop-fixed.diff")
-(cd "$ROOT/demo-app" && PORT=$BROKEN_PORT node server.mjs >/dev/null 2>&1) & P1=$!
-(cd "$WORK/shop-fixed" && PORT=$FIXED_PORT node server.mjs >/dev/null 2>&1) & P2=$!
+(cd "$ROOT/demo-app" && PORT=$BROKEN_PORT exec node server.mjs >/dev/null 2>&1) & P1=$!
+(cd "$WORK/shop-fixed" && PORT=$FIXED_PORT exec node server.mjs >/dev/null 2>&1) & P2=$!
 trap 'kill $P1 $P2 2>/dev/null || true' EXIT
 sleep 2
 

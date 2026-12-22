@@ -1,30 +1,35 @@
-From c9fc0f55b8a4b3f8e890e28acf444c6ca0759bc1 Mon Sep 17 00:00:00 2001
-From: Jakub Kiernozek <jakubkiernozek@Jakubs-MacBook-Pro.local>
-Date: Sat, 12 Dec 2026 12:47:46 +0000
+From 5feaeb84f6d3e05fd0eb9dd368d0f2ce8f7f65de Mon Sep 17 00:00:00 2001
+From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 13:16:12 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
 
-A deterministic WCAG 2.2 AA audit of the active tab in 18 rules, with no
-model call: language, title, zoom, landmarks and headings, names, link
-purpose, table headers, aria-expanded state, contrast, error
-identification, input purpose, keyboard access (click, hover, drag),
-focus order, visible and unobscured focus, target size, motion, reflow,
-text spacing, and paste into passwords. Names and visibility come from
-the reader getByRole uses.
+A deterministic WCAG 2.2 AA audit of the active tab in 24 rules, with no
+model call: language, title, zoom, landmarks and headings, names, images
+of text, link purpose, table headers, aria-expanded state, status
+messages, contrast, error identification, input purpose, redundant entry,
+keyboard access (click, hover, drag, single-key shortcuts, change on
+input), focus order, visible and unobscured focus, target size, motion,
+orientation, reflow, text spacing, and accessible authentication. Names
+and visibility come from the reader getByRole uses.
+
+Tuned against real sites: text over pictures or painted pseudo-elements,
+text off screen, hidden slides, loading skeletons, links in a sentence,
+title tooltips, focus rings drawn by a parent or a child, and the page
+behind a dialog that holds focus are not reported.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01ERiA4KcbrGXBfLRhT9e8JF
 ---
  .changeset/web-to-be-accessible.md            |    5 +
- docs/reference/expect.mdx                     |   78 ++
+ docs/reference/expect.mdx                     |   79 ++
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   32 +
- packages/web/src/accessibility.ts             | 1061 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 1137 +++++++++++++++++
  packages/web/src/browser.ts                   |   28 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   |  326 +++++
+ .../tests/integration/accessibility.test.ts   |  368 ++++++
  skills/e2e/references/writing-tests.md        |   12 +
- 10 files changed, 1548 insertions(+), 2 deletions(-)
+ 10 files changed, 1667 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -41,7 +46,7 @@ index 000000000..6a06fadba
 +
 +Add `expect(context).toBeAccessible()`: a deterministic WCAG 2.2 AA audit of the active tab, with no model call, in 24 rules. It fails on controls and images with no accessible name or only a placeholder, clickable elements that can't take keyboard focus, focus you can't see or that other content covers, a positive `tabindex`, pointer targets under 24 by 24 CSS pixels, vague link text, data tables with no headers, a stale `aria-expanded`, hover-only tooltips, password fields that block paste or ask for a picture code, status text outside a live region, rotating text with no pause, a repeated address with no "same as" option, a select or single key that opens a dialog, SVG images of text, an orientation lock, and a page with no `lang`, no title, or zoom blocked. A script every document runs first records the text the page changed and its repeating timers for the audit. `{ rules }` runs a subset.
 diff --git a/docs/reference/expect.mdx b/docs/reference/expect.mdx
-index 7298c3e1e..e28ee2466 100644
+index 7298c3e1e..069fe58df 100644
 --- a/docs/reference/expect.mdx
 +++ b/docs/reference/expect.mdx
 @@ -435,6 +435,7 @@ assertion step.
@@ -52,7 +57,7 @@ index 7298c3e1e..e28ee2466 100644
  
  Any other option key is `INVALID_ARGUMENT`, such as `ignoreCase` on
  `toHaveTitle`, which Playwright does not take either.
-@@ -480,6 +481,83 @@ await expect(context).toHaveClass(screen.locator('.card'), 'card active');
+@@ -480,6 +481,84 @@ await expect(context).toHaveClass(screen.locator('.card'), 'card active');
    element with no `class` attribute at all. Playwright's `toHaveClass('')`
    accepts both.
  
@@ -76,18 +81,18 @@ index 7298c3e1e..e28ee2466 100644
 +| `structure` | 1.3.1 | A shown data table (2 or more rows of 2 or more cells) with no header cells |
 +| `state` | 4.1.2 | An `aria-expanded` that contradicts whether the element its `aria-controls` names is shown |
 +| `status-messages` | 4.1.3 | Text the page changed within 3 s of a click, key, or input, such as "added to cart" or a new total, outside any live region (`role="status"`, `aria-live`). Controls, lists the page drew again, and a message tied to a field marked invalid are left out |
-+| `contrast` | 1.4.3 | Text under 4.5:1 against a solid background, or under 3:1 when large. Text over an image or a gradient, and disabled controls, are left out |
++| `contrast` | 1.4.3 | Text under 4.5:1 against a solid background, or under 3:1 when large. Text over an image, a gradient, a picture laid out under it, or a `::before`/`::after` with its own background, text inside a fully transparent parent, and disabled controls are left out |
 +| `errors` | 1.4.1, 3.3.1 | A field with a red border its siblings don't have and no `aria-invalid`, or with `aria-invalid` and no message tied to it |
 +| `input-purpose` | 1.3.5 | A name, email, phone, address, country, or card field (by its `type`, `name`, or `id`) with autocomplete off or unset |
 +| `redundant-entry` | 3.3.7 | A form that asks for the same name, email, phone, or address field twice (by autocomplete token, `name`, or `id`) with no shown "same as" checkbox or button |
-+| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | An element that takes a click (a click handler or a pointer cursor), shows a tooltip on hover (a help cursor), is dragged (a grab cursor), or has a widget role, but can't take keyboard focus |
++| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | An element that takes a click (a click handler or a pointer cursor), shows a tooltip on hover (a help cursor, unless it is the browser's own `title` tooltip), is dragged (a grab cursor), or has a widget role, but can't take keyboard focus |
 +| `character-keys` | 2.1.4 | A letter, digit, `/`, or `?` key that, pressed with focus outside any field, opens a dialog, moves focus, scrolls, or changes the page |
 +| `on-input` | 3.2.2 | A select or radio button that opens a dialog, moves focus, opens a window, or changes the URL as soon as its value changes |
 +| `focus-order` | 2.4.3 | A positive `tabindex`, which moves the element ahead of the page order |
-+| `focus-visible` | 2.4.7 | A control that looks the same with and without keyboard focus |
++| `focus-visible` | 2.4.7 | A control that looks the same with and without keyboard focus: neither its styles nor a picture of it and 8 px around it (where a parent or a child may draw the ring) change |
 +| `focus-obscured` | 2.4.11 | A control Tab focuses while something else, such as a sticky bar or an overlay, covers it whole |
 +| `target-size` | 2.5.8 | A pointer target under 24 by 24 CSS pixels that isn't spaced 24 pixels clear of other targets |
-+| `motion` | 2.2.2 | An animation 48 px or larger that loops forever, or text a `setInterval` timer changes on its own (a rotating banner), on a page with no pause or stop control |
++| `motion` | 2.2.2 | An animation 48 px or larger that loops forever (a blank box that only pulses or shimmers, a loading skeleton, is left out), or text a `setInterval` timer changes on its own (a rotating banner), on a page with no pause or stop control |
 +| `orientation` | 1.3.4 | A stylesheet rule under an `orientation` media query that covers the whole page or hides `main`, or a call to `screen.orientation.lock()` |
 +| `reflow` | 1.4.10 | A page that scrolls sideways in a viewport 320 px wide, or sets `min-width` over 320 px on `html` or `body` |
 +| `text-spacing` | 1.4.12 | Text a clipping box cuts off once line, letter, word, and paragraph spacing are widened to the criterion's values |
@@ -98,7 +103,8 @@ index 7298c3e1e..e28ee2466 100644
 +- Names come from the same reading `getByRole` uses, so a control the audit
 +  calls unnamed is one `getByRole(role, { name })` can't find either.
 +- `focus-visible` and `focus-obscured` press Tab through the page until focus comes back
-+  around, then give focus and the scroll position back. A page that reacts
++  around, from the top of the page, or from inside a dialog or iframe the page
++  put focus in, then give focus and the scroll position back. A page that reacts
 +  to focus (opens a menu on focus, say) sees those presses. Tab that leaves an
 +  open modal for the page behind it shows up as `focus-obscured` findings.
 +- `keyboard` skips an element with any `tabindex`, so a roving tab stop
@@ -194,10 +200,10 @@ index d2b7ad661..5b4408fda 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..f9649d130
+index 000000000..9ac04f2c7
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,1061 @@
+@@ -0,0 +1,1137 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -489,6 +495,16 @@ index 000000000..f9649d130
 +  // Each walk has its own id, so a walk an earlier read left running cannot end or undo this one.
 +  const id = JSON.stringify(`${Date.now()}-${Math.random()}`);
 +  const phase = (name: string, ...rest: string[]) => page.evaluate(`(${focusWalk.toString()})(${[`'${name}'`, id, ...rest].join(', ')})`);
++  // A stop whose own styles do not change with focus may still show a ring its parent or a child draws: picture it
++  // focused and, at once, without focus. Only identical pictures are a missing focus indicator.
++  const ringed = new Set<number>();
++  const viewport = page.viewportSize();
++  // Animations are frozen for both pictures; a picture takes the element and 8 px around it, where a ring is drawn.
++  const clipOf = (rect: Clip): Clip | undefined => {
++    const x = Math.max(0, Math.floor(rect.x - 8)), y = Math.max(0, Math.floor(rect.y - 8));
++    const width = Math.min(viewport?.width ?? 1280, Math.ceil(rect.x + rect.width + 8)) - x, height = Math.min(viewport?.height ?? 800, Math.ceil(rect.y + rect.height + 8)) - y;
++    return width > 0 && height > 0 ? { x, y, width, height } : undefined;
++  };
 +  await phase('start');
 +  let lost = false;
 +  try {
@@ -496,6 +512,16 @@ index 000000000..f9649d130
 +      if (call.signal.aborted || Date.now() > ends) break;
 +      await page.keyboard.press('Tab');
 +      const stop = await phase('stop');
++      if (typeof stop === 'object' && stop !== null) {
++        const { index, ...rect } = stop as Clip & { index: number };
++        const clip = clipOf(rect);
++        if (clip === undefined) continue;
++        const focused = await page.screenshot({ clip, animations: 'disabled' });
++        await phase('blur');
++        if (!(await page.screenshot({ clip, animations: 'disabled' })).equals(focused)) ringed.add(index);
++        await phase('refocus');
++        continue;
++      }
 +      lost = stop === 'lost';
 +      if (lost) break;
 +      if (stop === 'done') {
@@ -505,13 +531,19 @@ index 000000000..f9649d130
 +    }
 +    // A page with more stops than the walk takes is read as far as it went.
 +    if (!complete && !call.signal.aborted && Date.now() <= ends && !lost) complete = true;
-+    const walked = await phase('compare', readSemanticsFunction.toString(), JSON.stringify(SECURE_FIELD_SELECTOR)) as AccessibilityFinding[];
-+    findings.push(...walked.filter((finding) => rules.includes(finding.rule)));
++    const walked = await phase('compare', readSemanticsFunction.toString(), JSON.stringify(SECURE_FIELD_SELECTOR)) as (AccessibilityFinding & { index?: number })[];
++    for (const { index, ...finding } of walked) {
++      if (!rules.includes(finding.rule)) continue;
++      if (index === undefined || !ringed.has(index)) findings.push(finding);
++    }
 +  } finally {
 +    await phase('restore').catch(() => undefined);
 +  }
 +  return { findings: findings.toSorted(byRule), complete: complete && read.complete };
 +}
++
++/** A box in viewport pixels, as `page.screenshot({ clip })` takes it. */
++type Clip = { x: number; y: number; width: number; height: number };
 +
 +/** Orders findings by rule, in `ACCESSIBILITY_RULES` order, keeping page order within one. */
 +function byRule(a: AccessibilityFinding, b: AccessibilityFinding): number {
@@ -623,12 +655,28 @@ index 000000000..f9649d130
 +    };
 +    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 +  };
-+  /** The solid colour behind an element, or undefined when an image, a gradient, or a translucent stack decides it. */
++  let pictures: Element[] | undefined;
++  /**
++   * The solid colour behind an element, or undefined when an image, a gradient, or a translucent stack decides it:
++   * a background image on the way up, a picture (`<img>`, `<video>`, ...) laid out under the text, or a `::before` /
++   * `::after` that paints its own background (a common way to draw a button), none of which this reader can see through.
++   */
 +  const backdrop = (element: Element): [number, number, number] | undefined => {
++    const box = element.getBoundingClientRect();
++    pictures ??= [...document.body.querySelectorAll('img, picture, video, canvas, svg image')].filter(painted);
++    const under = pictures.some((picture) => {
++      const p = picture.getBoundingClientRect();
++      return !element.contains(picture) && p.left < box.right && p.right > box.left && p.top < box.bottom && p.bottom > box.top;
++    });
++    if (under) return undefined;
 +    const layers: [number, number, number, number][] = [];
 +    for (let node: Element | null = element; node !== null; node = node.parentElement) {
 +      const style = getComputedStyle(node);
 +      if (style.backgroundImage !== 'none') return undefined;
++      for (const pseudo of ['::before', '::after']) {
++        const drawn = getComputedStyle(node, pseudo);
++        if (drawn.content !== 'none' && (drawn.backgroundImage !== 'none' || (rgba(drawn.backgroundColor)?.[3] ?? 0) > 0)) return undefined;
++      }
 +      const color = rgba(style.backgroundColor);
 +      if (color === undefined) return undefined;
 +      if (color[3] > 0) layers.push(color);
@@ -734,11 +782,23 @@ index 000000000..f9649d130
 +      if (text === '' || !/[\p{L}\p{N}]/u.test(text) || !shown(element) || !painted(element)) continue;
 +      if (element.closest('[disabled], [aria-disabled=true]') !== null || (element as HTMLButtonElement).disabled) continue;
 +      const style = getComputedStyle(element);
++      // Text not on screen has no contrast: a 1 px visually-hidden label, or text pushed out of its clipped box
++      // (a text-indent that leaves only an icon showing).
++      const box = element.getBoundingClientRect();
++      if (box.width <= 1 || box.height <= 1) continue;
++      if (/hidden|clip/.test(style.overflowX + style.overflowY) && ![...element.childNodes].some((child) => {
++        if (child.nodeType !== Node.TEXT_NODE || (child.textContent ?? '').trim() === '') return false;
++        const range = document.createRange();
++        range.selectNodeContents(child);
++        return [...range.getClientRects()].some((r) => r.width > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top);
++      })) continue;
 +      const color = rgba(style.color);
 +      const behind = backdrop(element);
 +      if (color === undefined || behind === undefined) continue;
 +      let opacity = 1;
 +      for (let node: Element | null = element; node !== null; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
++      // Inside a transparent parent (a hidden carousel slide, a section waiting to fade in), nobody sees the text yet.
++      if (opacity === 0) continue;
 +      const fore = blend([color[0], color[1], color[2], color[3] * opacity], behind);
 +      const [light, dark] = [luminance(fore), luminance(behind)].toSorted((a, b) => b - a) as [number, number];
 +      const ratio = (light + 0.05) / (dark + 0.05);
@@ -791,6 +851,10 @@ index 000000000..f9649d130
 +        const rect = target.getBoundingClientRect();
 +        // A spinner is small and says something is loading; motion that needs a pause is larger.
 +        if (rect.width < 48 && rect.height < 48) continue;
++        // So is a skeleton: a blank box that only pulses or shimmers until the content it stands for replaces it.
++        const blank = (target.textContent ?? '').trim() === '' && target.querySelector('img, svg, video, canvas, picture') === null;
++        const changes = animation.effect instanceof KeyframeEffect ? animation.effect.getKeyframes().flatMap((frame) => Object.keys(frame)) : [];
++        if (blank && changes.every((key) => /^(offset|computedOffset|easing|composite|opacity|background|color|filter)/.test(key))) continue;
 +        seen.add(target);
 +        add('motion', '2.2.2', target, 'moves forever and the page has no control to pause it');
 +      }
@@ -970,8 +1034,9 @@ index 000000000..f9649d130
 +      if (!(element instanceof HTMLElement) || focusable(element) || element.hasAttribute('tabindex') || element.matches(NATIVE) || element.closest('label')) continue;
 +      const node = semantics(element);
 +      const role = node?.role ?? null;
-+      // A help cursor marks a tooltip trigger: hover shows it, so focus must too.
-+      const tooltip = help(element) && !(element.parentElement !== null && help(element.parentElement));
++      // A help cursor marks a tooltip trigger: hover shows it, so focus must too. A title tooltip is the browser's own,
++      // which 1.4.13 leaves out (an <abbr title> on Wikipedia, say).
++      const tooltip = help(element) && !(element.parentElement !== null && help(element.parentElement)) && !element.hasAttribute('title');
 +      const dragged = drag(element) && !(element.parentElement !== null && drag(element.parentElement));
 +      if (!takesClick(element) && !tooltip && !dragged && !(role !== null && FOCUS_ROLES.has(role))) continue;
 +      if (!shown(element) || node?.states.disabled) continue;
@@ -996,7 +1061,10 @@ index 000000000..f9649d130
 +      if (element.parentElement?.closest(NATIVE)) continue;
 +      const style = getComputedStyle(element);
 +      // WCAG 2.5.8 exceptions: a link inside a sentence, and a control whose size the browser sets and the author left alone.
-+      if (element.localName === 'a' && style.display === 'inline' && (element.parentElement?.textContent ?? '').trim().length > (element.textContent ?? '').trim().length) continue;
++      // The sentence is the nearest block around the link: a link inside <b> or <i> is still inside its sentence.
++      let sentence = element.parentElement;
++      while (sentence !== null && getComputedStyle(sentence).display.startsWith('inline')) sentence = sentence.parentElement;
++      if (element.localName === 'a' && style.display === 'inline' && (sentence?.textContent ?? '').trim().length > (element.textContent ?? '').trim().length) continue;
 +      if (element instanceof HTMLInputElement && (element.type === 'checkbox' || element.type === 'radio') && (element.labels?.length ?? 0) > 0) continue;
 +      const rect = element.getBoundingClientRect();
 +      // A box of a pixel or less is a visually hidden control, clicked through its label.
@@ -1177,13 +1245,13 @@ index 000000000..f9649d130
 + * `stop` answers `lost`, `compare` reports nothing, `restore` leaves it be.
 + */
 +function focusWalk(
-+  phase: 'start' | 'stop' | 'compare' | 'restore',
++  phase: 'start' | 'stop' | 'blur' | 'refocus' | 'compare' | 'restore',
 +  id: string,
 +  read?: (element: Element, options: object) => { role: string | null; name: string | null } | null,
 +  secureFieldSelector?: string,
 +): unknown {
 +  const key = Symbol.for('e2e.accessibility.walk');
-+  type Walk = { id: string; active: Element | null; scroll: [number, number]; stops: Element[]; looks: string[]; covered: boolean[]; idle: number };
++  type Walk = { id: string; active: Element | null; scroll: [number, number]; stops: Element[]; looks: string[]; covered: boolean[]; idle: number; before: Map<Element, string> };
 +  const PROPERTIES = ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'box-shadow', 'border-top-color', 'border-bottom-color', 'border-top-width', 'background-color', 'color', 'text-decoration-line', 'transform'];
 +  const look = (element: Element) => {
 +    const style = getComputedStyle(element);
@@ -1215,8 +1283,13 @@ index 000000000..f9649d130
 +    });
 +  };
 +  if (phase === 'start') {
-+    const started: Walk = { id, active: document.activeElement, scroll: [window.scrollX, window.scrollY], stops: [], looks: [], covered: [], idle: 0 };
++    // How every element Tab can reach looks before the walk focuses it.
++    const before = new Map([...document.querySelectorAll('*')].filter((element) => element instanceof HTMLElement && element.tabIndex >= 0).map((element) => [element, look(element)] as const));
++    const started: Walk = { id, active: document.activeElement, scroll: [window.scrollX, window.scrollY], stops: [], looks: [], covered: [], idle: 0, before };
 +    Reflect.set(window, key, started);
++    // A page that put focus in a dialog (a consent banner, often in an iframe) starts the keyboard user there:
++    // the walk does too, so a dialog that holds focus is not read as the page behind it hiding focus.
++    if (document.activeElement instanceof HTMLIFrameElement || document.activeElement?.closest('dialog[open], [aria-modal=true]')) return 'started';
 +    // Tab goes on from where focus last was, so a walk that began at the last stop would leave the page at once
 +    // and end with nothing read. A focused marker at the top of the page, then removed, starts every walk there.
 +    const marker = document.createElement('span');
@@ -1241,7 +1314,10 @@ index 000000000..f9649d130
 +    walk.stops.push(element);
 +    walk.looks.push(look(element));
 +    walk.covered.push(covered(element));
-+    return 'next';
++    if (walk.before.get(element) !== walk.looks.at(-1)) return 'next';
++    // Its own styles did not change: the caller pictures it with and without focus.
++    const { x, y, width, height } = element.getBoundingClientRect();
++    return { index: walk.stops.length - 1, x, y, width, height };
 +  }
 +  if (phase === 'compare') {
 +    (document.activeElement as HTMLElement | null)?.blur?.();
@@ -1249,9 +1325,15 @@ index 000000000..f9649d130
 +    walk.stops.forEach((element, index) => {
 +      if (!element.isConnected || element instanceof HTMLIFrameElement) return;
 +      if (walk.covered[index] === true) findings.push({ rule: 'focus-obscured', wcag: '2.4.11', element: describe(element), detail: 'is covered whole by other content while it has keyboard focus' });
-+      if (look(element) === walk.looks[index]) findings.push({ rule: 'focus-visible', wcag: '2.4.7', element: describe(element), detail: 'looks the same with and without keyboard focus' });
++      if (look(element) === walk.looks[index]) findings.push({ rule: 'focus-visible', wcag: '2.4.7', element: describe(element), detail: 'looks the same with and without keyboard focus', index } as AccessibilityFinding);
 +    });
 +    return findings;
++  }
++  if (phase === 'blur' || phase === 'refocus') {
++    const element = walk.stops.at(-1);
++    if (phase === 'blur') (element as HTMLElement | undefined)?.blur?.();
++    else (element as HTMLElement | undefined)?.focus?.({ preventScroll: true });
++    return phase;
 +  }
 +  if (walk.active instanceof HTMLElement && walk.active !== document.body && walk.active.isConnected) walk.active.focus({ preventScroll: true });
 +  else (document.activeElement as HTMLElement | null)?.blur?.();
@@ -1346,10 +1428,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..5df5180b4
+index 000000000..745d65e56
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,368 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -1483,6 +1565,48 @@ index 000000000..5df5180b4
 +      <button style="width: 16px; height: 16px; padding: 0" aria-label="Close">x</button>
 +      <p style="margin-top: 40px"><button>Continue</button></p>`);
 +    await expectation().toBeAccessible({ rules: ['target-size'] });
++  });
++
++  it('spares what real sites showed it wrongly: text on a picture or a painted ::before, hidden slides, text off screen, a skeleton, links in bold in a sentence, a title tooltip, and a focus ring a child draws', async () => {
++    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>Deals</title>
++      <style>
++        .card { position: relative; width: 300px; height: 120px } .card img { position: absolute; inset: 0; width: 100%; height: 100% }
++        .card h2 { position: relative; color: #fff; margin: 0 }
++        .cta { position: relative; color: #fff; background: none; border: 0 } .cta::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #006ce4 }
++        .bone { width: 300px; height: 60px; background: #eee; animation: pulse 1s infinite } @keyframes pulse { 50% { opacity: .5 } }
++        abbr { cursor: help }
++        .tile { outline: none; border: 0; background: none } .tile:focus-visible .ring { outline: 3px solid #1a5fb4 }
++      </style>
++      <main><h1>Deals</h1>
++        <div class="card"><img alt="Beach" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><h2>Sunny Split</h2></div>
++        <button class="cta">Search deals</button>
++        <div style="opacity: 0"><p style="color: #eee">Next slide</p></div>
++        <div class="bone"></div>
++        <p>Pages <b><a href="/1">1</a></b>, <b><a href="/2">2</a></b> and more.</p>
++        <p>Born 1902, <abbr title="died">d.</abbr> 1990.</p>
++        <button class="tile"><span class="ring">Open</span></button>
++        <button style="width: 50px; height: 50px; overflow: hidden; text-indent: -999px; color: #1d70b8; background: #d2e2f1">Search</button>
++        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; color: #ccc">Opens in a new tab</span>
++      </main>`);
++    await expectation().toBeAccessible({ rules: ['contrast', 'motion', 'target-size', 'keyboard', 'focus-visible'] });
++  });
++
++  it('starts the Tab walk in a dialog the page put focus in, as a keyboard user would', async () => {
++    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>News</title>
++      <main><h1>News</h1><p><a href="/1">First story</a></p><p><a href="/2">Second story</a></p></main>
++      <div role="dialog" aria-modal="true" aria-label="Cookies" style="position: fixed; inset: 0; background: #fff">
++        <button id="yes">Accept</button> <button>Reject</button></div>
++      <script>
++        const dialog = document.querySelector('[role=dialog]');
++        dialog.addEventListener('keydown', (event) => {
++          const [first, last] = [...dialog.querySelectorAll('button')].filter((_, i, all) => i === 0 || i === all.length - 1);
++          if (event.key !== 'Tab') return;
++          if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
++          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
++        });
++        document.getElementById('yes').focus();
++      </script>`);
++    await expectation().toBeAccessible({ rules: ['focus-obscured'] });
 +  });
 +
 +  it('gives focus and scroll back after the Tab walk', async () => {
@@ -1700,5 +1824,5 @@ index 35997543c..62280763b 100644
  Every matcher and option: Full reference: docs/reference/expect.mdx.
  
 -- 
-2.50.1 (Apple Git-155)
+2.54.0 (Apple Git-157)
 

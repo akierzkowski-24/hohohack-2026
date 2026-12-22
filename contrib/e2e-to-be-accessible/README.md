@@ -1,10 +1,18 @@
 # Contribution to e2e: `expect(context).toBeAccessible()`
 
-A patch to the e2e framework itself (package `@e2e-dev/web`) that audits the live page against 24 WCAG 2.2 rules with zero model calls and no new dependencies. It follows e2e's own AGENTS.md / CONTRIBUTING.md: a matcher next to `toHaveURL` / `toHaveTitle` / `toHaveClass`, the same `poll` / `step`, the same accessible-name reader as `getByRole`, integration tests in their style, docs (guide + reference), the `skills/e2e` skill, and a changeset. 10 files, +1548 lines.
+A patch to the e2e framework itself (package `@e2e-dev/web`) that audits the live page against 24 WCAG 2.2 rules with zero model calls and no new dependencies. It follows e2e's own AGENTS.md / CONTRIBUTING.md: a matcher next to `toHaveURL` / `toHaveTitle` / `toHaveClass`, the same `poll` / `step`, the same accessible-name reader as `getByRole`, integration tests in their style, docs (guide + reference), the `skills/e2e` skill, and a changeset. 10 files, +1667 lines.
 
 On the Santa demo shop (`demo-app/`) it catches all 29 planted bugs, fails every page of the broken shop, and passes all 16 tests on the fixed one. Run against our own `app/` (26 pages, safe and all-off builds), it fails the pages built with defects (16 to 47 findings each) and found one real gap on `/shop/clean` and `/shop/bank`: the agent's reply was not in a live region (WCAG 4.1.3). We fixed it in the app and both pages are now green. That run also exposed three false alarms in the rules (hidden icons, event delegation, a logo read as a heading); they are fixed and covered by an integration test, and the demo-shop verdicts did not change.
 
-Proof: [`proof/APP.md`](proof/APP.md) for `app/`, [`proof/run-summary.txt`](proof/run-summary.txt) for the demo shop. `npm run contrib:demo` re-runs the demo shop from a clean clone.
+Proof: [`proof/APP.md`](proof/APP.md) for `app/`, [`proof/run-summary.txt`](proof/run-summary.txt) for the demo shop, [`docs/real-world.md`](../../docs/real-world.md) for 16 real sites. `npm run contrib:demo` re-runs the demo shop from a clean clone.
+
+## Try it on any site, no build
+
+```bash
+npm run audit -- https://www.gov.uk https://www.example.com   # ~10-60 s a site, no API key
+```
+
+[`audit.mjs`](audit.mjs) loads the rules straight from the patch and runs them in Chromium next to axe-core, then prints each site's findings and which of them axe-core has no rule for. `PHONE=1` audits a 390×844 portrait viewport, `JSON=out.json` saves every finding. A bot check, an error page or an empty page is reported as not audited, never as clean.
 
 ## Rules
 
@@ -38,7 +46,7 @@ Proof: [`proof/APP.md`](proof/APP.md) for `app/`, [`proof/run-summary.txt`](proo
 
 ## Results (shop commit 6de907e, A11Y-1..29)
 
-- 24 rules; package tests 17/17 (3 times in a row); lint, typecheck, dead-code and docs:check pass.
+- 24 rules; integration tests 20/20; lint and typecheck pass (re-run after the real-site tuning).
 - Real `e2e run`, 8 tests on 4 targets (broken/fixed, desktop/phone 390×844):
   - a plain purchase test is green on both the broken and the fixed shop (on a portrait phone the broken shop can't be clicked, because the "rotate" screen covers it);
   - `toBeAccessible` and the clock test are red on the broken shop and green 16/16 on the fixed one (0 false alarms).
@@ -52,6 +60,8 @@ Proof: [`proof/APP.md`](proof/APP.md) for `app/`, [`proof/run-summary.txt`](proo
 - `images-of-text` reads SVG `<text>` only; raster images would need OCR.
 - CAPTCHA and "same as" are recognised by keywords (English and Polish), like the existing `link-purpose` rule.
 - Fixed along the way: a second audit in a row could start Tab from the end of the page and pass falsely. Every walk now starts from the top with its own id.
+- Tuned on real sites (see [`docs/real-world.md`](../../docs/real-world.md)): `contrast` leaves out text over a picture or a `::before`/`::after` background, text off screen, and text in a transparent parent; `motion` leaves out loading skeletons; `target-size` treats a link in `<b>` inside a sentence as inline; a `title` tooltip is the browser's; `focus-visible` confirms with a picture of the control and 8 px around it, so a ring drawn by a parent or a child counts; the Tab walk starts inside a dialog the page put focus in, as a keyboard user does. Each case is in the integration test, red before the fix and green after.
+- `focus-visible` takes the picture without focus right after the one with focus; a control that changes on blur for another reason counts as showing focus.
 
 ## Use it
 
