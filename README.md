@@ -22,7 +22,7 @@ We ran the audit on the home pages of 16 well-known sites and checked the findin
 - **ing.pl:** after the cookie dialog's buttons, Tab moves to links hidden under the dialog (WCAG 2.4.11).
 - **stripe.com:** focused stats buttons look exactly the same as unfocused ones (confirmed with screenshots).
 
-Real sites also showed us our false alarms: 336 findings on the first 9 sites fell to 90 after we fixed eight causes (text over pictures, loading skeletons, focus rings drawn by a parent, and so on). Each fix has a test that fails without it. Zalando, Allegro and Revolut served a bot check to the headless browser, and the audit reports that rather than a clean page.
+Real sites also showed us our false alarms: 336 findings on the first 9 sites fell to 90 after we fixed eight causes (text over pictures, loading skeletons, focus rings drawn by a parent, and so on). Each fix has a test that fails without it. OLX, Zalando, Allegro and Revolut served a bot check or an error page to the headless browser, and the audit reports that rather than a clean page.
 
 ## On planted bugs
 

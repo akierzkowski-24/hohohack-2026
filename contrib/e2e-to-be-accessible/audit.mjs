@@ -14,6 +14,7 @@
 // once the matcher ships in e2e, call expect(context).toBeAccessible() instead.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -147,7 +148,15 @@ const SELF_TEST = `<!doctype html><html lang=en><title>Self-test</title><style>b
 <iframe title="Cookies" srcdoc="<!doctype html><html lang=en><button style='padding:20px'></button>"></iframe></main>`;
 const args = process.argv.slice(2);
 const selfTest = args.includes('--self-test'), benchmark = args.includes('--benchmark');
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`] : args.filter((arg) => !arg.startsWith('--'));
+// A long error page, and one that turns the browser away once before it lets it in, as a bot check does.
+const errors = selfTest && createServer((req, res) => {
+  const letIn = req.url === '/check' && req.headers.cookie;
+  res.writeHead(letIn ? 200 : 403, { 'content-type': 'text/html', 'set-cookie': 'ok=1' });
+  res.end(`<!doctype html><html lang=en><title>Shop</title><main><h1>Shop</h1><p>${'The request could not be satisfied. '.repeat(40)}</p></main>${req.url === '/check' && !letIn ? '<script>location.reload()</script>' : ''}`);
+}).listen(0, '127.0.0.1');
+if (errors) await new Promise((done) => { errors.on('listening', done); });
+const local = errors && `http://127.0.0.1:${errors.address().port}`;
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`] : args.filter((arg) => !arg.startsWith('--'));
 if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--benchmark] | --self-test'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const browser = await chromium.launch();
@@ -158,18 +167,20 @@ try {
     await context.addInitScript(ACCESSIBILITY_HISTORY_INIT_SCRIPT);
     const page = await context.newPage();
     try {
+      let status = 0; // of the last page load: a bot check may answer 403 first and then let the browser in
+      page.on('response', (r) => { if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) status = r.status(); });
       await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
       await page.waitForTimeout(2_000); // late scripts, banners, carousels
       // A bot check or an error page is not the site: say so rather than report it clean.
       const text = await page.evaluate(() => document.body?.innerText.trim() ?? '');
       const blocked = text.length < 1000 && /security check|just a moment|captcha|robot|access denied|can.t be reached|unusual traffic|verify you are/i.test(`${await page.title()} ${text}`);
-      if (text.length < 50 || blocked) throw new Error(`the page is a bot check, an error page or empty (${text.length} characters: ${JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 60))})`);
+      if (status >= 400 || text.length < 50 || blocked) throw new Error(`the page is a bot check, an error page or empty (HTTP ${status}, ${text.length} characters: ${JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 60))})`);
       const { findings, complete } = await auditPage(page);
       console.log(`\n== ${selfTest ? 'self-test' : url} (${await page.title()})\n${report(findings, complete)}`);
       results.push({ url, title: await page.title(), viewport, complete, findings });
       if (selfTest) for (const f of findings) assert.equal(await (f.frame ? page.frameLocator(f.frame) : page).locator(f.selector).count(), 1, `${f.selector} finds one element`);
     } catch (err) {
-      if (selfTest) throw err;
+      if (selfTest && url.startsWith('data:')) throw err;
       console.log(`\n== ${url}\nnot audited: ${err.message.split('\n')[0]}`);
       results.push({ url, viewport, error: err.message.split('\n')[0] });
     } finally { await context.close(); }
@@ -179,6 +190,8 @@ try {
 if (selfTest) {
   const got = (results[0].findings ?? []).map((f) => `${f.by} ${f.rule}${f.frame ? ' in iframe' : ''}`).sort().join(', ');
   assert.equal(got, 'axe label-content-name-mismatch, both name, both name, both name in iframe, ours keyboard', results[0].error);
+  assert.match(results[1].error ?? 'audited', /HTTP 403/, 'an error page is not audited');
+  assert.equal(results[2].error, undefined, 'a page behind a passed bot check is audited');
   console.log('\nself-test OK');
   process.exit(0);
 }

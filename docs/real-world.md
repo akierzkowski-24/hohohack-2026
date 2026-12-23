@@ -2,7 +2,7 @@
 
 Our demo shop and payment app were built with planted bugs, so a check that catches them proves little on its own. Here we ran the same audit on 16 public home pages and checked the findings by hand.
 
-**Method.** `npm run audit -- <urls> --benchmark` ([`audit.mjs`](../contrib/e2e-to-be-accessible/audit.mjs)) runs axe-core (WCAG 2.0–2.2 A/AA) as the base, then the 24 `toBeAccessible()` rules straight from the patch on the same page, and merges both into one list. An element both tools flag for the same WCAG criterion counts once, and iframes a visitor can see are audited too. (Without `--benchmark` the report does not say which engine found what.) We ran it on 23.12.2026: one load per home page, 1280×800, `en-GB`, as a first-time visitor (cookie banners left open, no sign-in). Home pages change between loads (A/B tests, carousels, consent variants), so the counts move a little from run to run. Every finding, with a CSS selector, is in [`evals/results/real-world.json`](../evals/results/real-world.json). On a fresh load of each page, all 230 selectors found exactly one element, and 228 of them the element described; the other two sit in rotating content.
+**Method.** `npm run audit -- <urls> --benchmark` ([`audit.mjs`](../contrib/e2e-to-be-accessible/audit.mjs)) runs axe-core (WCAG 2.0–2.2 A/AA) as the base, then the 24 `toBeAccessible()` rules straight from the patch on the same page, and merges both into one list. An element both tools flag for the same WCAG criterion counts once, and iframes a visitor can see are audited too. (Without `--benchmark` the report does not say which engine found what.) We ran it on 23.12.2026: one load per home page, 1280×800, `en-GB`, as a first-time visitor (cookie banners left open, no sign-in). Home pages change between loads (A/B tests, carousels, consent variants), so the counts move a little from run to run. Every finding, with a CSS selector, is in [`evals/results/real-world.json`](../evals/results/real-world.json). On a fresh load of each page, all 228 selectors found exactly one element, and 226 of them the element described; the other two sit in rotating content.
 
 ## Results
 
@@ -17,11 +17,10 @@ Our demo shop and payment app were built with planted bugs, so a check that catc
 | booking.com | 17 | 17 | 0 | 0 | keyboard, target-size, text-spacing | |
 | ikea.com | 30 | 30 | 0 | 0 | landmarks, link-purpose, keyboard, focus-visible | |
 | ryanair.com | 25 | 7 | 0 | 18 | link-purpose, input-purpose, keyboard | label in name, links told apart by colour |
-| olx.pl | 2 | 1 | 1 | 0 | landmarks | |
 | lidl.pl | 53 | 50 | 1 | 2 | landmarks, name, link-purpose, keyboard, target-size, text-spacing | image alt, scroll region |
 | intercity.pl | 22 | 9 | 10 | 3 | name, keyboard, target-size | ARIA attributes, label in name |
 | ing.pl | 32 | 31 | 0 | 1 | focus-visible, focus-obscured | label in name |
-| zalando.co.uk, allegro.pl, revolut.com | not audited | | | | The headless browser got a bot check or an empty shell. The audit says so instead of reporting a clean page, and we did not try to get round it. | |
+| olx.pl, zalando.co.uk, allegro.pl, revolut.com | not audited | | | | All four answered HTTP 403 with a bot check, an error page or an empty shell. The audit says so instead of scoring it, and we did not try to get round it. | |
 
 Counts are elements, so one pattern repeated across a page counts once per element. GOV.UK, known for its accessibility work, comes out clean in both tools, which is the check we wanted: no false alarm on a site that does it right.
 
@@ -35,7 +34,7 @@ These need a keyboard, a focus ring or a real layout, which is what the audit te
 - **stripe.com: focused buttons show no focus.** The stats buttons ("135+", "US$1.9tn", "99.999%") look exactly the same with and without keyboard focus. We confirmed this with screenshots.
 - **lidl.pl (likely): product hotspots are mouse-only.** The "shop the look" dots on photos (32×32 `<section>`s with a pointer cursor) can't take focus. The cookie dialog blocked our test click, so we did not see what a click opens.
 
-axe-core agrees with us on GitHub's 6×6 px carousel dots (target size), OLX's missing `lang`, and Intercity's unnamed controls.
+axe-core agrees with us on GitHub's 6×6 px carousel dots (target size) and Intercity's unnamed controls.
 
 ## False alarms the real sites showed us, now fixed
 
@@ -69,8 +68,8 @@ Before the merge, 78 findings came from axe-core alone. We looked at each one on
 
 - **Anything that needs judgement:** whether alt text is accurate, reading order, plain language, captions, and how a screen reader actually announces the page. Test with VoiceOver or NVDA before a release.
 - **Shadow DOM:** our keyboard and layout rules don't look inside it; the axe-core ones do.
-- **Keyboard focus inside iframes:** the other rules run there, but visible and hidden focus are only checked on the page itself. BBC's consent dialog was the only iframe in view on the 13 sites, and it came out clean.
-- **Sites behind bot checks:** Zalando, Allegro and Revolut served a challenge or an empty page to headless Chromium.
+- **Keyboard focus inside iframes:** the other rules run there, but visible and hidden focus are only checked on the page itself. BBC's consent dialog was the only iframe in view on the 12 audited sites, and it came out clean.
+- **Sites behind bot checks:** OLX, Zalando, Allegro and Revolut answered headless Chromium with HTTP 403. Until 23.12 this page listed two findings for OLX; they came from its CDN's error page, not from OLX. The audit now goes by the HTTP status, not only the wording.
 - **Not yet checked by hand:** Booking's search fields reported as small targets (they sit inside larger clickable wrappers, so they may count as large enough), Wikipedia's media duration label, and BBC's cookie-bar links (195×16 px).
 
 ## Reproduce
