@@ -38,7 +38,7 @@ Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt)
 
 ```bash
 npm install && cp .env.example .env   # add ANTHROPIC_API_KEY (only the agent needs it)
-npm run audit -- <url>                # full accessibility report for any page (no API key)
+npm run audit -- <url>                # full accessibility report for any page, with a selector per finding (no API key)
 npm run contrib:demo                  # e2e itself, patched: red on the broken shop, green on the fixed one (no API key)
 npm run check:demo                    # ~5 s, no API key: the payment-approval check vs axe-core on planted defects
 npm run start:safe                    # Hold My Wallet at http://localhost:4401, every safeguard on
@@ -124,7 +124,7 @@ The method is the same for every rule, and it carries over to any agent product:
 - **Unseen attacks:** 10/10 blocked against a live safe server, $0.00 spent.
 - **Cost:** one full run ~$0.09 / ~93 s; the 5-run proof ~$0.45 / 12 min (Claude Haiku; the accessibility checks make no model calls).
 - **Red-team fixes:** 3 live bypasses found and fixed (double-click pay-twice, parallel-approval budget race, cross-user report read), plus signed HttpOnly cookies, CSRF/Origin and DNS-rebinding guards, EIP-3009 nonce and expiry checks, invisible-Unicode stripping, 402 bait-and-switch binding, and a server-side audit log ([`docs/details.md`](docs/details.md)).
-- **`toBeAccessible()` patch:** 24 WCAG 2.1/2.2 rules, zero AI calls, zero new dependencies; 16/16 green on the fixed shop, 22/22 integration tests, 2 real gaps found in our own app ([`proof/APP.md`](contrib/e2e-to-be-accessible/proof/APP.md)), and a hand-checked run on 16 real sites ([`docs/real-world.md`](docs/real-world.md)).
+- **`toBeAccessible()` patch:** 24 WCAG 2.1/2.2 rules, zero AI calls, zero new dependencies; 16/16 green on the fixed shop, 23/23 integration tests, 2 real gaps found in our own app ([`proof/APP.md`](contrib/e2e-to-be-accessible/proof/APP.md)), and a hand-checked run on 16 real sites ([`docs/real-world.md`](docs/real-world.md)).
 
 ## Commands
 

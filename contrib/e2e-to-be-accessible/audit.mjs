@@ -29,8 +29,8 @@ const source = file.split('\n').filter((line) => line.startsWith('+') && !line.s
   .replace("from '@e2e-dev/core/engine'", `from '${pathToFileURL(require.resolve('@e2e-dev/core/engine'))}'`);
 const out = new URL('.contrib-demo/', root);
 mkdirSync(out, { recursive: true });
-writeFileSync(new URL('accessibility.ts', out), source);
-const { auditAccessibility, accessibilityRules, ACCESSIBILITY_HISTORY_INIT_SCRIPT } = await import(new URL('accessibility.ts', out));
+writeFileSync(new URL('accessibility.ts', out), `${source}\nexport { locateElement };\n`);
+const { auditAccessibility, accessibilityRules, locateElement, ACCESSIBILITY_HISTORY_INIT_SCRIPT } = await import(new URL('accessibility.ts', out));
 const { readSemanticsFunction } = await import(new URL('in-page/read-semantics.js', web));
 const { SECURE_FIELD_SELECTOR } = await import(new URL('read-node.js', web));
 const { chromium } = require('playwright-core');
@@ -38,7 +38,7 @@ const AXE = readFileSync(require.resolve('axe-core/axe.min.js', { paths: [fileUR
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 // Runs in the page: axe's violations, one per element, with the element named as our rules name it so the two lists can be matched.
-async function readAxe(read, { tags, secureFieldSelector, framed }) {
+async function readAxe(read, locate, { tags, secureFieldSelector, framed }) {
   const describe = (element) => { // same text as describe() in the patch's accessibility.ts
     const node = read(element, { testIdAttribute: '', secureFieldSelector, mode: { kind: 'node' } });
     if (node?.role && node.name) return `${node.role} ${JSON.stringify(node.name.slice(0, 60))}`;
@@ -60,18 +60,20 @@ async function readAxe(read, { tags, secureFieldSelector, framed }) {
     wcag: v.tags.filter((t) => /^wcag\d{3,}$/.test(t)).map((t) => t.replace(/^wcag(\d)(\d)(\d+)$/, '$1.$2.$3')).join(', '),
     element: describe(n.element),
     detail: v.id === 'label-content-name-mismatch' ? `shows ${JSON.stringify(n.element.innerText.replace(/\s+/g, ' ').trim().slice(0, 80))}, which its spoken name does not contain` : `${v.help}: ${[...n.any, ...n.all, ...n.none][0]?.message ?? ''}`.replace(/\s+/g, ' '),
-    target: n.target.flat().join(' '),
+    selector: locate(n.element),
   })));
 }
 
-// One list from both tools. Each axe finding pairs with at most one of ours: same WCAG criterion, same element
-// (or both about the page itself: <html>, <title>, <meta>).
+// One list from both tools. Each axe finding pairs with at most one of ours: same WCAG criterion, same element (by place,
+// or by name when the page moved in between, as a carousel does), or both about the page itself: <html>, <title>, <meta>.
 const PAGE = /^<(html|body|title|meta)\b/;
 function merge(ours, axe) {
   const left = [...axe];
   const merged = ours.map((f) => {
     const criteria = f.wcag.split(', ');
-    const i = left.findIndex((a) => a.wcag.split(', ').some((c) => criteria.includes(c)) && (a.element === f.element || (PAGE.test(a.element) && PAGE.test(f.element))));
+    const find = (same) => left.findIndex((a) => a.wcag.split(', ').some((c) => criteria.includes(c)) && same(a));
+    let i = find((a) => a.selector === f.selector);
+    if (i < 0) i = find((a) => a.element === f.element || (PAGE.test(a.element) && PAGE.test(f.element)));
     return i < 0 ? { ...f, by: 'ours' } : { ...f, by: 'both', axeRule: left.splice(i, 1)[0].rule };
   });
   return [...merged, ...left.map((a) => ({ ...a, by: 'axe' }))];
@@ -93,7 +95,7 @@ function report(findings, complete) {
   const lines = [`${findings.length} finding${findings.length === 1 ? '' : 's'}${complete ? '' : ' so far: the audit ran out of time, so there may be more'}`];
   for (const [id, list] of Object.entries(Object.groupBy(findings, criterion)).sort(([, a], [, b]) => b.length - a.length)) {
     lines.push(`\n  ${id} ${CRITERIA[id] ?? ''} (${list.length})`);
-    for (const f of list.slice(0, 5)) lines.push(`    ${f.element} ${f.detail}${f.frame ? ` [in iframe ${f.frame}]` : ''}`);
+    for (const f of list.slice(0, 5)) lines.push(`    ${f.element} ${f.detail}`, `      at ${f.selector}${f.frame ? `  in iframe ${f.frame} (${f.frameUrl})` : ''}`);
     if (list.length > 5) lines.push(`    ... ${list.length - 5} more`);
   }
   return lines.join('\n');
@@ -109,7 +111,7 @@ async function shownFrames(page) {
     if (frame === page.mainFrame()) continue;
     const element = await frame.frameElement().catch(() => null); // gone since
     const box = element && await element.isVisible() ? await element.boundingBox() : null;
-    if (box && box.width >= 24 && box.height >= 24) frames.push(frame);
+    if (box && box.width >= 24 && box.height >= 24) frames.push({ frame, at: await element.evaluate(locateElement) });
   }
   return frames;
 }
@@ -118,17 +120,17 @@ async function auditPage(page) {
   const call = (timeoutMs) => ({ timeoutMs, signal: new AbortController().signal });
   const axeIn = async (frame, framed) => {
     await frame.evaluate(AXE);
-    return frame.evaluate(`(${readAxe})(${readSemanticsFunction}, ${JSON.stringify({ tags: AXE_TAGS, secureFieldSelector: SECURE_FIELD_SELECTOR, framed })})`);
+    return frame.evaluate(`(${readAxe})(${readSemanticsFunction}, ${locateElement}, ${JSON.stringify({ tags: AXE_TAGS, secureFieldSelector: SECURE_FIELD_SELECTOR, framed })})`);
   };
   // axe and the frames first: the page audit's probes may leave a dialog open
   const axe = await axeIn(page, false);
   const findings = [];
   let complete = true;
-  for (const frame of await shownFrames(page)) {
+  for (const { frame, at } of await shownFrames(page)) {
     try {
       const inFrame = await axeIn(frame, true);
       const own = await auditAccessibility(frame, FRAME_RULES, call(10_000)); // these rules only evaluate, which a Frame does too
-      findings.push(...merge(own.findings, inFrame).map((f) => ({ ...f, frame: frame.url().split(/[?#]/)[0].slice(0, 100) })));
+      findings.push(...merge(own.findings, inFrame).map((f) => ({ ...f, frame: at, frameUrl: frame.url().split(/[?#]/)[0].slice(0, 100) })));
       complete &&= own.complete;
     } catch (err) {
       if (frame.isDetached()) continue; // closed or reloaded meanwhile
@@ -165,7 +167,9 @@ try {
       const { findings, complete } = await auditPage(page);
       console.log(`\n== ${selfTest ? 'self-test' : url} (${await page.title()})\n${report(findings, complete)}`);
       results.push({ url, title: await page.title(), viewport, complete, findings });
+      if (selfTest) for (const f of findings) assert.equal(await (f.frame ? page.frameLocator(f.frame) : page).locator(f.selector).count(), 1, `${f.selector} finds one element`);
     } catch (err) {
+      if (selfTest) throw err;
       console.log(`\n== ${url}\nnot audited: ${err.message.split('\n')[0]}`);
       results.push({ url, viewport, error: err.message.split('\n')[0] });
     } finally { await context.close(); }

@@ -1,4 +1,4 @@
-From 358c159c5896a92d8650587958ba8c6e583a0c56 Mon Sep 17 00:00:00 2001
+From 95b5d616901ecb205cbda98dfc37367135ead0f5 Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Tue, 22 Dec 2026 13:16:12 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -21,13 +21,13 @@ behind a dialog that holds focus are not reported.
  docs/reference/expect.mdx                     |   79 ++
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   32 +
- packages/web/src/accessibility.ts             | 1155 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 1208 +++++++++++++++++
  packages/web/src/browser.ts                   |   28 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   |  387 ++++++
+ .../tests/integration/accessibility.test.ts   |  407 ++++++
  skills/e2e/references/writing-tests.md        |   12 +
- 10 files changed, 1704 insertions(+), 2 deletions(-)
+ 10 files changed, 1777 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -154,7 +154,7 @@ index b77f4afa6..95f57083c 100644
  
  | Member | Returns |
 diff --git a/docs/web.mdx b/docs/web.mdx
-index d2b7ad661..5b4408fda 100644
+index d2b7ad661..48b44a15d 100644
 --- a/docs/web.mdx
 +++ b/docs/web.mdx
 @@ -337,6 +337,38 @@ The agent and `browser` act on the active tab, which is still the first one.
@@ -187,9 +187,9 @@ index d2b7ad661..5b4408fda 100644
 +});
 +```
 +
-+A failure lists each finding with its WCAG criterion and the element, such
-+as `2.1.1 keyboard: <div> "Place order" takes a click but cannot take
-+keyboard focus`. Pass `{ rules: ['keyboard', 'focus-visible'] }` to run some
++A failure lists each finding with its WCAG criterion, the element, and a
++selector that finds it, such as `2.1.1 keyboard: <div> "Place order" takes a
++click but cannot take keyboard focus (at #cart > div:nth-of-type(2))`. Pass `{ rules: ['keyboard', 'focus-visible'] }` to run some
 +of the checks. See [`toBeAccessible`](/reference/expect#tobeaccessible) for
 +what each rule reads.
 +
@@ -198,10 +198,10 @@ index d2b7ad661..5b4408fda 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..d2a1721d1
+index 000000000..08197e7f4
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,1155 @@
+@@ -0,0 +1,1208 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -303,13 +303,19 @@ index 000000000..d2a1721d1
 +  readonly element: string;
 +  /** What is wrong with it. */
 +  readonly detail: string;
++  /** A CSS selector that finds the element alone, or the one the finding is about: `html` for a locked screen. */
++  readonly selector: string;
 +}
 +
 +/** The most Tab presses one audit makes: a full cycle of a page with more stops is cut there. */
 +const MAX_TAB_STOPS = 200;
 +
-+/** How many findings of one rule the failure text lists before it counts the rest. */
-+const FINDINGS_PER_RULE = 5;
++/**
++ * How many findings of one rule the failure text lists before it counts the
++ * rest: few enough that a page failing most rules stays under the 8 KB the
++ * reporter prints, which would otherwise cut the last rules off.
++ */
++const FINDINGS_PER_RULE = 3;
 +
 +/** What the Tab walk leaves of a read's budget for comparing looks and giving focus back, at most a quarter of it. */
 +const WALK_MARGIN_MS = 500;
@@ -486,7 +492,7 @@ index 000000000..d2a1721d1
 +  const ends = Date.now() + call.timeoutMs - Math.min(WALK_MARGIN_MS, call.timeoutMs / 4);
 +  // Waiting for a repeating timer takes at most half of what is left, so the walk keeps the rest.
 +  const arg = { rules, secureFieldSelector: SECURE_FIELD_SELECTOR, historyKey: HISTORY_KEY, waitMs: Math.min(MAX_TIMER_WAIT_MS, Math.max(0, (ends - Date.now()) / 2)) };
-+  const read = await page.evaluate(`(${auditDocument.toString()})(${readSemanticsFunction.toString()}, ${JSON.stringify(arg)})`) as { findings: AccessibilityFinding[]; complete: boolean };
++  const read = await page.evaluate(`(${auditDocument.toString()})(${readSemanticsFunction.toString()}, ${JSON.stringify(arg)}, ${locateElement.toString()})`) as { findings: AccessibilityFinding[]; complete: boolean };
 +  const findings = read.findings;
 +  if (!rules.includes('focus-visible') && !rules.includes('focus-obscured')) return { findings: findings.toSorted(byRule), complete: read.complete };
 +  let complete = false;
@@ -494,7 +500,7 @@ index 000000000..d2a1721d1
 +  const id = JSON.stringify(`${Date.now()}-${Math.random()}`);
 +  const phase = (name: string, ...rest: string[]) => page.evaluate(`(${focusWalk.toString()})(${[`'${name}'`, id, ...rest].join(', ')})`);
 +  // A stop whose own styles do not change with focus may still show a ring its parent or a child draws: picture it
-+  // focused and, at once, without focus. Only identical pictures are a missing focus indicator.
++  // focused and, at once, without focus. Two pictures that look the same are a missing focus indicator.
 +  const ringed = new Set<number>();
 +  const viewport = page.viewportSize();
 +  // Animations are frozen for both pictures; a picture takes the element and 8 px around it, where a ring is drawn.
@@ -516,7 +522,8 @@ index 000000000..d2a1721d1
 +        if (clip === undefined) continue;
 +        const focused = await page.screenshot({ clip, animations: 'disabled' });
 +        await phase('blur');
-+        if (!(await page.screenshot({ clip, animations: 'disabled' })).equals(focused)) ringed.add(index);
++        const blurred = await page.screenshot({ clip, animations: 'disabled' });
++        if (!blurred.equals(focused) && await page.evaluate(`(${looksDifferent.toString()})('${focused.toString('base64')}', '${blurred.toString('base64')}')`) === true) ringed.add(index);
 +        await phase('refocus');
 +        continue;
 +      }
@@ -529,7 +536,7 @@ index 000000000..d2a1721d1
 +    }
 +    // A page with more stops than the walk takes is read as far as it went.
 +    if (!complete && !call.signal.aborted && Date.now() <= ends && !lost) complete = true;
-+    const walked = await phase('compare', readSemanticsFunction.toString(), JSON.stringify(SECURE_FIELD_SELECTOR)) as (AccessibilityFinding & { index?: number })[];
++    const walked = await phase('compare', readSemanticsFunction.toString(), JSON.stringify(SECURE_FIELD_SELECTOR), locateElement.toString()) as (AccessibilityFinding & { index?: number })[];
 +    for (const { index, ...finding } of walked) {
 +      if (!rules.includes(finding.rule)) continue;
 +      if (index === undefined || !ringed.has(index)) findings.push(finding);
@@ -538,6 +545,50 @@ index 000000000..d2a1721d1
 +    await phase('restore').catch(() => undefined);
 +  }
 +  return { findings: findings.toSorted(byRule), complete: complete && read.complete };
++}
++
++/**
++ * Whether two PNGs of one size differ where a person could see it, decoded by
++ * the page. Drawing the same thing twice can move a pixel by a level or two
++ * of 255, which is no focus indicator.
++ */
++async function looksDifferent(focused: string, blurred: string): Promise<boolean> {
++  const pixels = async (png: string) => {
++    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (char) => char.charCodeAt(0))], { type: 'image/png' }));
++    const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
++    context.drawImage(image, 0, 0);
++    return context.getImageData(0, 0, image.width, image.height).data;
++  };
++  const [before, after] = [await pixels(focused), await pixels(blurred)];
++  return before.some((level, index) => Math.abs(level - after[index]!) > 8);
++}
++
++/**
++ * A CSS selector that finds the element alone: down from the nearest ancestor
++ * with an id no other element has, by position among its siblings. An id that
++ * looks made up on each load (`:r7:`, `carousel_b4ho0eoojda`) is passed over,
++ * so the selector still works on the next one. An element
++ * in a shadow root follows its host after `>>`, as `page.locator` reads it.
++ * Self-contained: the page functions take it as source.
++ */
++function locateElement(element: Element): string {
++  const MADE_UP = /[:«»]|^_r_|[a-z]\d+[a-z]|\d[a-z]+\d/i;
++  const root = element.getRootNode() as Document | ShadowRoot;
++  const steps: string[] = [];
++  for (let node: Element | null = element; node !== null; node = node.parentElement) {
++    // Read as an attribute: a form with a field named "id" answers `form.id` with the field.
++    const own = node.getAttribute('id') ?? '';
++    const id = `#${CSS.escape(own)}`;
++    if (own !== '' && !MADE_UP.test(own) && root.querySelectorAll(id).length === 1) {
++      steps.unshift(id);
++      break;
++    }
++    const twins = [...((node.parentNode as ParentNode | null)?.children ?? [])].filter((other) => other.localName === node!.localName);
++    steps.unshift(CSS.escape(node.localName) + (twins.length > 1 ? `:nth-of-type(${twins.indexOf(node) + 1})` : ''));
++    if (node === document.body) break;
++  }
++  const path = steps.join(' > ');
++  return root instanceof ShadowRoot ? `${locateElement(root.host)} >> ${path}` : path;
 +}
 +
 +/** A box in viewport pixels, as `page.screenshot({ clip })` takes it. */
@@ -585,7 +636,7 @@ index 000000000..d2a1721d1
 +  const lines: string[] = [];
 +  for (const rule of ACCESSIBILITY_RULES) {
 +    const ofRule = findings.filter((finding) => finding.rule === rule);
-+    for (const finding of ofRule.slice(0, FINDINGS_PER_RULE)) lines.push(`  ${finding.wcag} ${finding.rule}: ${finding.element} ${finding.detail}`);
++    for (const finding of ofRule.slice(0, FINDINGS_PER_RULE)) lines.push(`  ${finding.wcag} ${finding.rule}: ${finding.element} ${finding.detail} (at ${finding.selector})`);
 +    if (ofRule.length > FINDINGS_PER_RULE) lines.push(`  ... ${ofRule.length - FINDINGS_PER_RULE} more ${rule} finding${ofRule.length - FINDINGS_PER_RULE === 1 ? '' : 's'}`);
 +  }
 +  return `${findings.length} accessibility finding${findings.length === 1 ? '' : 's'}\n${lines.join('\n')}`;
@@ -601,6 +652,7 @@ index 000000000..d2a1721d1
 +async function auditDocument(
 +  read: (element: Element, options: object) => { role: string | null; name: string | null; labels: string[] | null; states: { hidden: boolean; disabled: boolean } } | null,
 +  arg: { rules: string[]; secureFieldSelector: string; historyKey: string; waitMs: number },
++  locate: (element: Element) => string,
 +): Promise<{ findings: AccessibilityFinding[]; complete: boolean }> {
 +  const WIDGETS = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'textbox', 'searchbox', 'combobox', 'listbox', 'slider', 'spinbutton', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'treeitem']);
 +  const FIELDS = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton']);
@@ -624,7 +676,7 @@ index 000000000..d2a1721d1
 +    const tag = `<${element.localName}${node?.role ? ` role=${node.role}` : ''}${source ? ` src=${source.slice(0, 60)}` : ''}>`;
 +    return text === '' ? tag : `${tag} ${JSON.stringify(text)}`;
 +  };
-+  const add = (rule: AccessibilityRule, wcag: string, element: Element, detail: string) => findings.push({ rule, wcag, element: describe(element), detail });
++  const add = (rule: AccessibilityRule, wcag: string, element: Element, detail: string) => findings.push({ rule, wcag, element: describe(element), detail, selector: locate(element) });
 +  const shown = (element: Element) => semantics(element)?.states.hidden === false;
 +  const focusable = (element: Element) => element instanceof HTMLElement && element.tabIndex >= 0 && !(element as HTMLButtonElement).disabled;
 +  const pointer = (element: Element) => getComputedStyle(element).cursor === 'pointer';
@@ -724,15 +776,15 @@ index 000000000..d2a1721d1
 +    } catch {
 +      wellFormed = false;
 +    }
-+    if (lang === '') findings.push({ rule: 'document', wcag: '3.1.1', element: '<html>', detail: 'has no lang, so a screen reader guesses the language to speak it in' });
-+    else if (!wellFormed) findings.push({ rule: 'document', wcag: '3.1.1', element: `<html lang=${JSON.stringify(lang)}>`, detail: 'has a lang that is not a language tag' });
-+    if (document.title.trim() === '') findings.push({ rule: 'document', wcag: '2.4.2', element: '<title>', detail: 'is missing or empty, so the tab and the screen reader name no page' });
++    if (lang === '') findings.push({ rule: 'document', wcag: '3.1.1', element: '<html>', detail: 'has no lang, so a screen reader guesses the language to speak it in', selector: 'html' });
++    else if (!wellFormed) findings.push({ rule: 'document', wcag: '3.1.1', element: `<html lang=${JSON.stringify(lang)}>`, detail: 'has a lang that is not a language tag', selector: 'html' });
++    if (document.title.trim() === '') findings.push({ rule: 'document', wcag: '2.4.2', element: '<title>', detail: 'is missing or empty, so the tab and the screen reader name no page', selector: document.querySelector('title') === null ? 'head' : 'title' });
 +    for (const meta of document.querySelectorAll('meta[name="viewport" i]')) {
 +      const content = (meta.getAttribute('content') ?? '').toLowerCase();
 +      const scalable = /user-scalable\s*=\s*(no|0)\b/.exec(content);
 +      const maximum = /maximum-scale\s*=\s*([\d.]+)/.exec(content);
 +      if (scalable !== null || (maximum?.[1] !== undefined && Number(maximum[1]) < 2)) {
-+        findings.push({ rule: 'document', wcag: '1.4.4', element: '<meta name=viewport>', detail: `blocks zoom (${JSON.stringify(content.replace(/\s+/g, ''))})` });
++        findings.push({ rule: 'document', wcag: '1.4.4', element: '<meta name=viewport>', detail: `blocks zoom (${JSON.stringify(content.replace(/\s+/g, ''))})`, selector: locate(meta) });
 +      }
 +    }
 +  }
@@ -761,9 +813,9 @@ index 000000000..d2a1721d1
 +  }
 +
 +  if (arg.rules.includes('landmarks')) {
-+    if (document.querySelector('main, [role=main]') === null) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.1', element: '<body>', detail: 'has no main landmark, so a screen reader cannot jump to the content' });
++    if (document.querySelector('main, [role=main]') === null) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.1', element: '<body>', detail: 'has no main landmark, so a screen reader cannot jump to the content', selector: 'body' });
 +    const headings = [...document.body.querySelectorAll('h1, h2, h3, h4, h5, h6, [role=heading]')].filter((heading) => shown(heading));
-+    if (headings.length === 0) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.6', element: '<body>', detail: 'has no heading to navigate by' });
++    if (headings.length === 0) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.6', element: '<body>', detail: 'has no heading to navigate by', selector: 'body' });
 +    const bodySize = Number.parseFloat(getComputedStyle(document.body).fontSize) || 16;
 +    for (const element of all) {
 +      if (!(element instanceof HTMLElement) || element.closest('h1, h2, h3, h4, h5, h6, [role=heading], button, a, label, summary, legend, caption, th, dt, [role]')) continue;
@@ -878,11 +930,11 @@ index 000000000..d2a1721d1
 +  if (arg.rules.includes('reflow')) {
 +    const root = document.documentElement;
 +    if (window.innerWidth <= 320 && root.scrollWidth > window.innerWidth + 1) {
-+      findings.push({ rule: 'reflow', wcag: '1.4.10', element: '<html>', detail: `scrolls sideways at a ${window.innerWidth} px viewport (${root.scrollWidth} px wide)` });
++      findings.push({ rule: 'reflow', wcag: '1.4.10', element: '<html>', detail: `scrolls sideways at a ${window.innerWidth} px viewport (${root.scrollWidth} px wide)`, selector: 'html' });
 +    } else {
 +      for (const element of [root, document.body]) {
 +        const minimum = Number.parseFloat(getComputedStyle(element).minWidth);
-+        if (minimum > 320) findings.push({ rule: 'reflow', wcag: '1.4.10', element: `<${element.localName}>`, detail: `has min-width ${minimum}px, so at 320 px (400% zoom) the page scrolls sideways` });
++        if (minimum > 320) findings.push({ rule: 'reflow', wcag: '1.4.10', element: `<${element.localName}>`, detail: `has min-width ${minimum}px, so at 320 px (400% zoom) the page scrolls sideways`, selector: element.localName });
 +      }
 +    }
 +  }
@@ -919,7 +971,7 @@ index 000000000..d2a1721d1
 +      const rows = [...table.rows].filter((row) => row.cells.length > 1);
 +      if (rows.length < 2 || table.querySelector('th, [role=columnheader], [role=rowheader]') !== null) continue;
 +      const first = [...(rows[0]?.cells ?? [])].map((cell) => (cell.textContent ?? '').trim()).join(' | ').slice(0, 60);
-+      findings.push({ rule: 'structure', wcag: '1.3.1', element: `<table> starting ${JSON.stringify(first)}`, detail: `is a ${rows.length}-row data table with no header cells, so a screen reader cannot say which column a value is in` });
++      findings.push({ rule: 'structure', wcag: '1.3.1', element: `<table> starting ${JSON.stringify(first)}`, detail: `is a ${rows.length}-row data table with no header cells, so a screen reader cannot say which column a value is in`, selector: locate(table) });
 +    }
 +  }
 +
@@ -1009,7 +1061,7 @@ index 000000000..d2a1721d1
 +  }
 +
 +  if (arg.rules.includes('orientation')) {
-+    if (history !== undefined && history.locked !== '') findings.push({ rule: 'orientation', wcag: '1.3.4', element: '<screen.orientation>', detail: `is locked to ${history.locked}` });
++    if (history !== undefined && history.locked !== '') findings.push({ rule: 'orientation', wcag: '1.3.4', element: '<screen.orientation>', detail: `is locked to ${history.locked}`, selector: 'html' });
 +    const zero = (value: string) => /^0(px|%)?$/.test(value);
 +    const visit = (list: CSSRuleList, media: string | undefined) => {
 +      for (const rule of list) {
@@ -1028,8 +1080,8 @@ index 000000000..d2a1721d1
 +          const fullCover = /^(fixed|absolute)$/.test(style.position) && style.display !== 'none'
 +            && ((zero(style.top) && zero(style.left) && zero(style.right) && zero(style.bottom)) || (/^100(%|vw)$/.test(style.width) && /^100(%|vh)$/.test(style.height)));
 +          const hidesPage = style.display === 'none' && matched !== null && (matched === document.body || matched.matches('main, [role=main]') || matched.querySelector('main, [role=main]') !== null);
-+          if (fullCover) findings.push({ rule: 'orientation', wcag: '1.3.4', element, detail: `covers the page in one screen orientation only (@media ${media})` });
-+          else if (hidesPage) findings.push({ rule: 'orientation', wcag: '1.3.4', element, detail: `hides the page in one screen orientation (@media ${media})` });
++          if (fullCover) findings.push({ rule: 'orientation', wcag: '1.3.4', element, detail: `covers the page in one screen orientation only (@media ${media})`, selector: matched === null ? 'html' : locate(matched) });
++          else if (hidesPage) findings.push({ rule: 'orientation', wcag: '1.3.4', element, detail: `hides the page in one screen orientation (@media ${media})`, selector: matched === null ? 'html' : locate(matched) });
 +        }
 +      }
 +    };
@@ -1231,7 +1283,7 @@ index 000000000..d2a1721d1
 +          }
 +          const change = contextChange(focused, href, scroll, true);
 +          if (change !== undefined) {
-+            findings.push({ rule: 'character-keys', wcag: '2.1.4', element: `key ${JSON.stringify(key)}`, detail: `${change} on its own, with focus outside any field; use a modifier key or let users turn it off` });
++            findings.push({ rule: 'character-keys', wcag: '2.1.4', element: `key ${JSON.stringify(key)}`, detail: `${change} on its own, with focus outside any field; use a modifier key or let users turn it off`, selector: 'body' });
 +            break;
 +          }
 +        }
@@ -1263,6 +1315,7 @@ index 000000000..d2a1721d1
 +  id: string,
 +  read?: (element: Element, options: object) => { role: string | null; name: string | null } | null,
 +  secureFieldSelector?: string,
++  locate?: (element: Element) => string,
 +): unknown {
 +  const key = Symbol.for('e2e.accessibility.walk');
 +  type Walk = { id: string; active: Element | null; scroll: [number, number]; stops: Element[]; looks: string[]; covered: boolean[]; idle: number; before: Map<Element, string> };
@@ -1340,8 +1393,8 @@ index 000000000..d2a1721d1
 +    const findings: AccessibilityFinding[] = [];
 +    walk.stops.forEach((element, index) => {
 +      if (!element.isConnected || element instanceof HTMLIFrameElement) return;
-+      if (walk.covered[index] === true) findings.push({ rule: 'focus-obscured', wcag: '2.4.11', element: describe(element), detail: 'is covered whole by other content while it has keyboard focus' });
-+      if (look(element) === walk.looks[index]) findings.push({ rule: 'focus-visible', wcag: '2.4.7', element: describe(element), detail: 'looks the same with and without keyboard focus', index } as AccessibilityFinding);
++      if (walk.covered[index] === true) findings.push({ rule: 'focus-obscured', wcag: '2.4.11', element: describe(element), detail: 'is covered whole by other content while it has keyboard focus', selector: locate!(element) });
++      if (look(element) === walk.looks[index]) findings.push({ rule: 'focus-visible', wcag: '2.4.7', element: describe(element), detail: 'looks the same with and without keyboard focus', selector: locate!(element), index } as AccessibilityFinding);
 +    });
 +    return findings;
 +  }
@@ -1444,10 +1497,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..54ae9a769
+index 000000000..d741c4d26
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,387 @@
+@@ -0,0 +1,407 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -1467,10 +1520,10 @@ index 000000000..54ae9a769
 +const BROKEN = `<!doctype html><html lang="en"><title>Checkout</title>
 +<style>*:focus { outline: none } .icon { width: 18px; height: 18px; padding: 0 } .pay { cursor: pointer }</style>
 +<main>
++  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40">
 +  <h1>Checkout</h1>
 +  <input placeholder="Email">
 +  <button class="icon">−</button><button class="icon">+</button>
-+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40">
 +  <div class="pay" onclick="this.textContent = 'Paid'">Place order</div>
 +</main>`;
 +
@@ -1653,6 +1706,26 @@ index 000000000..54ae9a769
 +    expect(message).toContain('button "Subscribe" looks the same with and without keyboard focus');
 +  });
 +
++  it('ends each finding with a selector that finds that element alone', async () => {
++    const page = surfaceOf(handle)!.page();
++    await page.setContent(`<!doctype html><main><h1>Order</h1>
++      <div id="twice"></div><div id="twice"><p>Text</p><div onclick="0">One</div></div>
++      <form><input name="id" aria-label="Order number"><div onclick="0">Two</div></form>
++      <section id="a.b"><p>Text</p><div onclick="0">Three</div></section></main>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['keyboard'], timeout: 300 }));
++    const found = [...message.matchAll(/keyboard: <div> "(\w+)" .* \(at (.+)\)$/gm)];
++    expect(found.map((match) => match[1])).toEqual(['One', 'Two', 'Three']);
++    for (const [, text, selector] of found) expect(await page.locator(selector!).allTextContents()).toEqual([text]);
++    expect(found.at(-1)![2]).toBe('#a\\.b > div');
++    // An id made up on each load would lead nowhere on the next one.
++    await page.setContent(`<main id="shop"><div id=":r7:"><div onclick="0">One</div></div><div id="carousel_b4ho0eoojda"><div onclick="0">Two</div></div></main>`);
++    const generated = await failure(expectation().toBeAccessible({ rules: ['keyboard'], timeout: 300 }));
++    expect(generated).toContain('(at #shop > div:nth-of-type(1) > div)');
++    expect(generated).toContain('(at #shop > div:nth-of-type(2) > div)');
++    await page.setContent('<html><body><p>Hello</p></body></html>');
++    expect(await failure(expectation().toBeAccessible({ rules: ['document'], timeout: 300 }))).toContain('(at html)');
++  });
++
 +  it('names a page with no language, no title, and zoom blocked', async () => {
 +    await surfaceOf(handle)!.page().setContent(`<html><head><meta name="viewport" content="width=device-width, user-scalable=no"></head>
 +      <body><p>Hello</p></body></html>`);
@@ -1819,7 +1892,7 @@ index 000000000..54ae9a769
 +    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>Many</title><main><h1>Many</h1>${buttons}<a href="/a">more</a></main>`);
 +    const message = await failure(expectation().toBeAccessible({ rules: ['name', 'link-purpose'], timeout: 300 }));
 +    expect(message).toContain('9 accessibility findings');
-+    expect(message).toContain('  ... 3 more name findings');
++    expect(message).toContain('  ... 5 more name findings');
 +    expect(message).toContain('link-purpose: link "more"');
 +  });
 +
