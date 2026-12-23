@@ -1,7 +1,6 @@
 {
-  "date": "2026-12-22",
-  "commit": "a6b0bdd",
-  "note": "npm run audit (contrib/e2e-to-be-accessible/audit.mjs): the toBeAccessible() rules from the patch plus axe-core (WCAG 2.0-2.2 A/AA), one load per home page, 1280x800, en-GB, first-time visitor (cookie banners left open). Home pages change between loads, so counts move a little run to run. findingsBeforeTuning: the same audit before the real-site fixes (12.12 patch).",
+  "date": "2026-12-23",
+  "note": "npm run audit on 16 home pages, 1280x800, en-GB, first visit, one load each. axe-core (WCAG 2.0-2.2 A/AA) as the base and the 24 toBeAccessible() rules on top, one merged list. by: ours = only our rule flagged the element, axe = only axe-core did, both = the same element and criterion in both. axe label-in-name findings where only punctuation or spacing differs are left out. See docs/real-world.md.",
   "findingsBeforeTuning": {
     "https://www.gov.uk": 1,
     "https://www.bbc.co.uk": 13,
@@ -22,8 +21,7 @@
         "height": 800
       },
       "complete": true,
-      "findings": [],
-      "axe": []
+      "findings": []
     },
     {
       "url": "https://en.wikipedia.org/wiki/Main_Page",
@@ -33,15 +31,7 @@
         "height": 800
       },
       "complete": true,
-      "findings": [
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<span> \"Duration: 2 minutes and 31 seconds.2:31\"",
-          "detail": "takes a click but cannot take keyboard focus"
-        }
-      ],
-      "axe": []
+      "findings": []
     },
     {
       "url": "https://www.bbc.co.uk",
@@ -56,20 +46,15 @@
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Yes, I agree\"",
-          "detail": "is 195x16 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 195x16 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "link \"No, take me to settings\"",
-          "detail": "is 195x17 px, under 24x24 and closer than 24 px to another target"
-        }
-      ],
-      "axe": [
-        {
-          "rule": "label-content-name-mismatch",
-          "impact": "serious",
-          "nodes": 24
+          "detail": "is 195x17 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         }
       ]
     },
@@ -86,50 +71,62 @@
           "rule": "link-purpose",
           "wcag": "2.4.4, 2.4.9",
           "element": "link \"Learn more\"",
-          "detail": "says nothing of where it goes; name the destination in the link"
+          "detail": "says nothing of where it goes; name the destination in the link",
+          "by": "ours"
         },
         {
           "rule": "link-purpose",
           "wcag": "2.4.4, 2.4.9",
           "element": "link \"Learn more\"",
-          "detail": "says nothing of where it goes; name the destination in the link"
+          "detail": "says nothing of where it goes; name the destination in the link",
+          "by": "ours"
         },
         {
           "rule": "link-purpose",
           "wcag": "2.4.4, 2.4.9",
           "element": "link \"Learn more\"",
-          "detail": "says nothing of where it goes; name the destination in the link"
+          "detail": "says nothing of where it goes; name the destination in the link",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Go to testimonial 2\"",
-          "detail": "is 6x6 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 6x6 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Go to testimonial 3\"",
-          "detail": "is 6x6 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 6x6 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Go to testimonial 4\"",
-          "detail": "is 6x6 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 6x6 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Go to testimonial 5\"",
-          "detail": "is 6x6 px, under 24x24 and closer than 24 px to another target"
-        }
-      ],
-      "axe": [
+          "detail": "is 6x6 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
+        },
         {
           "rule": "target-size",
-          "impact": "serious",
-          "nodes": 5
+          "wcag": "2.5.8",
+          "element": "button \"Go to testimonial 1\"",
+          "detail": "Target has insufficient size (15px by 6px, should be at least 24px by 24px); Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 9px instead of at least 24px.",
+          "target": ".Primer_Brand__CarouselPagination-module__CarouselPagination__indicator--active___vC6GZ",
+          "by": "axe"
         }
       ]
     },
@@ -146,109 +143,161 @@
           "rule": "link-purpose",
           "wcag": "2.4.4, 2.4.9",
           "element": "link \"Link\"",
-          "detail": "says nothing of where it goes; name the destination in the link"
+          "detail": "says nothing of where it goes; name the destination in the link",
+          "by": "ours"
+        },
+        {
+          "rule": "contrast",
+          "wcag": "1.4.3",
+          "element": "<div> \"Continue\"",
+          "detail": "has contrast 2.41:1, under 4.5:1 (rgb(255, 97, 24) on rgb(255, 224, 209))",
+          "by": "both",
+          "axeRule": "color-contrast"
+        },
+        {
+          "rule": "contrast",
+          "wcag": "1.4.3",
+          "element": "<div> \"Continue\"",
+          "detail": "has contrast 2.41:1, under 4.5:1 (rgb(255, 97, 24) on rgb(255, 224, 209))",
+          "by": "both",
+          "axeRule": "color-contrast"
         },
         {
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "<span> \"in payments volume processed in 2025\"",
-          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))"
+          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))",
+          "by": "ours"
         },
         {
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "<span> \"historical uptime for Stripe services\"",
-          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))"
+          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))",
+          "by": "ours"
         },
         {
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "<span> \"active subscriptions managed on Stripe Billing\"",
-          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))"
+          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<div>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "button \"135+\"",
-          "detail": "looks the same with and without keyboard focus"
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "button \"US$1.9tn\"",
-          "detail": "looks the same with and without keyboard focus"
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "button \"99.999%\"",
-          "detail": "looks the same with and without keyboard focus"
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "button \"200m+\"",
-          "detail": "looks the same with and without keyboard focus"
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "button \"URBN consolidates $5 billion in online and in-store revenue \"",
-          "detail": "looks the same with and without keyboard focus"
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "button \"Instacart powers online grocery delivery with Stripe.\"",
-          "detail": "looks the same with and without keyboard focus"
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "button \"Le Monde improves local and international payments with Stri\"",
-          "detail": "looks the same with and without keyboard focus"
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "button \"Next customer story\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "button \"Previous slide\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "button \"Next slide\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Sign in⁠⁠\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
-        }
-      ],
-      "axe": [
-        {
-          "rule": "color-contrast",
-          "impact": "serious",
-          "nodes": 2
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "label-content-name-mismatch",
-          "impact": "serious",
-          "nodes": 4
+          "wcag": "2.5.3",
+          "element": "button \"Accept and optimise payments globally – online, in person an\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": ".modular-solutions-bento__card-payments",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "button \"Enable any billing model\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": ".modular-solutions-bento__card-billing",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "button \"Stop fraud without stopping growth\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": ".modular-solutions-bento__card-radar",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Read Hertz's story\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": ".customer-story-button--open",
+          "by": "axe"
         }
       ]
     },
@@ -262,92 +311,138 @@
       "complete": true,
       "findings": [
         {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Learn more, MacBook Neo 13-inch\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Buy, MacBook Neo 13-inch\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
+        },
+        {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Store menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Mac menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"iPad menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"iPhone menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Watch menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Vision menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"AirPods menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Home menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Entertainment menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Accessories menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Support menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target"
-        }
-      ],
-      "axe": [
+          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
+          "by": "both",
+          "axeRule": "target-size"
+        },
         {
           "rule": "aria-required-children",
-          "impact": "critical",
-          "nodes": 2
+          "wcag": "1.3.1",
+          "element": "<ul role=list> \"<picture> <source srcset=\\\"https://is1-ssl.mzstatic.com/image\"",
+          "detail": "Element has children which are not allowed: [role=tabpanel]",
+          "target": "#tv-media-gallery > .media-gallery-item-container[role=\"list\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "aria-required-children",
+          "wcag": "1.3.1",
+          "element": "<ul role=list> \"<picture> <source srcset=\\\"https://is1-ssl.mzstatic.com/image\"",
+          "detail": "Element has children which are not allowed: [role=tabpanel]",
+          "target": "#fam-media-gallery > .media-gallery-item-container[role=\"list\"]",
+          "by": "axe"
         },
         {
           "rule": "color-contrast",
-          "impact": "serious",
-          "nodes": 1
+          "wcag": "1.4.3",
+          "element": "<div> \"Listen now\"",
+          "detail": "Element has insufficient color contrast of 2.37 (foreground color: #7c8489, background color: #c2ced6, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+          "target": "#media-gallery-item-5 > .media-gallery-contents > .media-gallery-bottom-content > .button-neutral.media-gallery-button.button",
+          "by": "axe"
         },
         {
           "rule": "label-content-name-mismatch",
-          "impact": "serious",
-          "nodes": 1
-        },
-        {
-          "rule": "target-size",
-          "impact": "serious",
-          "nodes": 11
+          "wcag": "2.5.3",
+          "element": "button \"Shopping Bag\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "#globalnav-menubutton-link-bag",
+          "by": "axe"
         }
       ]
     },
@@ -364,106 +459,122 @@
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"Find your next staySearch low prices on hotels, homes and mu\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<span>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<span> \"Select occupancy\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<span>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"Why Booking.com?Book now, pay at the propertyFREE cancellati\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"Why Booking.com?Book now, pay at the propertyFREE cancellati\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"More\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "combobox \"Search in your own words\"",
-          "detail": "is 323x19 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 323x19 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "<span> \"Select occupancy\"",
-          "detail": "is 213x14 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 213x14 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Number of travellers and rooms. Currently selected: 2 adults\"",
-          "detail": "is 213x20 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 213x20 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "<label> \"I'm travelling for work\"",
-          "detail": "is 167x20 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 167x20 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Manage settings\"",
-          "detail": "is 125x16 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 125x16 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "heading \"Tasteful Apartment in Warsaw City Center by Heyrent\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "heading \"Repubblica Firenze Luxury Apartments | UNA Esperienze\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "heading \"Stirling Highland Hotel- Part of the Cairn Collection\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         }
-      ],
-      "axe": []
+      ]
     },
     {
       "url": "https://www.ikea.com/gb/en/",
@@ -478,188 +589,211 @@
           "rule": "landmarks",
           "wcag": "1.3.1",
           "element": "<span> \"A home spa for under £25\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it"
+          "detail": "looks like a heading but is not one, so heading navigation skips it",
+          "by": "ours"
         },
         {
           "rule": "landmarks",
           "wcag": "1.3.1",
           "element": "<span> \"Home chef hamper for £53\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it"
+          "detail": "looks like a heading but is not one, so heading navigation skips it",
+          "by": "ours"
         },
         {
           "rule": "landmarks",
           "wcag": "1.3.1",
           "element": "<span> \"Little artist's bundle for £18\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it"
+          "detail": "looks like a heading but is not one, so heading navigation skips it",
+          "by": "ours"
         },
         {
           "rule": "landmarks",
           "wcag": "1.3.1",
           "element": "<span> \"Gift ideas for the gamer\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it"
+          "detail": "looks like a heading but is not one, so heading navigation skips it",
+          "by": "ours"
         },
         {
           "rule": "landmarks",
           "wcag": "1.3.1",
           "element": "<span> \"Gift ideas for the \\\"mini-me\\\"\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it"
+          "detail": "looks like a heading but is not one, so heading navigation skips it",
+          "by": "ours"
         },
         {
           "rule": "landmarks",
           "wcag": "1.3.1",
           "element": "<span> \"Something for the plant lover\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it"
+          "detail": "looks like a heading but is not one, so heading navigation skips it",
+          "by": "ours"
         },
         {
           "rule": "link-purpose",
           "wcag": "2.4.4, 2.4.9",
           "element": "link \"Learn more\"",
-          "detail": "says nothing of where it goes; name the destination in the link"
+          "detail": "says nothing of where it goes; name the destination in the link",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1, 2.5.7",
           "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative"
+          "detail": "works only by dragging; give it keys and a single-click alternative",
+          "by": "ours"
         },
         {
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "<ikea-cookie-consent>",
-          "detail": "looks the same with and without keyboard focus"
-        }
-      ],
-      "axe": [
-        {
-          "rule": "label-content-name-mismatch",
-          "impact": "serious",
-          "nodes": 2
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
         }
       ]
     },
@@ -673,52 +807,197 @@
       "complete": true,
       "findings": [
         {
+          "rule": "link-purpose",
+          "wcag": "2.4.4, 2.4.9",
+          "element": "link \"Read more\"",
+          "detail": "says nothing of where it goes; name the destination in the link",
+          "by": "ours"
+        },
+        {
           "rule": "input-purpose",
           "wcag": "1.3.5",
           "element": "textbox \"Email address\"",
-          "detail": "collects email but its autocomplete is not set; set autocomplete=\"email\""
+          "detail": "collects email but its autocomplete is not set; set autocomplete=\"email\"",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"one more trip?\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"Festive Fares\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"SKI TRIPS\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"CAR HIRE\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"HOTELS\"",
-          "detail": "takes a click but cannot take keyboard focus"
-        }
-      ],
-      "axe": [
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
+        },
         {
           "rule": "label-content-name-mismatch",
-          "impact": "serious",
-          "nodes": 16
+          "wcag": "2.5.3",
+          "element": "link \"Discover Kujawsko-Pomorskie\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[aria-label=\"Discover Kujawsko-Pomorskie\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Your very own Croatia story awaits.\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "hp-discover-destination-promo-card:nth-child(2) > .card[_ngcontent-ng-c1336054846=\"\"][target=\"_blank\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Fly to Rzeszow, start the adventure!\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "hp-discover-destination-promo-card:nth-child(3) > .card[_ngcontent-ng-c1336054846=\"\"][target=\"_blank\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Zagreb\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[aria-label=\"Zagreb\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Visit Gdansk\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[aria-label=\"Visit Gdansk\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Béziers Méditerranée, experience its many sides\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[data-ref=\"discover-card__BZR191126\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"One night is never enough\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[href$=\"materawelcome.it/\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Toulouse in Southwest France\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[aria-label=\"Toulouse in Southwest France\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Meet Wrocław’s tiny dwarfs\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[aria-label=\"Meet Wrocław’s tiny dwarfs\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Unveil the beauty of the Adriatic pearl\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[data-ref=\"discover-card__22Dec25DBV\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Discover Nimes and its Roman history\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "hp-discover-destination-promo-card:nth-child(11) > .card[_ngcontent-ng-c1336054846=\"\"][target=\"_blank\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Fall in love with Cologne\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[aria-label=\"Fall in love with Cologne\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Milan and Bergamo\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[aria-label=\"Milan and Bergamo \"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Discover Bergamo and more\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[data-ref=\"discover-card__BGY_1st BANNER\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Explore Bergamo’s Città Alta\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[aria-label=\"Explore Bergamo’s Città Alta\"]",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Helsinki: welcome to your happy place\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "a[data-ref=\"discover-card__HEL261126\"]",
+          "by": "axe"
         },
         {
           "rule": "link-in-text-block",
-          "impact": "serious",
-          "nodes": 2
+          "wcag": "1.4.1",
+          "element": "link \"Cookie Policy\"",
+          "detail": "The link has insufficient color contrast of 1.06:1 with the surrounding text. (Minimum contrast is 3:1, link text: #166bc8, surrounding text: #6c7079); The link has no styling (such as underline) to distinguish it from the surrounding text",
+          "target": ".cookie-popup-with-overlay__text > p > a[target=\"_blank\"]:nth-child(1)",
+          "by": "axe"
+        },
+        {
+          "rule": "link-in-text-block",
+          "wcag": "1.4.1",
+          "element": "link \"Privacy Policy\"",
+          "detail": "The link has insufficient color contrast of 1.06:1 with the surrounding text. (Minimum contrast is 3:1, link text: #166bc8, surrounding text: #6c7079); The link has no styling (such as underline) to distinguish it from the surrounding text",
+          "target": ".cookie-popup-with-overlay__text > p > a[href$=\"privacy-policy\"]",
+          "by": "axe"
         }
       ]
     },
@@ -735,20 +1014,16 @@
           "rule": "document",
           "wcag": "3.1.1",
           "element": "<html>",
-          "detail": "has no lang, so a screen reader guesses the language to speak it in"
+          "detail": "has no lang, so a screen reader guesses the language to speak it in",
+          "by": "both",
+          "axeRule": "html-has-lang"
         },
         {
           "rule": "landmarks",
           "wcag": "1.3.1, 2.4.1",
           "element": "<body>",
-          "detail": "has no main landmark, so a screen reader cannot jump to the content"
-        }
-      ],
-      "axe": [
-        {
-          "rule": "html-has-lang",
-          "impact": "serious",
-          "nodes": 1
+          "detail": "has no main landmark, so a screen reader cannot jump to the content",
+          "by": "ours"
         }
       ]
     },
@@ -765,300 +1040,375 @@
           "rule": "landmarks",
           "wcag": "1.3.1",
           "element": "<span> \"Produkty\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it"
+          "detail": "looks like a heading but is not one, so heading navigation skips it",
+          "by": "ours"
         },
         {
           "rule": "name",
           "wcag": "1.3.1, 3.3.2",
           "element": "combobox \"Szukaj\"",
-          "detail": "has no label; a placeholder is not one"
+          "detail": "has no label; a placeholder is not one",
+          "by": "ours"
         },
         {
           "rule": "name",
           "wcag": "1.1.1",
           "element": "<img role=image src=Natalia_Ania-1859683.jpg>",
-          "detail": "has no text alternative"
+          "detail": "has no text alternative",
+          "by": "both",
+          "axeRule": "image-alt"
         },
         {
           "rule": "link-purpose",
           "wcag": "2.4.4, 2.4.9",
           "element": "link \"tutaj\"",
-          "detail": "says nothing of where it goes; name the destination in the link"
+          "detail": "says nothing of where it goes; name the destination in the link",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
+        },
+        {
+          "rule": "keyboard",
+          "wcag": "2.1.1",
+          "element": "<section>",
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
+        },
+        {
+          "rule": "keyboard",
+          "wcag": "2.1.1",
+          "element": "<section>",
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
+        },
+        {
+          "rule": "keyboard",
+          "wcag": "2.1.1",
+          "element": "<section>",
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
+        },
+        {
+          "rule": "keyboard",
+          "wcag": "2.1.1",
+          "element": "<section>",
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "link \"Pełna oferta\"",
-          "detail": "is 88x20 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 88x20 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Kuchnia i gospodarstwo domowe\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Niemowlę, dziecko i zabawki\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Kuchnia i gospodarstwo domowe\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Dom i wyposażenie wnętrz\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Niemowlę, dziecko i zabawki\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Zabawki drewniane na lata\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Świąteczne gotowanie i wypieki\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Sprzęt i narzędzia ogrodowe\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Gronowe i mocne, min. 2 szt. -15%\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Chrupiąca fasolka szparagowa\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Stek z polędwicy wołowej\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Subskrybuj KUCHNIĘ LIDLA!\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
           "rule": "text-spacing",
           "wcag": "1.4.12",
           "element": "<span> \"Wybrane produkty zawsze 10% taniej!\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow"
-        }
-      ],
-      "axe": [
-        {
-          "rule": "image-alt",
-          "impact": "critical",
-          "nodes": 2
+          "detail": "cuts its text off once text spacing is widened; let the box grow",
+          "by": "ours"
         },
         {
-          "rule": "label-content-name-mismatch",
-          "impact": "serious",
-          "nodes": 16
+          "rule": "image-alt",
+          "wcag": "1.1.1",
+          "element": "<img role=image src=Przelewy24_logo-294486.svg>",
+          "detail": "Element does not have an alt attribute; aria-label attribute does not exist or is empty; aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty; Element has no title attribute; Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
+          "target": "a[title=\"Płatności Przelew internetowy\"] > .footer__button-image.ods-button__icon[loading=\"lazy\"]",
+          "by": "axe"
         },
         {
           "rule": "scrollable-region-focusable",
-          "impact": "serious",
-          "nodes": 1
+          "wcag": "2.1.1, 2.1.3",
+          "element": "<ul role=list>",
+          "detail": "Element should have focusable content; Element should be focusable",
+          "target": "#__ODS_UID_3_carousel",
+          "by": "axe"
         }
       ]
     },
@@ -1075,159 +1425,168 @@
           "rule": "document",
           "wcag": "1.4.4",
           "element": "<meta name=viewport>",
-          "detail": "blocks zoom (\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\")"
+          "detail": "blocks zoom (\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\")",
+          "by": "both",
+          "axeRule": "meta-viewport"
         },
         {
           "rule": "name",
           "wcag": "4.1.2",
           "element": "<div role=combobox>",
-          "detail": "has no accessible name"
+          "detail": "has no accessible name",
+          "by": "ours"
         },
         {
           "rule": "name",
           "wcag": "4.1.2",
           "element": "<div role=combobox>",
-          "detail": "has no accessible name"
+          "detail": "has no accessible name",
+          "by": "ours"
         },
         {
           "rule": "name",
           "wcag": "4.1.2",
           "element": "<button role=button>",
-          "detail": "has no accessible name"
+          "detail": "has no accessible name",
+          "by": "both",
+          "axeRule": "button-name"
         },
         {
           "rule": "name",
           "wcag": "4.1.2",
           "element": "<button role=button>",
-          "detail": "has no accessible name"
+          "detail": "has no accessible name",
+          "by": "both",
+          "axeRule": "button-name"
         },
         {
           "rule": "name",
           "wcag": "4.1.2",
           "element": "<button role=button>",
-          "detail": "has no accessible name"
+          "detail": "has no accessible name",
+          "by": "both",
+          "axeRule": "button-name"
         },
         {
           "rule": "name",
           "wcag": "1.1.1",
           "element": "<img role=image src=messages.png>",
-          "detail": "has no text alternative"
+          "detail": "has no text alternative",
+          "by": "both",
+          "axeRule": "image-alt"
         },
         {
           "rule": "name",
           "wcag": "1.1.1",
           "element": "<img role=image src=messages.png>",
-          "detail": "has no text alternative"
+          "detail": "has no text alternative",
+          "by": "both",
+          "axeRule": "image-alt"
         },
         {
           "rule": "name",
           "wcag": "1.1.1",
           "element": "<img role=image src=messages.png>",
-          "detail": "has no text alternative"
+          "detail": "has no text alternative",
+          "by": "both",
+          "axeRule": "image-alt"
         },
         {
           "rule": "name",
           "wcag": "1.1.1",
           "element": "<img role=image src=messages.png>",
-          "detail": "has no text alternative"
+          "detail": "has no text alternative",
+          "by": "both",
+          "axeRule": "image-alt"
         },
         {
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "button \"Allow all\"",
-          "detail": "has contrast 3.15:1, under 4.5:1 (rgb(255, 255, 255) on rgb(242, 101, 42))"
+          "detail": "has contrast 3.15:1, under 4.5:1 (rgb(255, 255, 255) on rgb(242, 101, 42))",
+          "by": "both",
+          "axeRule": "color-contrast"
         },
         {
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "button \"Wyszukaj\"",
-          "detail": "has contrast 3.15:1, under 4.5:1 (rgb(255, 255, 255) on rgb(242, 101, 42))"
+          "detail": "has contrast 3.15:1, under 4.5:1 (rgb(255, 255, 255) on rgb(242, 101, 42))",
+          "by": "both",
+          "axeRule": "color-contrast"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div> \"A A A\"",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div role=combobox>",
-          "detail": "has a widget role but cannot take keyboard focus"
+          "detail": "has a widget role but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div role=combobox>",
-          "detail": "has a widget role but cannot take keyboard focus"
+          "detail": "has a widget role but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "keyboard",
           "wcag": "2.1.1",
           "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus"
+          "detail": "takes a click but cannot take keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Kalendarz\"",
-          "detail": "is 18x36 px, under 24x24 and closer than 24 px to another target"
+          "detail": "is 18x36 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
         {
           "rule": "target-size",
           "wcag": "2.5.8",
-          "element": "<button role=button>",
-          "detail": "is 24x20 px, under 24x24 and closer than 24 px to another target"
+          "element": "link \"Bilet tygodniowy, miesięczny, kwartalny\"",
+          "detail": "is 131x18 px, under 24x24 and closer than 24 px to another target",
+          "by": "ours"
         },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "<button role=button>",
-          "detail": "is 24x20 px, under 24x24 and closer than 24 px to another target"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "<button role=button>",
-          "detail": "is 24x20 px, under 24x24 and closer than 24 px to another target"
-        }
-      ],
-      "axe": [
         {
           "rule": "aria-required-attr",
-          "impact": "critical",
-          "nodes": 1
-        },
-        {
-          "rule": "button-name",
-          "impact": "critical",
-          "nodes": 3
-        },
-        {
-          "rule": "color-contrast",
-          "impact": "serious",
-          "nodes": 2
-        },
-        {
-          "rule": "image-alt",
-          "impact": "critical",
-          "nodes": 4
+          "wcag": "4.1.2",
+          "element": "combobox \"icsearch_aria_godzina\"",
+          "detail": "Required ARIA attributes not present: aria-expanded, aria-controls",
+          "target": "#ic-seek-time",
+          "by": "axe"
         },
         {
           "rule": "label-content-name-mismatch",
-          "impact": "serious",
-          "nodes": 2
+          "wcag": "2.5.3",
+          "element": "button \"Wybierz sposób logowania\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "#login-selector",
+          "by": "axe"
         },
         {
-          "rule": "meta-viewport",
-          "impact": "moderate",
-          "nodes": 1
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Bilet tygodniowy, miesięczny, kwartalny\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": ".owl-item.active:nth-child(3) > .mb-3.mb-lg-0 > .px-1.shadow.card > .align-items-center.card-body.d-flex > div > .mb-0 > a[data-bs-toggle=\"tooltip\"][data-bs-custom-class=\"light\"][data-bs-placement=\"top\"]",
+          "by": "axe"
         }
       ]
     },
@@ -1244,188 +1603,226 @@
           "rule": "focus-visible",
           "wcag": "2.4.7",
           "element": "tab \"Promocje i oferty specjalne\"",
-          "detail": "looks the same with and without keyboard focus"
+          "detail": "looks the same with and without keyboard focus",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Odbierz życzenia\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "tab \"Promocje i oferty specjalne\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"800 zł Do 800 zł i Onet Premium za aktywne bankowanie Zakład\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
-          "element": "link \"Nawet 600 zł z kartą kredytową ING More Zamów kartę kredytow\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "element": "link \"Kredyt hipoteczny 0% prowizji w ofercie Zima na swoim. Spraw\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Poznaj Lokatę z Funduszem\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Więcej o apce\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Wesołych Świąt!\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Nowa oferta oszczędnościowa od 16 grudnia\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Jak pracujemy w czasie Świąt Bożego Narodzenia i Nowego Roku\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Zobacz wszystkie aktualności\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"O nas\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Kariera\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Relacje inwestorskie\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"ESG i zrównoważony rozwój\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Biuro prasowe\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Serwis ekonomiczny\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"KYC, FATCA/CRS, MIFID, MDR\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Tabela Opłat i Prowizji\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Oprocentowanie\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Regulaminy\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"ING dla niesłyszących\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Bank bez barier\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Regulamin serwisu\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Ochrona danych osobowych\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Facebook\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"X serwis\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Youtube\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Instagram\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Linkedin\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
         },
         {
           "rule": "focus-obscured",
           "wcag": "2.4.11",
           "element": "link \"Trustpilot\"",
-          "detail": "is covered whole by other content while it has keyboard focus"
-        }
-      ],
-      "axe": [
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "by": "ours"
+        },
         {
           "rule": "label-content-name-mismatch",
-          "impact": "serious",
-          "nodes": 1
+          "wcag": "2.5.3",
+          "element": "link \"Przeczytaj o sposobach oszustów\"",
+          "detail": "Text inside the element is not included in the accessible name",
+          "target": "#generic_block_1_18122025 > .generic_block__wrapper.generic_block__with_link[data-campaign-item=\"link\"] > .generic_block__text.content_area > div > a[data-campaign-link=\"\"]",
+          "by": "axe"
         }
       ]
     },
@@ -1435,7 +1832,7 @@
         "width": 1280,
         "height": 800
       },
-      "error": "page.goto: Timeout 45000ms exceeded."
+      "error": "the page is a bot check, an error page or empty (184 characters: \"Site can’t be reached right now Try refreshing the page in a\")"
     },
     {
       "url": "https://allegro.pl",
@@ -1443,7 +1840,7 @@
         "width": 1280,
         "height": 800
       },
-      "error": "the page shows 0 characters of text: a bot check or an empty shell, not the site"
+      "error": "the page is a bot check, an error page or empty (0 characters: \"\")"
     },
     {
       "url": "https://www.revolut.com",
@@ -1451,7 +1848,7 @@
         "width": 1280,
         "height": 800
       },
-      "error": "the page shows 27 characters of text: a bot check or an empty shell, not the site"
+      "error": "the page is a bot check, an error page or empty (27 characters: \"Just a quick security check\")"
     }
   ]
 }

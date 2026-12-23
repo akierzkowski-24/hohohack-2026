@@ -2,26 +2,26 @@
 
 Our demo shop and payment app were built with planted bugs, so a check that catches them proves little on its own. Here we ran the same audit on 16 public home pages and checked the findings by hand.
 
-**Method.** `npm run audit -- <urls>` ([`audit.mjs`](../contrib/e2e-to-be-accessible/audit.mjs)) runs the 24 `toBeAccessible()` rules straight from the patch, then axe-core (WCAG 2.0–2.2 A/AA) on the same page. We ran it on 22.12.2026: one load per home page, 1280×800, `en-GB`, as a first-time visitor (cookie banners left open, no sign-in). Home pages change between loads (A/B tests, carousels, consent variants), so the counts move a little from run to run. Every finding is in [`evals/results/real-world.json`](../evals/results/real-world.json).
+**Method.** `npm run audit -- <urls>` ([`audit.mjs`](../contrib/e2e-to-be-accessible/audit.mjs)) runs axe-core (WCAG 2.0–2.2 A/AA) as the base, then the 24 `toBeAccessible()` rules straight from the patch on the same page, and merges both into one list. An element both tools flag for the same WCAG criterion counts once. We ran it on 23.12.2026: one load per home page, 1280×800, `en-GB`, as a first-time visitor (cookie banners left open, no sign-in). Home pages change between loads (A/B tests, carousels, consent variants), so the counts move a little from run to run. Every finding is in [`evals/results/real-world.json`](../evals/results/real-world.json).
 
 ## Results
 
-| Site | Ours | axe-core | Found only by us (no matching axe rule) |
-|---|--:|--:|---|
-| gov.uk | 0 | 0 | |
-| en.wikipedia.org | 1 | 0 | keyboard |
-| bbc.co.uk | 2 | 24 | target-size |
-| github.com | 7 | 5 | link-purpose |
-| stripe.com | 16 | 6 | link-purpose, keyboard, focus-visible, focus-obscured |
-| apple.com | 11 | 15 | |
-| booking.com | 17 | 0 | keyboard, target-size, text-spacing |
-| ikea.com | 30 | 2 | landmarks, link-purpose, keyboard, focus-visible |
-| ryanair.com | 6 | 18 | input-purpose, keyboard |
-| olx.pl | 2 | 1 | landmarks |
-| lidl.pl | 47 | 19 | link-purpose, keyboard, target-size, text-spacing |
-| intercity.pl | 21 | 13 | keyboard, target-size |
-| ing.pl | 30 | 1 | focus-visible, focus-obscured |
-| zalando.co.uk, allegro.pl, revolut.com | not audited | | The headless browser got a bot check or an empty shell. The audit says so instead of reporting a clean page, and we did not try to get round it. |
+| Site | Total | Only ours | Both | Only axe | Rules only we fired | Rules only axe fired |
+|---|--:|--:|--:|--:|---|---|
+| gov.uk | 0 | 0 | 0 | 0 | | |
+| en.wikipedia.org | 0 | 0 | 0 | 0 | | |
+| bbc.co.uk | 2 | 2 | 0 | 0 | target-size | |
+| github.com | 8 | 3 | 4 | 1 | link-purpose | target-size |
+| stripe.com | 22 | 16 | 2 | 4 | link-purpose, contrast, keyboard, focus-visible, focus-obscured | label in name |
+| apple.com | 17 | 2 | 11 | 4 | focus-obscured | ARIA children, contrast, label in name |
+| booking.com | 17 | 17 | 0 | 0 | keyboard, target-size, text-spacing | |
+| ikea.com | 30 | 30 | 0 | 0 | landmarks, link-purpose, keyboard, focus-visible | |
+| ryanair.com | 25 | 7 | 0 | 18 | link-purpose, input-purpose, keyboard | label in name, links told apart by colour |
+| olx.pl | 2 | 1 | 1 | 0 | landmarks | |
+| lidl.pl | 53 | 50 | 1 | 2 | landmarks, name, link-purpose, keyboard, target-size, text-spacing | image alt, scroll region |
+| intercity.pl | 22 | 9 | 10 | 3 | name, keyboard, target-size | ARIA attributes, label in name |
+| ing.pl | 32 | 31 | 0 | 1 | focus-visible, focus-obscured | label in name |
+| zalando.co.uk, allegro.pl, revolut.com | not audited | | | | The headless browser got a bot check or an empty shell. The audit says so instead of reporting a clean page, and we did not try to get round it. | |
 
 Counts are elements, so one pattern repeated across a page counts once per element. GOV.UK, known for its accessibility work, comes out clean in both tools, which is the check we wanted: no false alarm on a site that does it right.
 
@@ -50,15 +50,25 @@ The first run reported 336 findings on the first 9 sites. Most of them were wron
 | A link in `<b>` inside a sentence read as a stand-alone target | Wikipedia (7) | The inline exception looks at the sentence, not the direct parent |
 | `<abbr title>` read as a hover-only tooltip | Wikipedia (4) | A `title` tooltip is the browser's own, which 1.4.13 leaves out |
 | A focus ring drawn by a parent or child read as no focus ring | Stripe, Booking | Focus-visible now compares screenshots of the control and 8 px around it, with and without focus |
+| Text in a dimmed carousel slide measured as if its button were solid, and words rolled out of a clipped list | Apple (14), Stripe (6), on 23.12 while fixing contrast | A dimmed box is see-through, and text a parent clips out of view has no contrast |
 | A consent dialog that holds focus read as focus hidden behind it | BBC (200 in one run) | The Tab walk starts where the page put focus, as a keyboard user's does |
 
-After the fixes the same 9 sites give 90 findings. GOV.UK went from 1 to 0, Wikipedia from 11 to 1, IKEA from 160 to 30, and Ryanair from 36 to 6.
+After the fixes the same 9 sites gave 90 findings on 22.12. GOV.UK went from 1 to 0, Wikipedia from 11 to 1, IKEA from 160 to 30, and Ryanair from 36 to 6.
+
+## What axe-core adds, checked by hand
+
+Before the merge, 78 findings came from axe-core alone. We looked at each one on the live page:
+
+- **42 were false alarms, now left out.** axe compares a control's visible text with its spoken name including punctuation, so Lidl's "Rower Sprawdź" named "Rower. Sprawdź" failed, as did BBC's podcast links (24) and IKEA's language button. Someone using voice control says the words, not the dots.
+- **Real label-in-name failures (2.5.3), which we have no rule for.** Ryanair's 16 destination cards show a call to action ("Find Out More", "Plan your visit") that their spoken name drops, so saying those words to voice control may not work. ING's "Poznaj ich sposoby", Intercity's "Kup bilet okresowy" and "logowanie i rejestracja", and Stripe's "Read the story" are named something else entirely.
+- **Other real ones we have no rule for:** Ryanair's cookie-policy links differ from the text around them only by colour (1.06:1, no underline), Intercity's time field is a `combobox` without `aria-expanded`, Apple's gallery lists hold children a list can't have, and Lidl's carousel scrolls but can't take focus.
+- **One bug in our own contrast rule.** Intercity's "Allow all" cookie button (white on orange, 3.1:1) was skipped because a picture lay behind the dialog, although the button has a solid background. Fixed in the patch: a picture behind a solid box no longer counts.
+- **Weak or not confirmed:** Apple's "Listen now" sits in a slide dimmed until its turn, GitHub's flagged dot is marked disabled, Stripe's three product cards are named by their heading and the rest of the text comes from an illustration, Apple's bag button counts a "0 +" badge, and Lidl's image without `alt` had not loaded yet.
 
 ## What it does not catch
 
-- **What axe-core checks and we don't:** label-in-name mismatches (2.5.3; axe flagged them on 8 of the 13 sites), ARIA attribute validity (`aria-allowed-attr`, `aria-required-*`), links told apart only by colour, and scroll regions you can't reach by keyboard. The two tools complement each other, so `audit.mjs` runs both.
 - **Anything that needs judgement:** whether alt text is accurate, reading order, plain language, captions, and how a screen reader actually announces the page. Test with VoiceOver or NVDA before a release.
-- **Iframes and shadow DOM:** BBC's consent dialog is an iframe, so the audit can't look inside it.
+- **Iframes:** BBC's consent dialog is an iframe, so the audit can't look inside it. Our rules don't look inside shadow DOM either.
 - **Sites behind bot checks:** Zalando, Allegro and Revolut served a challenge or an empty page to headless Chromium.
 - **Not yet checked by hand:** Booking's search fields reported as small targets (they sit inside larger clickable wrappers, so they may count as large enough), Wikipedia's media duration label, and BBC's cookie-bar links (195×16 px).
 

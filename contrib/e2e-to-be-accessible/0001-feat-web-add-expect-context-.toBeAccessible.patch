@@ -1,4 +1,4 @@
-From 5feaeb84f6d3e05fd0eb9dd368d0f2ce8f7f65de Mon Sep 17 00:00:00 2001
+From d98bca6dba3996dd5a17d707ba6375489692196b Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Tue, 22 Dec 2026 13:16:12 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -16,20 +16,18 @@ Tuned against real sites: text over pictures or painted pseudo-elements,
 text off screen, hidden slides, loading skeletons, links in a sentence,
 title tooltips, focus rings drawn by a parent or a child, and the page
 behind a dialog that holds focus are not reported.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  .changeset/web-to-be-accessible.md            |    5 +
  docs/reference/expect.mdx                     |   79 ++
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   32 +
- packages/web/src/accessibility.ts             | 1137 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 1153 +++++++++++++++++
  packages/web/src/browser.ts                   |   28 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   |  368 ++++++
+ .../tests/integration/accessibility.test.ts   |  379 ++++++
  skills/e2e/references/writing-tests.md        |   12 +
- 10 files changed, 1667 insertions(+), 2 deletions(-)
+ 10 files changed, 1694 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -200,10 +198,10 @@ index d2b7ad661..5b4408fda 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..9ac04f2c7
+index 000000000..cef4fdf78
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,1137 @@
+@@ -0,0 +1,1153 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -658,15 +656,23 @@ index 000000000..9ac04f2c7
 +  let pictures: Element[] | undefined;
 +  /**
 +   * The solid colour behind an element, or undefined when an image, a gradient, or a translucent stack decides it:
-+   * a background image on the way up, a picture (`<img>`, `<video>`, ...) laid out under the text, or a `::before` /
-+   * `::after` that paints its own background (a common way to draw a button), none of which this reader can see through.
++   * a background image on the way up, a picture (`<img>`, `<video>`, ...) laid out between the text and the nearest
++   * solid box around it (one behind that box, as under a dialog, is not seen), or a `::before` / `::after` that
++   * paints its own background (a common way to draw a button), none of which this reader can see through.
 +   */
 +  const backdrop = (element: Element): [number, number, number] | undefined => {
 +    const box = element.getBoundingClientRect();
 +    pictures ??= [...document.body.querySelectorAll('img, picture, video, canvas, svg image')].filter(painted);
++    let solid: Element | null = null;
++    for (let node: Element | null = element; node !== null; node = node.parentElement) {
++      const style = getComputedStyle(node);
++      // A dimmed box lets what is behind it through, however solid the boxes in it are.
++      if (Number(style.opacity) < 1) solid = null;
++      else if (solid === null && (rgba(style.backgroundColor)?.[3] ?? 0) >= 1) solid = node;
++    }
 +    const under = pictures.some((picture) => {
 +      const p = picture.getBoundingClientRect();
-+      return !element.contains(picture) && p.left < box.right && p.right > box.left && p.top < box.bottom && p.bottom > box.top;
++      return !element.contains(picture) && (solid === null || solid.contains(picture)) && p.left < box.right && p.right > box.left && p.top < box.bottom && p.bottom > box.top;
 +    });
 +    if (under) return undefined;
 +    const layers: [number, number, number, number][] = [];
@@ -792,6 +798,14 @@ index 000000000..9ac04f2c7
 +        range.selectNodeContents(child);
 +        return [...range.getClientRects()].some((r) => r.width > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top);
 +      })) continue;
++      // Nor has text a parent's clipped box leaves out: a slide waiting its turn, a list of words that rolls by.
++      let clipped = false;
++      for (let node = element.parentElement; node !== null && node !== document.body && !clipped; node = node.parentElement) {
++        const outer = getComputedStyle(node);
++        const r = node.getBoundingClientRect();
++        clipped = /hidden|clip/.test(outer.overflowX + outer.overflowY) && (box.right <= r.left || box.left >= r.right || box.bottom <= r.top || box.top >= r.bottom);
++      }
++      if (clipped) continue;
 +      const color = rgba(style.color);
 +      const behind = backdrop(element);
 +      if (color === undefined || behind === undefined) continue;
@@ -1428,10 +1442,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..745d65e56
+index 000000000..5349d21ec
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,368 @@
+@@ -0,0 +1,379 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -1567,7 +1581,7 @@ index 000000000..745d65e56
 +    await expectation().toBeAccessible({ rules: ['target-size'] });
 +  });
 +
-+  it('spares what real sites showed it wrongly: text on a picture or a painted ::before, hidden slides, text off screen, a skeleton, links in bold in a sentence, a title tooltip, and a focus ring a child draws', async () => {
++  it('spares what real sites showed it wrongly: text on a picture or a painted ::before, hidden and dimmed slides, text off screen or rolled out of view, a skeleton, links in bold in a sentence, a title tooltip, and a focus ring a child draws', async () => {
 +    await surfaceOf(handle)!.page().setContent(`<!doctype html><html lang="en"><title>Deals</title>
 +      <style>
 +        .card { position: relative; width: 300px; height: 120px } .card img { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -1581,6 +1595,8 @@ index 000000000..745d65e56
 +        <div class="card"><img alt="Beach" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><h2>Sunny Split</h2></div>
 +        <button class="cta">Search deals</button>
 +        <div style="opacity: 0"><p style="color: #eee">Next slide</p></div>
++        <div class="card" style="opacity: .36"><img alt="Forest" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><button style="position: relative; color: #000; background: #f5f5f7">Stream now</button></div>
++        <div style="height: 20px; overflow: hidden"><p style="margin: 0; line-height: 20px">Continue</p><p style="margin: 0; line-height: 20px; color: #ccc">Weiter</p></div>
 +        <div class="bone"></div>
 +        <p>Pages <b><a href="/1">1</a></b>, <b><a href="/2">2</a></b> and more.</p>
 +        <p>Born 1902, <abbr title="died">d.</abbr> 1990.</p>
@@ -1589,6 +1605,15 @@ index 000000000..745d65e56
 +        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; color: #ccc">Opens in a new tab</span>
 +      </main>`);
 +    await expectation().toBeAccessible({ rules: ['contrast', 'motion', 'target-size', 'keyboard', 'focus-visible'] });
++  });
++
++  it('measures text on a solid box even when a picture lies behind the box, as under a consent dialog', async () => {
++    await surfaceOf(handle)!.page().setContent(`<!doctype html><main><h1>Trains</h1>
++      <img alt="Train" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" style="position: absolute; inset: 0; width: 100%; height: 100%">
++      <div style="position: fixed; inset: 40px; background: #fff"><button style="color: #fff; background: #f2652a">Allow all</button><p style="color: #bbb">We use cookies</p></div></main>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['contrast'], timeout: 300 }));
++    expect(message).toContain('button "Allow all" has contrast 3.1');
++    expect(message).toContain('"We use cookies" has contrast 1.9');
 +  });
 +
 +  it('starts the Tab walk in a dialog the page put focus in, as a keyboard user would', async () => {
