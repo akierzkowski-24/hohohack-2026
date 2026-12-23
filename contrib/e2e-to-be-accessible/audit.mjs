@@ -1,10 +1,13 @@
-// Accessibility audit of any URL, zero AI: axe-core as the base, and the 24 toBeAccessible() rules on top (keyboard, focus,
-// layout), merged into one list. An element both tools flag for the same WCAG criterion is reported once.
-// Our rules are taken straight from the patch, so this runs exactly the code the PR ships, with no e2e fork to build.
+// Accessibility audit of any URL, zero AI: one report of what blocks people, grouped by WCAG criterion.
 //
 //   node contrib/e2e-to-be-accessible/audit.mjs <url> [more urls]   (npm run audit -- <url>)
-//   node contrib/e2e-to-be-accessible/audit.mjs --self-test         check the merge on a small page with known defects
+//   --benchmark   also show which engine found what, on screen and in the JSON
+//   --self-test   check the audit on a small page with known defects
 //   PHONE=1 for a 390x844 portrait viewport, JSON=out.json to save every finding.
+//
+// Underneath: axe-core, and on top the 24 toBeAccessible() rules (keyboard, focus, layout) taken straight from the patch,
+// so this runs exactly the code the PR ships with no e2e fork to build. An element both flag for the same criterion is
+// reported once. Iframes people can see are audited too.
 // A bot check, an error page or an empty shell is reported as not audited rather than clean.
 //
 // shortcut: loads the patch's accessibility.ts against the installed @e2e-dev/web build (its reader is bundled there);
@@ -27,15 +30,15 @@ const source = file.split('\n').filter((line) => line.startsWith('+') && !line.s
 const out = new URL('.contrib-demo/', root);
 mkdirSync(out, { recursive: true });
 writeFileSync(new URL('accessibility.ts', out), source);
-const { auditAccessibility, accessibilityRules, describeAudit, ACCESSIBILITY_HISTORY_INIT_SCRIPT } = await import(new URL('accessibility.ts', out));
+const { auditAccessibility, accessibilityRules, ACCESSIBILITY_HISTORY_INIT_SCRIPT } = await import(new URL('accessibility.ts', out));
 const { readSemanticsFunction } = await import(new URL('in-page/read-semantics.js', web));
 const { SECURE_FIELD_SELECTOR } = await import(new URL('read-node.js', web));
 const { chromium } = require('playwright-core');
-const AXE = require.resolve('axe-core/axe.min.js', { paths: [fileURLToPath(new URL('app/', root))] });
+const AXE = readFileSync(require.resolve('axe-core/axe.min.js', { paths: [fileURLToPath(new URL('app/', root))] }), 'utf8');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 // Runs in the page: axe's violations, one per element, with the element named as our rules name it so the two lists can be matched.
-async function readAxe(read, { tags, secureFieldSelector }) {
+async function readAxe(read, { tags, secureFieldSelector, framed }) {
   const describe = (element) => { // same text as describe() in the patch's accessibility.ts
     const node = read(element, { testIdAttribute: '', secureFieldSelector, mode: { kind: 'node' } });
     if (node?.role && node.name) return `${node.role} ${JSON.stringify(node.name.slice(0, 60))}`;
@@ -48,12 +51,15 @@ async function readAxe(read, { tags, secureFieldSelector }) {
   // axe compares label and name with punctuation, so "Rower Sprawdź" named "Rower. Sprawdź" fails; a speech user says words, not dots.
   const words = (text) => (text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   const saysItsLabel = ({ element }) => words(read(element, { testIdAttribute: '', secureFieldSelector, mode: { kind: 'node' } })?.name).includes(words(element.innerText));
-  const { violations } = await window.axe.run(document, { runOnly: tags, resultTypes: ['violations'], elementRef: true });
+  const { violations } = await window.axe.run(document, {
+    runOnly: tags, resultTypes: ['violations'], elementRef: true, iframes: false, // each frame is audited on its own
+    rules: framed ? Object.fromEntries(['document-title', 'bypass', 'meta-viewport'].map((id) => [id, { enabled: false }])) : {},
+  });
   return violations.flatMap((v) => v.nodes.filter((n) => v.id !== 'label-content-name-mismatch' || !saysItsLabel(n)).map((n) => ({
     rule: v.id,
     wcag: v.tags.filter((t) => /^wcag\d{3,}$/.test(t)).map((t) => t.replace(/^wcag(\d)(\d)(\d+)$/, '$1.$2.$3')).join(', '),
     element: describe(n.element),
-    detail: [...n.any, ...n.all, ...n.none].map((c) => c.message).join('; ').replace(/\s+/g, ' '),
+    detail: v.id === 'label-content-name-mismatch' ? `shows ${JSON.stringify(n.element.innerText.replace(/\s+/g, ' ').trim().slice(0, 80))}, which its spoken name does not contain` : `${v.help}: ${[...n.any, ...n.all, ...n.none][0]?.message ?? ''}`.replace(/\s+/g, ' '),
     target: n.target.flat().join(' '),
   })));
 }
@@ -71,26 +77,82 @@ function merge(ours, axe) {
   return [...merged, ...left.map((a) => ({ ...a, by: 'axe' }))];
 }
 
-function describeAxeOnly(findings) {
-  const lines = [];
-  for (const [rule, list] of Object.entries(Object.groupBy(findings, (f) => f.rule))) {
-    for (const f of list.slice(0, 5)) lines.push(`  ${f.wcag} ${rule}: ${f.element} ${f.detail}`);
-    if (list.length > 5) lines.push(`  ... ${list.length - 5} more ${rule}`);
+const CRITERIA = {
+  '1.1.1': 'Text alternatives', '1.2.1': 'Audio-only and video-only', '1.2.2': 'Captions', '1.3.1': 'Info and relationships', '1.3.4': 'Orientation',
+  '1.3.5': 'Input purpose', '1.4.1': 'Use of colour', '1.4.2': 'Audio control', '1.4.3': 'Contrast', '1.4.4': 'Resize text', '1.4.5': 'Images of text',
+  '1.4.10': 'Reflow', '1.4.12': 'Text spacing', '1.4.13': 'Content on hover or focus', '2.1.1': 'Keyboard', '2.1.4': 'Character key shortcuts',
+  '2.2.1': 'Timing adjustable', '2.2.2': 'Pause, stop, hide', '2.4.1': 'Bypass blocks', '2.4.2': 'Page titled', '2.4.3': 'Focus order', '2.4.4': 'Link purpose',
+  '2.4.6': 'Headings and labels', '2.4.7': 'Focus visible', '2.4.11': 'Focus not obscured', '2.5.3': 'Label in name', '2.5.8': 'Target size',
+  '3.1.1': 'Language of page', '3.1.2': 'Language of parts', '3.2.2': 'On input', '3.3.1': 'Error identification', '3.3.2': 'Labels or instructions',
+  '3.3.7': 'Redundant entry', '3.3.8': 'Accessible authentication', '4.1.2': 'Name, role, value', '4.1.3': 'Status messages',
+};
+const criterion = (f) => f.wcag.split(', ')[0];
+
+// The report: findings by WCAG criterion, most frequent first, five examples of each.
+function report(findings, complete) {
+  const lines = [`${findings.length} finding${findings.length === 1 ? '' : 's'}${complete ? '' : ' so far: the audit ran out of time, so there may be more'}`];
+  for (const [id, list] of Object.entries(Object.groupBy(findings, criterion)).sort(([, a], [, b]) => b.length - a.length)) {
+    lines.push(`\n  ${id} ${CRITERIA[id] ?? ''} (${list.length})`);
+    for (const f of list.slice(0, 5)) lines.push(`    ${f.element} ${f.detail}${f.frame ? ` [in iframe ${f.frame}]` : ''}`);
+    if (list.length > 5) lines.push(`    ... ${list.length - 5} more`);
   }
-  return `${findings.length} more from axe-core${lines.length ? `\n${lines.join('\n')}` : ''}`;
+  return lines.join('\n');
+}
+
+// Rules about the page as a whole, or that press Tab through it, do not apply to a frame on its own.
+const FRAME_RULES = accessibilityRules('audit', undefined).filter((rule) => !['document', 'landmarks', 'reflow', 'orientation', 'focus-visible', 'focus-obscured'].includes(rule));
+
+// The iframes a person can see: not trackers, not hidden widgets.
+async function shownFrames(page) {
+  const frames = [];
+  for (const frame of page.frames()) {
+    if (frame === page.mainFrame()) continue;
+    const element = await frame.frameElement().catch(() => null); // gone since
+    const box = element && await element.isVisible() ? await element.boundingBox() : null;
+    if (box && box.width >= 24 && box.height >= 24) frames.push(frame);
+  }
+  return frames;
+}
+
+async function auditPage(page) {
+  const call = (timeoutMs) => ({ timeoutMs, signal: new AbortController().signal });
+  const axeIn = async (frame, framed) => {
+    await frame.evaluate(AXE);
+    return frame.evaluate(`(${readAxe})(${readSemanticsFunction}, ${JSON.stringify({ tags: AXE_TAGS, secureFieldSelector: SECURE_FIELD_SELECTOR, framed })})`);
+  };
+  // axe and the frames first: the page audit's probes may leave a dialog open
+  const axe = await axeIn(page, false);
+  const findings = [];
+  let complete = true;
+  for (const frame of await shownFrames(page)) {
+    try {
+      const inFrame = await axeIn(frame, true);
+      const own = await auditAccessibility(frame, FRAME_RULES, call(10_000)); // these rules only evaluate, which a Frame does too
+      findings.push(...merge(own.findings, inFrame).map((f) => ({ ...f, frame: frame.url().split(/[?#]/)[0].slice(0, 100) })));
+      complete &&= own.complete;
+    } catch (err) {
+      if (frame.isDetached()) continue; // closed or reloaded meanwhile
+      console.log(`iframe not audited: ${frame.url().slice(0, 100)}: ${err.message.split('\n')[0]}`);
+      complete = false;
+    }
+  }
+  const own = await auditAccessibility(page, accessibilityRules('audit', undefined), call(60_000));
+  return { findings: [...merge(own.findings, axe), ...findings], complete: complete && own.complete };
 }
 
 const SELF_TEST = `<!doctype html><html lang=en><title>Self-test</title><style>button{padding:20px;margin:20px}</style><main><h1>A page with one defect of each kind</h1>
-<p>Some text so the page is not taken for an empty shell.</p><button></button><button></button><div onclick="0" style="cursor:pointer">Open</div><button aria-label="Submit order">Buy now</button><button aria-label="Gifts. See all">Gifts<br>See all</button></main>`;
-const selfTest = process.argv[2] === '--self-test';
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`] : process.argv.slice(2);
-if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] | --self-test'); process.exit(2); }
+<p>Some text so the page is not taken for an empty shell.</p><button></button><button></button><div onclick="0" style="cursor:pointer">Open</div><button aria-label="Submit order">Buy now</button><button aria-label="Gifts. See all">Gifts<br>See all</button>
+<iframe title="Cookies" srcdoc="<!doctype html><html lang=en><button style='padding:20px'></button>"></iframe></main>`;
+const args = process.argv.slice(2);
+const selfTest = args.includes('--self-test'), benchmark = args.includes('--benchmark');
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`] : args.filter((arg) => !arg.startsWith('--'));
+if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--benchmark] | --self-test'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const browser = await chromium.launch();
 const results = [];
 try {
   for (const url of urls) {
-    const context = await browser.newContext({ viewport, locale: 'en-GB', bypassCSP: true }); // bypassCSP: axe is injected
+    const context = await browser.newContext({ viewport, locale: 'en-GB', bypassCSP: true });
     await context.addInitScript(ACCESSIBILITY_HISTORY_INIT_SCRIPT);
     const page = await context.newPage();
     try {
@@ -100,13 +162,9 @@ try {
       const text = await page.evaluate(() => document.body?.innerText.trim() ?? '');
       const blocked = text.length < 1000 && /security check|just a moment|captcha|robot|access denied|can.t be reached|unusual traffic|verify you are/i.test(`${await page.title()} ${text}`);
       if (text.length < 50 || blocked) throw new Error(`the page is a bot check, an error page or empty (${text.length} characters: ${JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 60))})`);
-      // axe first: the audit's probes may leave a dialog open
-      await page.addScriptTag({ path: AXE });
-      const axe = await page.evaluate(`(${readAxe})(${readSemanticsFunction}, ${JSON.stringify({ tags: AXE_TAGS, secureFieldSelector: SECURE_FIELD_SELECTOR })})`);
-      const audit = await auditAccessibility(page, accessibilityRules('audit', undefined), { timeoutMs: 60_000, signal: new AbortController().signal });
-      const findings = merge(audit.findings, axe);
-      console.log(`\n== ${url.slice(0, 200)} (${await page.title()})\n${describeAudit(audit)}\n${describeAxeOnly(findings.filter((f) => f.by === 'axe'))}`);
-      results.push({ url, title: await page.title(), viewport, complete: audit.complete, findings });
+      const { findings, complete } = await auditPage(page);
+      console.log(`\n== ${selfTest ? 'self-test' : url} (${await page.title()})\n${report(findings, complete)}`);
+      results.push({ url, title: await page.title(), viewport, complete, findings });
     } catch (err) {
       console.log(`\n== ${url}\nnot audited: ${err.message.split('\n')[0]}`);
       results.push({ url, viewport, error: err.message.split('\n')[0] });
@@ -114,20 +172,26 @@ try {
   }
 } finally { await browser.close(); }
 
-// Per site: how many findings only we have, both tools have, and only axe-core has.
-const count = (r, by) => r.findings.filter((f) => f.by === by).length;
-const rules = (r, by) => [...new Set(r.findings.filter((f) => f.by === by).map((f) => f.rule))].join(', ') || '-';
-console.log(`\n${'site'.padEnd(34)}${'total'.padStart(6)}${'ours'.padStart(6)}${'both'.padStart(6)}${'axe'.padStart(6)}  only ours | only axe`);
-for (const r of results) {
-  const site = r.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 33).padEnd(34);
-  if (r.error) { console.log(`${site}  not audited: ${r.error}`); continue; }
-  console.log(`${site}${String(r.findings.length).padStart(6)}${['ours', 'both', 'axe'].map((by) => String(count(r, by)).padStart(6)).join('')}  ${rules(r, 'ours')} | ${rules(r, 'axe')}`);
-}
 if (selfTest) {
-  const got = (results[0].findings ?? []).map((f) => `${f.by} ${f.rule}`).sort().join(', ');
-  assert.equal(got, 'axe label-content-name-mismatch, both name, both name, ours keyboard', results[0].error);
+  const got = (results[0].findings ?? []).map((f) => `${f.by} ${f.rule}${f.frame ? ' in iframe' : ''}`).sort().join(', ');
+  assert.equal(got, 'axe label-content-name-mismatch, both name, both name, both name in iframe, ours keyboard', results[0].error);
   console.log('\nself-test OK');
   process.exit(0);
+}
+
+const table = (columns) => {
+  console.log(`\n${'site'.padEnd(34)}${columns.map(([name]) => name.padStart(7)).join('')}`);
+  for (const r of results) {
+    const site = r.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 33).padEnd(34);
+    console.log(site + (r.error ? `  not audited: ${r.error}` : columns.map(([, value]) => String(value(r)).padStart(7)).join('')));
+  }
+};
+const count = (by) => (r) => r.findings.filter((f) => f.by === by).length;
+const total = ['total', (r) => r.findings.length];
+if (benchmark) table([total, ['ours', count('ours')], ['both', count('both')], ['axe', count('axe')]]);
+else {
+  if (results.length > 1) table([total]);
+  for (const r of results) r.findings = r.findings?.map(({ by, axeRule, ...finding }) => finding);
 }
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ date: new Date().toISOString(), results }, null, 2) + '\n');
 process.exitCode = results.some((r) => r.error || r.findings?.length) ? 1 : 0;

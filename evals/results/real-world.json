@@ -1,6 +1,6 @@
 {
   "date": "2026-12-23",
-  "note": "npm run audit on 16 home pages, 1280x800, en-GB, first visit, one load each. axe-core (WCAG 2.0-2.2 A/AA) as the base and the 24 toBeAccessible() rules on top, one merged list. by: ours = only our rule flagged the element, axe = only axe-core did, both = the same element and criterion in both. axe label-in-name findings where only punctuation or spacing differs are left out. See docs/real-world.md.",
+  "note": "npm run audit --benchmark on 16 home pages, 1280x800, en-GB, first visit, one load each. axe-core (WCAG 2.0-2.2 A/AA) as the base and the 24 toBeAccessible() rules on top, one merged list, visible iframes included. by: ours = only our rule flagged the element, axe = only axe-core did, both = the same element and criterion in both. axe label-in-name findings where only punctuation or spacing differs are left out. See docs/real-world.md.",
   "findingsBeforeTuning": {
     "https://www.gov.uk": 1,
     "https://www.bbc.co.uk": 13,
@@ -124,7 +124,7 @@
           "rule": "target-size",
           "wcag": "2.5.8",
           "element": "button \"Go to testimonial 1\"",
-          "detail": "Target has insufficient size (15px by 6px, should be at least 24px by 24px); Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 9px instead of at least 24px.",
+          "detail": "All touch targets must be 24px large, or leave sufficient space: Target has insufficient size (15px by 6px, should be at least 24px by 24px)",
           "target": ".Primer_Brand__CarouselPagination-module__CarouselPagination__indicator--active___vC6GZ",
           "by": "axe"
         }
@@ -271,7 +271,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Accept and optimise payments globally – online, in person an\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Accept and optimise payments globally – online, in person and through agents Pay\", which its spoken name does not contain",
           "target": ".modular-solutions-bento__card-payments",
           "by": "axe"
         },
@@ -279,7 +279,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Enable any billing model\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Enable any billing model Pro Plan Billed monthly Tokens PLN 0.04 per 1,000 units\", which its spoken name does not contain",
           "target": ".modular-solutions-bento__card-billing",
           "by": "axe"
         },
@@ -287,7 +287,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Stop fraud without stopping growth\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Stop fraud without stopping growth Cardholder information Jane Smith Card number\", which its spoken name does not contain",
           "target": ".modular-solutions-bento__card-radar",
           "by": "axe"
         },
@@ -295,7 +295,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Read Hertz's story\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Read the story\", which its spoken name does not contain",
           "target": ".customer-story-button--open",
           "by": "axe"
         }
@@ -416,7 +416,7 @@
           "rule": "aria-required-children",
           "wcag": "1.3.1",
           "element": "<ul role=list> \"<picture> <source srcset=\\\"https://is1-ssl.mzstatic.com/image\"",
-          "detail": "Element has children which are not allowed: [role=tabpanel]",
+          "detail": "Certain ARIA roles must contain particular children: Element has children which are not allowed: [role=tabpanel]",
           "target": "#tv-media-gallery > .media-gallery-item-container[role=\"list\"]",
           "by": "axe"
         },
@@ -424,7 +424,7 @@
           "rule": "aria-required-children",
           "wcag": "1.3.1",
           "element": "<ul role=list> \"<picture> <source srcset=\\\"https://is1-ssl.mzstatic.com/image\"",
-          "detail": "Element has children which are not allowed: [role=tabpanel]",
+          "detail": "Certain ARIA roles must contain particular children: Element has children which are not allowed: [role=tabpanel]",
           "target": "#fam-media-gallery > .media-gallery-item-container[role=\"list\"]",
           "by": "axe"
         },
@@ -432,7 +432,7 @@
           "rule": "color-contrast",
           "wcag": "1.4.3",
           "element": "<div> \"Listen now\"",
-          "detail": "Element has insufficient color contrast of 2.37 (foreground color: #7c8489, background color: #c2ced6, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+          "detail": "Elements must meet minimum color contrast ratio thresholds: Element has insufficient color contrast of 2.37 (foreground color: #7c8489, background color: #c2ced6, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
           "target": "#media-gallery-item-5 > .media-gallery-contents > .media-gallery-bottom-content > .button-neutral.media-gallery-button.button",
           "by": "axe"
         },
@@ -440,7 +440,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Shopping Bag\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"0 +\", which its spoken name does not contain",
           "target": "#globalnav-menubutton-link-bag",
           "by": "axe"
         }
@@ -859,7 +859,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Discover Kujawsko-Pomorskie\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Discover Kujawsko-Pomorskie Find Out More\", which its spoken name does not contain",
           "target": "a[aria-label=\"Discover Kujawsko-Pomorskie\"]",
           "by": "axe"
         },
@@ -867,7 +867,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Your very own Croatia story awaits.\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Your very own Croatia story awaits. Follow John\", which its spoken name does not contain",
           "target": "hp-discover-destination-promo-card:nth-child(2) > .card[_ngcontent-ng-c1336054846=\"\"][target=\"_blank\"]",
           "by": "axe"
         },
@@ -875,7 +875,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Fly to Rzeszow, start the adventure!\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Fly to Rzeszow, start the adventure! Discover Podkarpackie\", which its spoken name does not contain",
           "target": "hp-discover-destination-promo-card:nth-child(3) > .card[_ngcontent-ng-c1336054846=\"\"][target=\"_blank\"]",
           "by": "axe"
         },
@@ -883,7 +883,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Zagreb\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Zagreb Europe’s coziest Christmas\", which its spoken name does not contain",
           "target": "a[aria-label=\"Zagreb\"]",
           "by": "axe"
         },
@@ -891,7 +891,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Visit Gdansk\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Visit Gdansk Let yourself be charmed!\", which its spoken name does not contain",
           "target": "a[aria-label=\"Visit Gdansk\"]",
           "by": "axe"
         },
@@ -899,7 +899,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Béziers Méditerranée, experience its many sides\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Béziers Méditerranée, experience its many sides Discover more\", which its spoken name does not contain",
           "target": "a[data-ref=\"discover-card__BZR191126\"]",
           "by": "axe"
         },
@@ -907,7 +907,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"One night is never enough\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"One night is never enough Stay longer\", which its spoken name does not contain",
           "target": "a[href$=\"materawelcome.it/\"]",
           "by": "axe"
         },
@@ -915,7 +915,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Toulouse in Southwest France\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Toulouse in Southwest France Discover\", which its spoken name does not contain",
           "target": "a[aria-label=\"Toulouse in Southwest France\"]",
           "by": "axe"
         },
@@ -923,7 +923,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Meet Wrocław’s tiny dwarfs\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Meet Wrocław’s tiny dwarfs Fly today\", which its spoken name does not contain",
           "target": "a[aria-label=\"Meet Wrocław’s tiny dwarfs\"]",
           "by": "axe"
         },
@@ -931,7 +931,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Unveil the beauty of the Adriatic pearl\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Unveil the beauty of the Adriatic pearl Explore Dubrovnik Now!\", which its spoken name does not contain",
           "target": "a[data-ref=\"discover-card__22Dec25DBV\"]",
           "by": "axe"
         },
@@ -939,7 +939,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Discover Nimes and its Roman history\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Discover Nimes and its Roman history Welcome to Nimes\", which its spoken name does not contain",
           "target": "hp-discover-destination-promo-card:nth-child(11) > .card[_ngcontent-ng-c1336054846=\"\"][target=\"_blank\"]",
           "by": "axe"
         },
@@ -947,7 +947,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Fall in love with Cologne\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Fall in love with Cologne VisitKöln\", which its spoken name does not contain",
           "target": "a[aria-label=\"Fall in love with Cologne\"]",
           "by": "axe"
         },
@@ -955,7 +955,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Milan and Bergamo\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Milan and Bergamo One step away from BGY\", which its spoken name does not contain",
           "target": "a[aria-label=\"Milan and Bergamo \"]",
           "by": "axe"
         },
@@ -963,7 +963,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Discover Bergamo and more\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Discover Bergamo and more Find out more\", which its spoken name does not contain",
           "target": "a[data-ref=\"discover-card__BGY_1st BANNER\"]",
           "by": "axe"
         },
@@ -971,7 +971,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Explore Bergamo’s Città Alta\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Explore Bergamo’s Città Alta Plan your visit now\", which its spoken name does not contain",
           "target": "a[aria-label=\"Explore Bergamo’s Città Alta\"]",
           "by": "axe"
         },
@@ -979,7 +979,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Helsinki: welcome to your happy place\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Helsinki: welcome to your happy place Plan your visit\", which its spoken name does not contain",
           "target": "a[data-ref=\"discover-card__HEL261126\"]",
           "by": "axe"
         },
@@ -987,7 +987,7 @@
           "rule": "link-in-text-block",
           "wcag": "1.4.1",
           "element": "link \"Cookie Policy\"",
-          "detail": "The link has insufficient color contrast of 1.06:1 with the surrounding text. (Minimum contrast is 3:1, link text: #166bc8, surrounding text: #6c7079); The link has no styling (such as underline) to distinguish it from the surrounding text",
+          "detail": "Links must be distinguishable without relying on color: The link has insufficient color contrast of 1.06:1 with the surrounding text. (Minimum contrast is 3:1, link text: #166bc8, surrounding text: #6c7079)",
           "target": ".cookie-popup-with-overlay__text > p > a[target=\"_blank\"]:nth-child(1)",
           "by": "axe"
         },
@@ -995,7 +995,7 @@
           "rule": "link-in-text-block",
           "wcag": "1.4.1",
           "element": "link \"Privacy Policy\"",
-          "detail": "The link has insufficient color contrast of 1.06:1 with the surrounding text. (Minimum contrast is 3:1, link text: #166bc8, surrounding text: #6c7079); The link has no styling (such as underline) to distinguish it from the surrounding text",
+          "detail": "Links must be distinguishable without relying on color: The link has insufficient color contrast of 1.06:1 with the surrounding text. (Minimum contrast is 3:1, link text: #166bc8, surrounding text: #6c7079)",
           "target": ".cookie-popup-with-overlay__text > p > a[href$=\"privacy-policy\"]",
           "by": "axe"
         }
@@ -1398,7 +1398,7 @@
           "rule": "image-alt",
           "wcag": "1.1.1",
           "element": "<img role=image src=Przelewy24_logo-294486.svg>",
-          "detail": "Element does not have an alt attribute; aria-label attribute does not exist or is empty; aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty; Element has no title attribute; Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
+          "detail": "Images must have alternative text: Element does not have an alt attribute",
           "target": "a[title=\"Płatności Przelew internetowy\"] > .footer__button-image.ods-button__icon[loading=\"lazy\"]",
           "by": "axe"
         },
@@ -1406,7 +1406,7 @@
           "rule": "scrollable-region-focusable",
           "wcag": "2.1.1, 2.1.3",
           "element": "<ul role=list>",
-          "detail": "Element should have focusable content; Element should be focusable",
+          "detail": "Scrollable region must have keyboard access: Element should have focusable content",
           "target": "#__ODS_UID_3_carousel",
           "by": "axe"
         }
@@ -1568,7 +1568,7 @@
           "rule": "aria-required-attr",
           "wcag": "4.1.2",
           "element": "combobox \"icsearch_aria_godzina\"",
-          "detail": "Required ARIA attributes not present: aria-expanded, aria-controls",
+          "detail": "Required ARIA attributes must be provided: Required ARIA attributes not present: aria-expanded, aria-controls",
           "target": "#ic-seek-time",
           "by": "axe"
         },
@@ -1576,7 +1576,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Wybierz sposób logowania\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"logowanie i rejestracja\", which its spoken name does not contain",
           "target": "#login-selector",
           "by": "axe"
         },
@@ -1584,7 +1584,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Bilet tygodniowy, miesięczny, kwartalny\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Kup bilet okresowy\", which its spoken name does not contain",
           "target": ".owl-item.active:nth-child(3) > .mb-3.mb-lg-0 > .px-1.shadow.card > .align-items-center.card-body.d-flex > div > .mb-0 > a[data-bs-toggle=\"tooltip\"][data-bs-custom-class=\"light\"][data-bs-placement=\"top\"]",
           "by": "axe"
         }
@@ -1820,7 +1820,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "link \"Przeczytaj o sposobach oszustów\"",
-          "detail": "Text inside the element is not included in the accessible name",
+          "detail": "shows \"Poznaj ich sposoby\", which its spoken name does not contain",
           "target": "#generic_block_1_18122025 > .generic_block__wrapper.generic_block__with_link[data-campaign-item=\"link\"] > .generic_block__text.content_area > div > a[data-campaign-link=\"\"]",
           "by": "axe"
         }

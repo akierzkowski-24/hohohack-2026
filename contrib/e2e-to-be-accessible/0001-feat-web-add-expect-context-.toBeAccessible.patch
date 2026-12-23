@@ -1,4 +1,4 @@
-From d98bca6dba3996dd5a17d707ba6375489692196b Mon Sep 17 00:00:00 2001
+From 358c159c5896a92d8650587958ba8c6e583a0c56 Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Tue, 22 Dec 2026 13:16:12 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -21,13 +21,13 @@ behind a dialog that holds focus are not reported.
  docs/reference/expect.mdx                     |   79 ++
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   32 +
- packages/web/src/accessibility.ts             | 1153 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 1155 +++++++++++++++++
  packages/web/src/browser.ts                   |   28 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   |  379 ++++++
+ .../tests/integration/accessibility.test.ts   |  387 ++++++
  skills/e2e/references/writing-tests.md        |   12 +
- 10 files changed, 1694 insertions(+), 2 deletions(-)
+ 10 files changed, 1704 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -198,10 +198,10 @@ index d2b7ad661..5b4408fda 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..cef4fdf78
+index 000000000..d2a1721d1
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,1153 @@
+@@ -0,0 +1,1155 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -1324,6 +1324,8 @@ index 000000000..cef4fdf78
 +      return walk.idle > 1 ? 'done' : 'next';
 +    }
 +    walk.idle = 0;
++    // Tab moves through an iframe's own controls while the page sees focus stay on the iframe: not a full round yet.
++    if (element instanceof HTMLIFrameElement && element === walk.stops.at(-1)) return 'next';
 +    if (walk.stops.includes(element)) return 'done';
 +    walk.stops.push(element);
 +    walk.looks.push(look(element));
@@ -1442,10 +1444,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..5349d21ec
+index 000000000..54ae9a769
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,379 @@
+@@ -0,0 +1,387 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -1641,6 +1643,14 @@ index 000000000..5349d21ec
 +    await page.evaluate(() => window.scrollTo(0, 500));
 +    await expectation().toBeAccessible({ rules: ['focus-visible'] });
 +    expect(await page.evaluate(() => [document.activeElement?.getAttribute('aria-label'), window.scrollY])).toEqual(['Add one', 500]);
++  });
++
++  it('walks on past an iframe with several controls in it', async () => {
++    await surfaceOf(handle)!.page().setContent(`<!doctype html><main><h1>News</h1>
++      <iframe title="Cookies" srcdoc="<button>Accept</button><button>Reject</button><button>Settings</button>"></iframe>
++      <button style="outline: none">Subscribe</button></main>`);
++    const message = await failure(expectation().toBeAccessible({ rules: ['focus-visible'], timeout: 2_000 }));
++    expect(message).toContain('button "Subscribe" looks the same with and without keyboard focus');
 +  });
 +
 +  it('names a page with no language, no title, and zoom blocked', async () => {

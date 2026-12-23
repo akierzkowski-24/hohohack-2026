@@ -8,7 +8,7 @@ Try it on any site, with no API key and nothing to build:
 
 ```bash
 npm install
-npm run audit -- https://www.gov.uk https://your-site.example   # axe-core plus our 24 rules, one list, ~10-60 s a site
+npm run audit -- https://www.gov.uk https://your-site.example   # one report by WCAG criterion, ~10-60 s a site
 ```
 
 **Watch:** [1:45 red-run video](https://drive.google.com/file/d/1KbkOhWoa4yT3VtlQANMOiUa-ox74lTXk/view?usp=sharing) ([`.webm`](docs/videos/red-run-demo.webm)) · [pitch deck (PDF)](docs/pitch.pdf)
@@ -38,7 +38,7 @@ Sources: [`run-summary.txt`](contrib/e2e-to-be-accessible/proof/run-summary.txt)
 
 ```bash
 npm install && cp .env.example .env   # add ANTHROPIC_API_KEY (only the agent needs it)
-npm run audit -- <url>                # axe-core + our 24 rules, one list, on any page (no API key)
+npm run audit -- <url>                # full accessibility report for any page (no API key)
 npm run contrib:demo                  # e2e itself, patched: red on the broken shop, green on the fixed one (no API key)
 npm run check:demo                    # ~5 s, no API key: the payment-approval check vs axe-core on planted defects
 npm run start:safe                    # Hold My Wallet at http://localhost:4401, every safeguard on
@@ -124,14 +124,14 @@ The method is the same for every rule, and it carries over to any agent product:
 - **Unseen attacks:** 10/10 blocked against a live safe server, $0.00 spent.
 - **Cost:** one full run ~$0.09 / ~93 s; the 5-run proof ~$0.45 / 12 min (Claude Haiku; the accessibility checks make no model calls).
 - **Red-team fixes:** 3 live bypasses found and fixed (double-click pay-twice, parallel-approval budget race, cross-user report read), plus signed HttpOnly cookies, CSRF/Origin and DNS-rebinding guards, EIP-3009 nonce and expiry checks, invisible-Unicode stripping, 402 bait-and-switch binding, and a server-side audit log ([`docs/details.md`](docs/details.md)).
-- **`toBeAccessible()` patch:** 24 WCAG 2.1/2.2 rules, zero AI calls, zero new dependencies; 16/16 green on the fixed shop, 21/21 integration tests, 2 real gaps found in our own app ([`proof/APP.md`](contrib/e2e-to-be-accessible/proof/APP.md)), and a hand-checked run on 16 real sites ([`docs/real-world.md`](docs/real-world.md)).
+- **`toBeAccessible()` patch:** 24 WCAG 2.1/2.2 rules, zero AI calls, zero new dependencies; 16/16 green on the fixed shop, 22/22 integration tests, 2 real gaps found in our own app ([`proof/APP.md`](contrib/e2e-to-be-accessible/proof/APP.md)), and a hand-checked run on 16 real sites ([`docs/real-world.md`](docs/real-world.md)).
 
 ## Commands
 
 ```bash
 npm start                      # http://localhost:4400 (all safeguards OFF)
 npm run start:safe             # http://localhost:4401 (all safeguards ON)
-npm run audit -- <url> [...]   # axe-core + the 24 toBeAccessible() rules on any page (no API key; PHONE=1, JSON=out.json)
+npm run audit -- <url> [...]   # full accessibility report for any page, iframes included (no API key; PHONE=1, JSON=out.json, --benchmark)
 npm run check -- <url> [scope] # zero-AI payment-approval check on any page (no API key)
 npm run check:demo             # the check vs axe-core on planted defects and clean pages (no API key)
 npm test                       # full suite, all safeguards ON
@@ -159,7 +159,7 @@ npm run verify                 # markdown links, scripts, result JSONs, secrets 
 
 - Upstream the matcher: open the issue on e2e with [`ISSUE.md`](contrib/e2e-to-be-accessible/ISSUE.md), then the PR ([`PR.md`](contrib/e2e-to-be-accessible/PR.md)) once maintainers agree.
 - Merge `contrib/` and `app/tests/a11y.ts` into one implementation once the matcher ships, which brings label-in-name (2.5.3) into the matcher.
-- Audit iframes and shadow DOM, which real sites use for consent dialogs and widgets.
+- Run the keyboard and layout rules inside shadow DOM, which real sites use for widgets.
 - Reuse the `onBeforePaymentCreation` session-budget hook in real x402 checkouts.
 
 ## Repo map

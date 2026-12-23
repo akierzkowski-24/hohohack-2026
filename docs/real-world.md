@@ -2,7 +2,7 @@
 
 Our demo shop and payment app were built with planted bugs, so a check that catches them proves little on its own. Here we ran the same audit on 16 public home pages and checked the findings by hand.
 
-**Method.** `npm run audit -- <urls>` ([`audit.mjs`](../contrib/e2e-to-be-accessible/audit.mjs)) runs axe-core (WCAG 2.0–2.2 A/AA) as the base, then the 24 `toBeAccessible()` rules straight from the patch on the same page, and merges both into one list. An element both tools flag for the same WCAG criterion counts once. We ran it on 23.12.2026: one load per home page, 1280×800, `en-GB`, as a first-time visitor (cookie banners left open, no sign-in). Home pages change between loads (A/B tests, carousels, consent variants), so the counts move a little from run to run. Every finding is in [`evals/results/real-world.json`](../evals/results/real-world.json).
+**Method.** `npm run audit -- <urls> --benchmark` ([`audit.mjs`](../contrib/e2e-to-be-accessible/audit.mjs)) runs axe-core (WCAG 2.0–2.2 A/AA) as the base, then the 24 `toBeAccessible()` rules straight from the patch on the same page, and merges both into one list. An element both tools flag for the same WCAG criterion counts once, and iframes a visitor can see are audited too. (Without `--benchmark` the report does not say which engine found what.) We ran it on 23.12.2026: one load per home page, 1280×800, `en-GB`, as a first-time visitor (cookie banners left open, no sign-in). Home pages change between loads (A/B tests, carousels, consent variants), so the counts move a little from run to run. Every finding is in [`evals/results/real-world.json`](../evals/results/real-world.json).
 
 ## Results
 
@@ -68,7 +68,8 @@ Before the merge, 78 findings came from axe-core alone. We looked at each one on
 ## What it does not catch
 
 - **Anything that needs judgement:** whether alt text is accurate, reading order, plain language, captions, and how a screen reader actually announces the page. Test with VoiceOver or NVDA before a release.
-- **Iframes:** BBC's consent dialog is an iframe, so the audit can't look inside it. Our rules don't look inside shadow DOM either.
+- **Shadow DOM:** our keyboard and layout rules don't look inside it; the axe-core ones do.
+- **Keyboard focus inside iframes:** the other rules run there, but visible and hidden focus are only checked on the page itself. BBC's consent dialog was the only iframe in view on the 13 sites, and it came out clean.
 - **Sites behind bot checks:** Zalando, Allegro and Revolut served a challenge or an empty page to headless Chromium.
 - **Not yet checked by hand:** Booking's search fields reported as small targets (they sit inside larger clickable wrappers, so they may count as large enough), Wikipedia's media duration label, and BBC's cookie-bar links (195×16 px).
 
@@ -76,5 +77,5 @@ Before the merge, 78 findings came from axe-core alone. We looked at each one on
 
 ```bash
 npm install
-npm run audit -- https://www.gov.uk https://www.lidl.pl     # add JSON=out.json to keep every finding
+npm run audit -- https://www.gov.uk https://www.lidl.pl     # add --benchmark for the split above, JSON=out.json to keep every finding
 ```
