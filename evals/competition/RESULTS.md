@@ -149,6 +149,18 @@ The whole `--deep` report this time, axe-core and the patch's rules included. Ru
 
 The product's question now allows "unsure", which leaves the finding for a person. The one missed: a wine offer whose picture holds terms its label leaves out. Haiku also saw what no rule had: links read out as `Umbraco.Web.PublishedCache…` on polregio.pl. A rule finds that now, without AI. That rule, a longer wait before the second look at a hover menu, and a step that keeps cookie windows out of Haiku's pictures came after the measurement and are not in its numbers.
 
+**Can Haiku throw out the wrong findings?** Not well enough. It got each judged claim with facts from the page and up to four pictures (at rest, with keyboard focus before and after the cookie window is gone, with the mouse on it), and was told to refute a claim only when the evidence proves it wrong. As subagents, no API call, not told the verdicts. The question was revised once after the first round and then frozen; the sites of the second round had not been used for it.
+
+| | Claims | Wrong ones thrown out | Right ones thrown out | Petty ones thrown out | Share wrong, before and after |
+|---|---|---|---|---|---|
+| First round, trial question | 49 | 2 of 9 | 0 of 30 | 1 of 10 | 18% to 15% |
+| **Second round, final question (blind)** | 73 | **4 of 12** | **3 of 48** | 0 of 13 | **16% to 12%** |
+
+- **So it is not built in.** For every four false alarms it removes it hides about three real barriers. The numbers are small, but nothing here speaks for letting it delete findings.
+- **Two of the three lost barriers were lost by our pictures, not by Haiku's judgement:** one showed another moment than the claim (a link hidden only while tabbing backwards), and in one our own cookie-window helper (`pastBanner`) had hidden the moving element. The third, a button without a name, it got wrong itself.
+- **Of the eight wrong claims it kept,** three it was unsure about, and two had no picture of the moment they were about. Pictures taken by the rule itself, when it sees the fault, would repair that; whether Haiku then does better is not tested.
+- Every answer, and both questions: [`second-look.json`](../results/phase4/second-look.json).
+
 What disabled people themselves name, and which of it the audit finds: [`docs/what-people-say.md`](../../docs/what-people-say.md).
 
 ## Real sites with `--deep`
