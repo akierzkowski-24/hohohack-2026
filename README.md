@@ -2,10 +2,19 @@
 
 [![ci](https://github.com/akierzkowski-24/hohohack-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/akierzkowski-24/hohohack-2026/actions/workflows/ci.yml)
 
-**Your tests pass. Can everyone use the page?** A test clicks with a mouse, so it never notices a button the keyboard can't reach, or a cookie banner that hides where you are. This repo finds those barriers: it opens the page in a real browser, presses Tab, takes pictures of the focus, measures the layout and shrinks the window to 320 px. No AI, no account.
+**Your tests pass. Can everyone use the page?** A test clicks with a mouse, so it never notices a button the keyboard can't reach, or a cookie banner that hides where you are. This repo finds those barriers: it opens the page in a real browser, presses Tab, takes pictures of the focus, measures the layout and shrinks the window to 320 px. No account needed.
+
+**AI is optional.** Rules do the work: they cost nothing and send your page to no one. Add `--ai` and Claude Haiku also looks for what no rule can judge, such as a picture whose description is wrong, for about a tenth of a cent a page.
+
+It started as a hackathon project at Ho Ho Hack 2026 in Warsaw.
+
+![The end of a shop's checkout: card fields filled in and a red "Place order" button. Under it, the report: steps 12 to 14, the card fields, are ok; step 15, press Place order, is STUCK, because Tab went through all 33 controls and never reached it.](docs/journey.png)
+
+*Our demo shop, bugs planted on purpose: with a mouse the order goes through, with a keyboard it never does. [Walk a task on your own page](#can-someone-finish-it-without-a-mouse).*
 
 ```bash
 npm install
+npx playwright-core install chromium   # the browser it uses, once; on Linux add --with-deps
 npm run audit -- https://www.gov.uk https://your-site.example
 ```
 
@@ -29,8 +38,9 @@ You get one report a site, sorted by [WCAG 2.2](https://www.w3.org/TR/WCAG22/) c
 
 | Option | What it does |
 |---|---|
-| `--deep` | Also uses the page: opens dialogs, fills forms, zooms, measures contrast from pixels. Slower and newer, so expect more false alarms |
-| `--strict` | Adds what the law does not ask for: WCAG level AAA (44 px targets, stronger contrast and focus marks, easy reading) and the system's setting for less motion. Listed apart, never counted |
+| `--deep` | Also uses the page: opens dialogs, fills forms, zooms, measures contrast from pixels, reads up to three linked PDFs and reports those without tags. Takes one to two minutes a page. On 16 unseen sites about one in six kinds of finding was wrong |
+| `--ai` | `--deep`, then Claude Haiku reads an outline of the page for what no rule can judge. Adds to the list to check by hand. Needs `ANTHROPIC_API_KEY`; about a tenth of a cent a page at the list price |
+| `--strict` | Adds what the law does not ask for: WCAG level AAA (44 px targets, stronger contrast and focus marks, easy reading), the system's setting for less motion, and three things people in forums complain about: small or thin text, fixed bars that fill a zoomed window, pages that never end ([what people say](docs/what-people-say.md)). Listed apart, never counted |
 | `PHONE=1` | Audits a phone-sized window |
 | `JSON=out.json` | Saves every finding |
 | `--self-test` | Checks the audit itself on small pages with known defects |
@@ -80,8 +90,10 @@ Seen on 23.12.2026; sites change. All results, and three claims we had to take b
 | Test | Result |
 |---|---|
 | 12 home pages the rules had never seen | **87% of findings were right** (321 real, 46 false alarms, 3 not confirmed) |
+| 9 more unseen pages, full `--deep` report, 24 December | 10% false alarms (345 real, 40 false, 30 undecided; [details](evals/results/fresh/RESULTS.md)). Counts every finding, before the newest rules |
+| 16 unseen sites, the merged rules with `--deep`, 24 December | 16-18% of the kinds of finding were wrong (12 of 71 after the last repairs; the sample is small, so 10% or 27% is possible too). Repairing 14 causes did not lower it on new sites ([details](evals/competition/RESULTS.md)) |
 | 48 barriers, each on a bad page and a fixed twin, with `--deep` | 31 caught, 1 false alarm. The best of ten other tools caught 7, axe-core 5 |
-| The half of those 48 we never tuned on | 10 of 24. This is the number to expect on new barriers of this kind |
+| The half of those 48 we never tuned on | 11 of 24. This is the number to expect on new barriers of this kind |
 | W3C's own examples (225, without `--deep`) | 64 of 110 failures caught, 17 of 115 good pages wrongly failed. axe-core: 57 and 1 |
 
 - **We wrote the 48 barriers ourselves,** and they lean towards what only shows in use.
@@ -112,7 +124,7 @@ Method and full tables: [`docs/real-world.md`](docs/real-world.md), [`evals/comp
 | [`docs/`](docs/real-world.md) | Results on real sites, evidence, open gaps |
 | `app/`, `demo-app/` | The two examples |
 
-`npm run verify` checks links, scripts and result files. Nothing above needs an API key; the wallet's own agent and tests do ([how to run it](app/README.md)).
+`npm run verify` checks links, scripts and result files. Nothing above needs an API key except `--ai`; the wallet's own agent and tests do too ([how to run it](app/README.md)).
 
 ## Licence
 

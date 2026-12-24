@@ -20,7 +20,13 @@ jobs:
           - node contrib/e2e-to-be-accessible/rules/behaviour.test.mjs
           - node contrib/e2e-to-be-accessible/rules/content.test.mjs
           - node contrib/e2e-to-be-accessible/rules/visual.test.mjs
+          - node contrib/e2e-to-be-accessible/rules/frame.test.mjs
+          - node contrib/e2e-to-be-accessible/rules/walk.test.mjs
+          - node contrib/e2e-to-be-accessible/rules/opened.test.mjs
+          - node contrib/e2e-to-be-accessible/rules/looks.test.mjs
+          - node contrib/e2e-to-be-accessible/rules/texts.test.mjs
           - node contrib/e2e-to-be-accessible/rules/strict.test.mjs
+          - node contrib/e2e-to-be-accessible/rules/documents.test.mjs
           - node contrib/e2e-to-be-accessible/journey.test.mjs
           - npm run journey:e2e
     steps:

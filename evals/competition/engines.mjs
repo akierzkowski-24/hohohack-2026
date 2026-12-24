@@ -148,10 +148,10 @@ const ADAPTERS = {
 // Engines that only read the page share one; those that write to it (attributes, results, viewport) share another.
 const READERS = ['alfa', 'axe', 'ibm', 'htmlcs', 'surea11y', 'pour'], WRITERS = ['ed11y', 'qualWeb', 'aslint'];
 
-// contrib/e2e-to-be-accessible/rules/*.mjs, each written by someone else and maybe not there yet, or broken right now.
+// contrib/e2e-to-be-accessible/rules/*.mjs, each written by someone else and maybe not there yet, or broken right now. strict.mjs is advice beyond level AA.
 export const newRules = once(async () => {
   const dir = new URL('rules/', contrib), rules = [], broken = [];
-  for (const file of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs')).sort() : []) {
+  for (const file of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs') && f !== 'strict.mjs').sort() : []) {
     try { rules.push(...(await import(new URL(file, dir))).rules ?? []); } catch (err) { broken.push(`${file}: ${err.message.split('\n')[0]}`); }
   }
   return { rules, broken };

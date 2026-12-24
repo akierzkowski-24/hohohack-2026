@@ -1,6 +1,6 @@
 # Project Guide
 
-An accessibility audit that uses the page the way people do: real Tab keys, focus pictures, measured layout, no AI. It runs on any URL (`npm run audit`) and as a proposed `toBeAccessible()` matcher for e2e (25 WCAG 2.2 rules). This is the product; everything else is an example or a test of it:
+An accessibility audit that uses the page the way people do: real Tab keys, focus pictures, measured layout, no AI unless asked for with `--ai`. It runs on any URL (`npm run audit`) and as a proposed `toBeAccessible()` matcher for e2e (25 WCAG 2.2 rules). This is the product; everything else is an example or a test of it:
 - `app/`, Hold My Wallet: an x402 paying agent whose approval button must work for everyone.
 - `demo-app/`: a shop with planted bugs.
 
@@ -19,10 +19,10 @@ An accessibility audit that uses the page the way people do: real Tab keys, focu
 - `contrib/e2e-to-be-accessible/`: upstream `@e2e-dev/web` patch adding `expect(context).toBeAccessible()` (25 WCAG 2.2 rules), and `audit.mjs`, which audits any URL with no fork to build: axe-core with the patch's rules on top, iframes included, one report (`--self-test` checks it; `--deep` adds the rules in `rules/`, which use the page; `--strict` lists AAA advice from `rules/strict.mjs`, never counted). `journey.mjs` walks a task by keyboard only (`journey.test.mjs`); `keyboard.mjs` runs it inside e2e tests (`npm run journey:e2e`, example in `keyboard/`). Reports never say which engine found what; that split is for `--benchmark` only. The patch is the source of truth: change the rules in a patched e2e checkout (`npm run contrib:demo` makes one in `.contrib-demo/e2e`), run its integration test, then regenerate the patch with `git format-patch`.
 - `demo-app/`: 29-bug Santa's Gift Shop testbed used by `contrib/`.
 - `evals/`: evaluation scripts, repo verification (`verify-repo.mjs`), and saved JSON results (`evals/results/`), and the benchmark against other tools (`evals/competition/`; never open its `cases/` when tuning rules, half are held out).
-- `docs/`: real-site results (`real-world.md`), pitch deck (`pitch.pdf` / `pitch.html`), evidence notes (`details.md`), open gaps (`open-gaps.md`), and the red-run recording (`videos/`).
+- `docs/`: real-site results (`real-world.md`), pitch deck (`pitch.pdf` / `pitch.html`), evidence notes (`details.md`), what disabled people say stops them (`what-people-say.md`), open gaps (`open-gaps.md`), and the red-run recording (`videos/`).
 
 ## Commands
-- `npm install && cp .env.example .env` (set `ANTHROPIC_API_KEY` for agent runs; `contrib:demo` and `verify` need no key)
+- `npm install && npx playwright-core install chromium && cp .env.example .env` (set `ANTHROPIC_API_KEY` for agent runs; `contrib:demo` and `verify` need no key)
 - `npm start` (port 4400, safeguards off) / `npm run start:safe` (port 4401, safeguards on)
 - `npm test` / `npm run test:core` (tests tagged `core`) / `OFF=<flag> npm run test:core` / `npm run test:sites`
 - `npm run audit -- <url>` / `npm run journey -- <url> 'press ...' 'fill X=...' 'see ...'` / `npm run check:demo` / `npm run check -- <url>` / `npm run contrib:demo` / `npm run verify` (no API key)

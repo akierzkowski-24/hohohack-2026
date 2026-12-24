@@ -5,11 +5,16 @@
 //   focus-strong     2.4.13  a focus mark smaller than a 2 px line around the control, or with less than 3:1 between its two states
 //   easy-reading     1.4.8   long text in lines over 80 characters, justified, or with lines closer than 1.5
 //   less-motion              movement that goes on although the system asks for less motion (prefers-reduced-motion)
+//   small-text               running text under 14 px, or in a thin weight          )
+//   bars-when-zoomed         fixed bars that take a third of the window at 400% zoom ) no WCAG rule asks for these three;
+//   endless-page             a footer that runs away because more keeps loading      ) people in forums do
 //
 // They are advice: audit.mjs --strict lists them apart, does not count them and never fails because of them.
 // The same component over and over is one finding that says how many there are.
 // shortcut: main frame only, Chromium only, and the Tab walk ends after 80 controls; raise STOPS once someone needs a whole long page.
 import { inPage } from './content.mjs';
+import { strictRules } from './documents.mjs';
+import { pastBanner } from './looks.mjs';
 import { changed } from './pixels.mjs';
 
 const STOPS = 80;
@@ -119,6 +124,46 @@ async function focusWalk(page, { signal } = {}) {
   return out;
 }
 
+function smallText(k) {
+  return k.$$('p, li, dd, blockquote').filter((el) => k.shown(el) && k.clean(el.textContent).length > 100 && !el.querySelector('p, li, table')).flatMap((el) => {
+    const { fontSize, fontWeight } = getComputedStyle(el), size = Math.round(parseFloat(fontSize) * 10) / 10;
+    const wrong = [size < 14 && `only ${size} px`, Number(fontWeight) < 400 && size < 24 && `in a thin weight (${fontWeight})`].filter(Boolean);
+    return wrong.length ? [{ el, wcag: 'reading comfort', kind: wrong.join(), detail: `is running text ${wrong.join(' and ')}; people with low vision or dyslexia name small, thin letters most often` }] : [];
+  });
+}
+
+/** 1280x1024 at 400% zoom: how much of the window do bars that stay put leave for the page? */
+async function barsWhenZoomed(page) {
+  await pastBanner(page);
+  await page.setViewportSize({ width: 320, height: 256 });
+  await sleep(500);
+  await page.mouse.move(160, 128);
+  await page.mouse.wheel(0, 700);
+  await sleep(700);
+  return (await inPage(page, `(k) => { (${FOLD})(k, (${(k) => {
+    const rows = new Array(innerHeight).fill(null);
+    for (const el of k.$$('body *')) {
+      const s = getComputedStyle(el);
+      if (!/fixed|sticky/.test(s.position) || !k.painted(el)) continue;
+      const r = el.getBoundingClientRect(), hit = document.elementFromPoint(innerWidth / 2, Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+      if (r.width < innerWidth * 0.7 || !hit || !el.contains(hit)) continue;
+      for (let y = Math.max(0, Math.floor(r.top)); y < Math.min(innerHeight, r.bottom); y += 1) rows[y] ??= el;
+    }
+    const taken = rows.filter(Boolean).length, share = Math.round((taken / innerHeight) * 100), el = rows.find(Boolean);
+    return share >= 33 && scrollY > 0 ? [{ el, wcag: 'user settings', detail: `and bars like it stay in place and take ${share}% of the window at 400% zoom, so people who enlarge the page read through a slit; let them scroll away on small windows` }] : [];
+  }})(k)); return k.findings; }`)).map((f) => ({ rule: 'bars-when-zoomed', ...f }));
+}
+
+/** Four times to the end of the page: does it ever come? */
+async function endlessPage(page) {
+  const end = () => page.evaluate(() => { const h = document.documentElement.scrollHeight; scrollTo(0, h); return h; });
+  let grew = 0;
+  for (let i = 0, last = await end(); i < 4; i += 1) { await sleep(1_500); const now = await end(); if (now > last + 200) grew += 1; last = now; }
+  if (grew < 4) return [];
+  return (await inPage(page, `(k) => { (${FOLD})(k, (${(k) => k.$$('footer, [role=contentinfo]').filter((el) => el.querySelector('a[href]') && !el.closest('article, main')).slice(-1)
+    .map((el) => ({ el, wcag: 'user settings', detail: 'moves away each time a person gets near it, because more keeps loading; keyboard users never reach its links and nobody knows how much is left; load more with a button' }))})(k)); return k.findings; }`)).map((f) => ({ rule: 'endless-page', ...f }));
+}
+
 async function lessMotion(page, { signal } = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload({ waitUntil: 'load', timeout: 45_000 }); // scripts often ask only once
@@ -141,6 +186,10 @@ async function lessMotion(page, { signal } = {}) {
 export const rules = [
   reading('target-44', '2.5.5', targets44),
   reading('easy-reading', '1.4.8', easyReading),
+  reading('small-text', 'reading comfort', smallText),
+  { id: 'bars-when-zoomed', wcag: 'user settings', mutates: true, run: barsWhenZoomed },
+  { id: 'endless-page', wcag: 'user settings', mutates: true, run: endlessPage },
   { id: 'focus-walk', wcag: '2.4.12, 2.4.13', mutates: true, run: focusWalk }, // focus-clear and focus-strong
   { id: 'less-motion', wcag: 'user settings', mutates: true, run: lessMotion },
+  ...strictRules,
 ];

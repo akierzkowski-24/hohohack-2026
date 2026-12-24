@@ -46,7 +46,7 @@ Claude Haiku, tried in two ways next to our rules. Same scoring; the prompts wer
 - Pairs on the home pages of GOV.UK, Intercity, Ryanair and IKEA: 179 pairs, all answered, none called wrong; about 1,800 to 4,100 tokens a site plus 300 to 600 for the answer. 177 further pairs were over the limit and not judged. So: no false alarm, and nothing found. One miss seen by hand: Intercity's time field is named `icsearch_aria_godzina`, a leftover code name. A rule can catch that.
 - One run each, so a point or two is noise. Whole real pages: next section.
 
-`node meaning.mjs ask|score` here repeats it with any model. It calls none itself, and `audit.mjs` does not use it yet.
+`node meaning.mjs ask|score` here repeats it with any model. The command calls none itself; `audit.mjs --ai` asks Haiku.
 
 ## Haiku on whole real pages (23.12, night)
 
@@ -69,6 +69,87 @@ Six home pages, every report checked by hand on the live page (by the session th
 - `review` is mostly noise. Show only `fail`.
 - It does not replace the rules: they found far more on these pages (contrast, keyboard, sizes), which the outline cannot show. University of Warsaw and visitBerlin were first read after the first fixes, so their numbers are the fairer ones.
 - Six pages are few, two of them gave nothing, and what Haiku missed was not counted. LOT, Decathlon and ZTM Warszawa refused the browser and were left out.
+
+## Phase 2: catch by rule what AI catches (24.12)
+
+**Where the target comes from.** Eight AI judges and our audit looked at the same 15 real pages; five checkers judged every claim by hand without knowing whose it was. 205 real barriers: 73 found by both, 20 by our rules only, **112 by AI only**. About 147,000 new tokens a page for the judges. Few of the 112 need an understanding of meaning.
+
+**What was built.** Four rule files (`walk`, `opened`, `looks`, `texts`), written from the 80 AI-only barriers on ten of the pages. The other five pages (32 barriers) were kept from the authors.
+
+| AI-only barriers now found | As `fail` | As `review` | Missed |
+|---|--:|--:|--:|
+| Ten pages the rules were written from (reported by the authors, not all re-run on the final code) | 55 of 80 | 6 | 19 |
+| **Five pages kept from the authors, first run** | **7 of 32** | 1 | 24 |
+| The same five, after repairs made with them in view (no longer blind) | 6 of 32 | 2 | 24 |
+| The same five, Haiku with the outline, alone | 4 of 32 | 2 | 26 |
+| **The same five, first-run rules and Haiku together** | **10 of 32** | 2 | 20 |
+
+| Held-out half of the 48 cases (run once, blind) | Caught of 24 | False alarms |
+|---|--:|--:|
+| Rules before phase 2 | 10 | 1 |
+| **Rules now** | **11** | 1 |
+| Rules now, with Haiku's answers of 23.12 (whole page source and label pairs) | 19 | 1 |
+
+- **Rules learn instances better than kinds.** 69% on pages they were written from, 22% on others. More rules of this sort will bring less and less.
+- **Haiku adds what rules cannot see**, for about a tenth of a cent a page at the list price (7,500 to 15,000 tokens): an offer printed inside a picture, card titles that are no headings, a Spanish alt text on an English page.
+- Matching was by criterion and element, read through by the session that built this, not by a second party. `fail`s outside the 32 were only glanced at, so the share of false alarms on these pages is not known. One was wrong (text measured behind a see-through header, repaired), and one of the 7 above gave a wrong reason (Python.org's slide numbers "take focus"; they do not). With that repaired, the rule no longer reports them, which is why the second run finds fewer.
+- One page (NPR) stopped answering after a key press in the `opened` rule, whose clean-up then waited for ever. Repaired: the audit now finishes there in 107 s.
+- The tuning half was not run again, so the 31 of 48 above stands for the rules before phase 2.
+- `--ai` has never made a paid call: Haiku was tried through subagents, and the request code only with a stubbed answer.
+
+## Phase 3: five pages nobody had tuned for (24.12, midday)
+
+Rules and outline were frozen first, then run once on one page each of canada.ca, muji.eu, rijksmuseum.nl, uj.edu.pl and nos.nl. A separate checker (Sonnet) tried every claim in a browser, all mixed, without knowing which tool made it. Findings alike on a page count once; axe-core's and the patch's own findings are not in here.
+
+| Who said `fail` | Claims | Real | Arguable | Wrong |
+|---|--:|--:|--:|--:|
+| **Haiku with the new outline** | 8 | 7 | 1 | **0** |
+| **Rules of `--deep`** | 38 | 23 | 3 | **12** |
+| Haiku's `review` (never shown) | 13 | 5 | 4 | 4 |
+
+27 different real barriers: 15 found by the rules only, 8 by Haiku only (6 of them as `fail`), 4 by both.
+
+- **The rules' weak side on new sites is false alarms: about one in three.** Two came from a newsletter window that opened by the clock and was blamed on the control in use; others from slider arrows, a tooltip, a skip link clipped out of sight.
+- **Afterwards** seven of the twelve causes were repaired, each with a test page. Four remain. One was no false alarm: MUJI does lay a layer over the whole page behind its cookie bar, which the checker missed. How many false alarms are left on new sites has not been measured again.
+- **What the outline gained:** what opens when controls are pressed, what visible frames hold, pictures taken after the cookie window is gone, and labels like `e12`. Before those labels Haiku often pointed at the wrong element, because it mixed up two sets of line numbers.
+- **Small sample.** Five pages, eight claims. Nobody looked for what both missed, so this says nothing about how much is found.
+- Le Monde was on the list but answered with a CAPTCHA, so the university page took its place before anything was judged.
+
+### Menus and pop-ups again (24.12, afternoon; tuned, not blind)
+
+`rules/opened.mjs` was written from 32 barriers on nine pages, but caught only 16 of them there. It now catches **28 of 32** (27 as a finding, one "to check by hand"), counted by hand on the live pages. These are the pages it is tuned on, so this says nothing about new sites.
+
+- **We had blamed the time limit. That was wrong:** with 100 s instead of 22 s per rule it caught one more. The other causes were blind spots: hover handlers of React pages, text already in a search field, solid black layers taken for see-through, carousels that speak while a count changes, menus inside menus, controls that wait for the mouse, fields that open a window.
+- **Not caught:** the chosen days in Hostelworld's calendar and the newsletter errors at Smyk. TVN24's cookie window now has a dialog role inside it. Smyk's search suggestions do answer the arrow keys once something is typed, so that claim was too broad.
+- **Eight more pages, first run** (IKEA, visitBerlin, DR, Empik, Thomann, Stripe, NS, Atlassian; Thomann turned the later runs away): 13 firm findings, **at least 4 of them wrong**. The other nine were not checked one by one. So the false alarms are not solved: this is no better than the one in three above. All four causes are repaired since, three of them older than this change.
+- Two findings came and went from run to run. Both causes (a header that slides away, a cookie window that comes late) are repaired; TVN24 then gave the same answer six times out of six, Smyk three out of three.
+
+### Phase 4: false alarms (24.12, evening)
+
+The whole `--deep` report this time, axe-core and the patch's rules included. Rules frozen (`ad09757`) and run on eight sites that appear nowhere else here; then 14 causes repaired; then the old and the repaired rules run on eight more unseen sites, the same pages for both. Findings alike on a page count once. Separate Sonnet checkers tried every claim in a browser without being told the rule or the version, usually on the first of several alike. "Petty": wrong by the letter, hardly in anyone's way.
+
+| Unseen sites | Claims | Right | Petty | Wrong |
+|---|---|---|---|---|
+| Old rules, first eight sites | 49 | 30 | 10 | 9 (18%) |
+| Old rules, second eight sites | 70 | 46 | 13 | 11 (16%) |
+| **Repaired rules, second eight sites** | 71 | 46 | 13 | **12 (17%)** |
+
+- **The repairs did not lower the share on new sites.** 68 of the 73 claims there came from both versions. The repaired findings are gone on the pages they came from, no more than that.
+- **Why:** the 20 wrong claims of the old rules come from 16 different rules, none with more than two. There is no big cause left to repair, so more single repairs will not move this number. By our reading about 7 of the 20 depended on the moment (a page still changing its theme, a card still sliding in, a window lying on top), and about 10 can be seen to be wrong in a picture (a brand-red button taken for an error, readable text called unreadable). All verdicts: [`evals/results/phase4/verdicts.json`](../results/phase4/verdicts.json).
+- **About one in six, not one in three.** The earlier "one in three" came from 38 and 13 claims of the `--deep` rules alone. Here those rules have 13 wrong of 80 (16%), axe-core and the patch 7 of 39 (18%). These samples are small too: 12 of 71 may as well be 10% or 27%. The [larger check](../results/fresh/RESULTS.md) counts every finding, not every kind, so its 10% is no contradiction.
+- **Stanford turned us away** (HTTP 429): a deep audit loads the page about 22 times. It now waits and tries again, or stops and says so. Its claims come from the few rules that ran. berlin.de refused us and is not counted.
+- **PDFs:** a new rule reads up to three linked PDFs and reports those without tags. On four public sites it named three untagged files, and a second PDF reader agreed on all three; on the unseen sites it made one claim, which was right.
+
+**Haiku on doubtful findings** (as subagents, no API call). A picture or link that a rule marks "to check by hand", answered from a crop and the text around it, against a checker in a browser:
+
+| | Doubtful | Real | Haiku found | Haiku missed | Wrongly called real | Unsure |
+|---|---|---|---|---|---|---|
+| Six sites, trial question | 23 | 4 | 3 | 0 | 0 | 2 (one of them real) |
+| Six new sites, the product's question (blind) | 13 | 2 | 1 | 1 | 0 | 2 |
+
+The product's question now allows "unsure", which leaves the finding for a person. The one missed: a wine offer whose picture holds terms its label leaves out. Haiku also saw what no rule had: links read out as `Umbraco.Web.PublishedCache…` on polregio.pl. A rule finds that now, without AI. That rule, a longer wait before the second look at a hover menu, and a step that keeps cookie windows out of Haiku's pictures came after the measurement and are not in its numbers.
+
+What disabled people themselves name, and which of it the audit finds: [`docs/what-people-say.md`](../../docs/what-people-say.md).
 
 ## Real sites with `--deep`
 
@@ -96,5 +177,5 @@ It read what an event handler changes and compared that with what should change;
 
 - A page that navigates by itself can break the audit ("Execution context was destroyed").
 - `images-of-text` flags the numbers in a chart drawn as SVG.
-- The deep audit takes 20-35 s on the sites tried, and on heavy pages some rules run out of time; it then says there may be more.
-- The rules do not look inside iframes or shadow DOM. Several-page checks (`siteRules`) are written but not connected.
+- The deep audit takes one to two minutes a page, and on heavy pages some rules run out of time; it then names them.
+- The rules in `walk`, `opened`, `looks`, `texts` and `documents` do not look inside iframes; the others use the first three with controls.

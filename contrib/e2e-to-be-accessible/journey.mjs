@@ -261,6 +261,9 @@ export function report({ steps, state }, total) {
   return lines.join('\n');
 }
 
+/** The address a person typed: example.com and localhost:3000 work as they do in a browser. */
+export const address = (typed) => (/^(https?|file|data|about):/i.test(typed) ? typed : `${/^(localhost|127\.0\.0\.1|\[::1\]|[\w.-]+\.localhost)([:/]|$)/i.test(typed) ? 'http' : 'https'}://${typed}`);
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [url, ...rest] = process.argv.slice(2);
   const lines = rest.length === 1 && existsSync(rest[0]) ? readFileSync(rest[0], 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : rest;
@@ -272,7 +275,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const context = await browser.newContext({ viewport: process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 }, locale: 'en-GB' });
     const page = await context.newPage();
-    const response = await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
+    const response = await page.goto(address(url), { waitUntil: 'load', timeout: 45_000 });
     if (response?.status() >= 400) throw new Error(`not tried: the page answered HTTP ${response.status()}`);
     await page.waitForTimeout(2_000); // late scripts and banners
     const result = await journey(page, plan);

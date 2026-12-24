@@ -1,4 +1,4 @@
-From 80583929494172623c9fe1ef06c86ab28ade8289 Mon Sep 17 00:00:00 2001
+From 572e0da6ef5a557ef7e7413b3747180219f70cb9 Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 20:50:56 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -10,17 +10,17 @@ focus rules press Tab through the page; `character-keys` presses each letter
 and digit and `on-input` changes each select. `{ rules }` runs a subset.
 ---
  .changeset/web-to-be-accessible.md            |   12 +
- docs/reference/expect.mdx                     |  115 +
+ docs/reference/expect.mdx                     |  118 +
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   33 +
- packages/web/src/accessibility.ts             | 2285 +++++++++++++++++
- packages/web/src/browser.ts                   |   35 +
+ packages/web/src/accessibility.ts             | 2534 +++++++++++++++++
+ packages/web/src/browser.ts                   |   46 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   |  930 +++++++
+ .../tests/integration/accessibility.test.ts   | 1049 +++++++
  .../skills/e2e/references/writing-tests.md    |   17 +
  skills/e2e/references/writing-tests.md        |   17 +
- 11 files changed, 3450 insertions(+), 2 deletions(-)
+ 11 files changed, 3832 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -44,7 +44,7 @@ index 000000000..5342298ca
 +
 +See https://e2e.com/docs/reference/expect#tobeaccessible for what each rule reads.
 diff --git a/docs/reference/expect.mdx b/docs/reference/expect.mdx
-index 7298c3e1e..459b2c98b 100644
+index 7298c3e1e..98afd4a36 100644
 --- a/docs/reference/expect.mdx
 +++ b/docs/reference/expect.mdx
 @@ -435,6 +435,7 @@ assertion step.
@@ -55,14 +55,16 @@ index 7298c3e1e..459b2c98b 100644
  
  Any other option key is `INVALID_ARGUMENT`, such as `ignoreCase` on
  `toHaveTitle`, which Playwright does not take either.
-@@ -480,6 +481,120 @@ await expect(context).toHaveClass(screen.locator('.card'), 'card active');
+@@ -480,6 +481,123 @@ await expect(context).toHaveClass(screen.locator('.card'), 'card active');
    element with no `class` attribute at all. Playwright's `toHaveClass('')`
    accepts both.
  
 +#### `toBeAccessible`
 +
 +Waits for the active tab to pass a WCAG 2.2 AA audit. No model is asked:
-+every rule reads the page, the keyboard, and the layout.
++every rule reads the page, the keyboard, and the layout. Chromium only: in
++Firefox and WebKit it fails with `UNSUPPORTED_CAPABILITY`, so skip it there with
++`test.skip(context.metadata.browser !== 'chromium', 'The audit is Chromium only')`.
 +
 +```ts
 +await expect(context).toBeAccessible();
@@ -72,11 +74,11 @@ index 7298c3e1e..459b2c98b 100644
 +| Rule | WCAG | Fails |
 +| --- | --- | --- |
 +| `document` | 3.1.1, 2.4.2, 1.4.4 | A page with no `lang` or a malformed one, no title, or a viewport that blocks zoom (`user-scalable=no`, `maximum-scale` under 2) |
-+| `landmarks` | 1.3.1, 2.4.1 | A page with something to get past (a `nav`, or several links before the content) and no `main` landmark and no skip link, a page of 100 words or more with no heading, and bold, larger text in a block that isn't a heading, unless a control beside it says the same |
++| `landmarks` | 1.3.1, 2.4.1 | A page with something to get past (a `nav`, or several links before the content) with no `main` landmark, no skip link, and no heading where the content begins, a page of 100 words or more with no heading, and bold, larger text in a block that isn't a heading, unless a control beside it says the same |
 +| `name` | 1.1.1, 1.3.1, 2.4.6, 3.3.2, 4.1.2 | A control or image with no accessible name, a name with no letter or digit (`×`, `−`), or a text field labelled only by its placeholder |
 +| `label-in-name` | 2.5.3 | A control whose accessible name leaves out the words shown on it, so a person who speaks those words to click it reaches nothing |
 +| `images-of-text` | 1.4.5 | An SVG `<img>` that draws two or more words as a picture (logos are left out). Raster images would need OCR and aren't read |
-+| `link-purpose` | 2.4.4 | A link whose text says nothing of where it goes, such as "click here", "more", or "więcej", when its sentence, list item, table cell with a header, and `aria-describedby` say nothing either |
++| `link-purpose` | 2.4.4 | A link whose text says nothing of where it goes, such as "click here", "more", or "więcej", when its sentence, list item, table cell with a header, `aria-describedby`, and the one heading of its card say nothing either |
 +| `structure` | 1.3.1 | A shown data table (2 or more rows of 2 or more cells) with no header cells, or a list with something other than list items in it |
 +| `state` | 4.1.2 | An `aria-expanded` that contradicts whether the element its `aria-controls` names is shown, or a role without the state ARIA requires, such as `role="switch"` with no `aria-checked` |
 +| `status-messages` | 4.1.3 | Text the page changed within 3 s of a click, key, or input, such as "added to cart" or a new total, outside any live region (`role="status"`, `aria-live`). Controls, lists the page drew again, and a message tied to a field marked invalid are left out |
@@ -87,7 +89,7 @@ index 7298c3e1e..459b2c98b 100644
 +| `keyboard` | 2.1.1, 2.1.2, 1.4.13, 2.5.7 | An element that takes a click (a click handler or a pointer cursor), shows a tooltip on hover (a help cursor, unless it is the browser's own `title` tooltip), is dragged (a grab cursor), or has a widget role, but can't take keyboard focus; a box that scrolls with nothing in it to focus; and a trap, an element neither Tab nor Shift+Tab moves off |
 +| `character-keys` | 2.1.4 | A letter, digit, `/`, or `?` key that, pressed with focus outside any field, opens a dialog, moves focus, scrolls, or changes the page |
 +| `on-input` | 3.2.2 | A select or radio button that opens a dialog, moves focus, opens a window, or leaves the page as soon as its value changes |
-+| `focus-order` | 2.4.3 | A positive `tabindex`, which moves the element ahead of the page order |
++| `focus-order` | 2.4.3 | A positive `tabindex` that moves the element ahead of the page order |
 +| `focus-visible` | 2.4.7 | A control that looks the same with and without keyboard focus: its styles, those of the boxes around and in it, and a picture of it and 8 px around it all stay the same. A text field that shows its caret passes |
 +| `focus-obscured` | 2.4.11 | A control Tab focuses while something else, such as a sticky bar or an overlay, covers it whole |
 +| `target-size` | 2.5.8 | A pointer target under 24 by 24 CSS pixels that isn't spaced 24 pixels clear of other targets. What a click reaches counts: a label or a stretched `::after` makes a target larger, and a covered or clipped neighbour isn't one |
@@ -147,16 +149,17 @@ index 7298c3e1e..459b2c98b 100644
 +- If the time runs out before the Tab walk has gone round the page, the
 +  assertion fails rather than passing on a partial walk. Give a long page a
 +  longer `timeout`.
-+- `focus-order` reports every positive `tabindex`, even where the order it
-+  gives happens to be right.
++- `focus-order` leaves out a positive `tabindex` on an open modal dialog, and
++  one that leaves Tab going in page order.
 +- The rules are tested in Chromium. On macOS, WebKit's Tab skips links by
 +  default, so the walk may see fewer controls there and pass.
 +- Wait for a redirect to finish before asserting: one that starts while the
 +  audit first reads the page may fail it with `NODE_STALE`.
 +- Thousands of small targets packed together are slow, since each is hit
 +  tested: 5,000 took about 2 s, and 20,000 up to a minute.
-+- `target-size` follows the criterion's exceptions: a link inside a sentence,
-+  and a checkbox or radio with a label are left out.
++- `target-size` follows the criterion's exceptions: a link inside a sentence, a
++  checkbox or radio with a label, and a link whose address a larger link on the
++  page leads to as well are left out.
 +- It reads the main document and every open shadow root in it, nested ones
 +  included. A slotted element is read once, against the component that draws
 +  it, and ids such as `aria-controls` are looked up in the element's own tree.
@@ -190,7 +193,7 @@ index b77f4afa6..95f57083c 100644
  
  | Member | Returns |
 diff --git a/docs/web.mdx b/docs/web.mdx
-index d2b7ad661..bb9da92dd 100644
+index d2b7ad661..0a3257ec8 100644
 --- a/docs/web.mdx
 +++ b/docs/web.mdx
 @@ -337,6 +337,39 @@ The agent and `browser` act on the active tab, which is still the first one.
@@ -226,7 +229,7 @@ index d2b7ad661..bb9da92dd 100644
 +A failure lists each finding with its WCAG criterion, the element, and a
 +selector that finds it, such as `2.1.1 keyboard: <div> "Place order" takes a
 +click but cannot take keyboard focus (at #cart > div:nth-of-type(2))`. Pass `{ rules: ['keyboard', 'focus-visible'] }` to run some
-+of the checks. It reads open shadow roots too, but not closed ones or
++of the checks. It needs Chromium. It reads open shadow roots too, but not closed ones or
 +iframes. See [`toBeAccessible`](/reference/expect#tobeaccessible) for what each
 +rule reads.
 +
@@ -235,10 +238,10 @@ index d2b7ad661..bb9da92dd 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..0514d1544
+index 000000000..03803d765
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,2285 @@
+@@ -0,0 +1,2534 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -264,8 +267,8 @@ index 000000000..0514d1544
 + * One rule of the audit:
 + * - `document`: a page with no `lang` or a malformed one, no title, or a
 + *   viewport that blocks zoom (WCAG 3.1.1, 2.4.2, 1.4.4).
-+ * - `landmarks`: a page with navigation but no `main` landmark and no skip
-+ *   link, a page of text with no heading, and text styled as a heading that is
++ * - `landmarks`: a page with navigation but no `main` landmark, no skip
++ *   link, and no heading where the content begins, a page of text with no heading, and text styled as a heading that is
 + *   not one (WCAG 1.3.1, 2.4.1).
 + * - `name`: a control or image with no accessible name, a name with no letter
 + *   or digit (`×`, `−`), or a text field with no label but its placeholder
@@ -276,8 +279,8 @@ index 000000000..0514d1544
 + *   cannot be zoomed, restyled, or read as text (WCAG 1.4.5). Raster images
 + *   would need OCR and are left out.
 + * - `link-purpose`: a link such as "click here" or "more" whose sentence,
-+ *   paragraph, list item, table cell, and description say nothing of where it
-+ *   goes either (WCAG 2.4.4).
++ *   paragraph, list item, table cell, description, and the one heading of its
++ *   card say nothing of where it goes either (WCAG 2.4.4).
 + * - `structure`: a data table with no header cells, or a list that holds
 + *   something other than list items (WCAG 1.3.1).
 + * - `state`: an `aria-expanded` that contradicts whether what it controls is
@@ -307,14 +310,15 @@ index 000000000..0514d1544
 + * - `on-input`: a select or radio button that opens a dialog, moves focus,
 + *   or leaves the page as soon as its value changes (WCAG 3.2.2). Read by
 + *   picking another option and then the first one back.
-+ * - `focus-order`: a positive `tabindex`, which moves the element ahead of the
++ * - `focus-order`: a positive `tabindex` that moves the element ahead of the
 + *   page's reading order (WCAG 2.4.3).
 + * - `focus-visible`: a control that looks the same with and without keyboard
 + *   focus, read by pressing Tab through the page (WCAG 2.4.7).
 + * - `focus-obscured`: a control Tab focuses while something else, such as a
 + *   sticky bar or an overlay, covers it whole (WCAG 2.4.11).
 + * - `target-size`: a pointer target under 24 by 24 CSS pixels that is not
-+ *   spaced 24 pixels clear of the others (WCAG 2.5.8).
++ *   spaced 24 pixels clear of the others, with no larger link to the same
++ *   address (WCAG 2.5.8).
 + * - `motion`: an animation that loops forever, or text a repeating timer
 + *   changes on its own (a rotating banner), on a page with no pause control
 + *   (WCAG 2.2.2). A timer of up to 5 s that has not run yet is waited for.
@@ -977,7 +981,87 @@ index 000000000..0514d1544
 +    // A shadow root carries its own <style>, which nobody reads.
 +    return node instanceof Element && !node.matches('style, script, template') ? childrenOf(node).map(textOf).join('') : '';
 +  };
++  /** The elements an attribute of `from` names by id, which count in its own tree only. */
++  const named = (from: Element, ids: string | null): Element[] =>
++    (ids ?? '').split(/\s+/).map((id) => (from.getRootNode() as Document | ShadowRoot).getElementById(id)).filter((target) => target !== null);
++  /**
++   * Letters and digits only: a speech user says words, not dots, so "Rower Sprawdź" is in "Rower. Sprawdź". An "and" may be
++   * drawn "&" or "+", and the sign in a size as in "100x135 cm" is no word.
++   */
++  const words = (text: string) => text.toLowerCase().replace(/(?<=[\p{L}\p{N}])(\s*&\s*|\s+\+\s+)(?=\p{L})|(?<![\p{L}\p{N}])(and|und|oraz|i)(?![\p{L}\p{N}])/gu, ' and ').replace(/(?<=\d)\s*[x×]\s*(?=\d)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
 +  return {
++    words,
++    /** Where a link leads, whatever place on that page it names; undefined for what is no link to a page or to a place on this one. */
++    address: (element: Element): string | undefined => {
++      if (!(element instanceof HTMLAnchorElement) || !/^https?:$/.test(element.protocol) || element.getAttribute('href') === '#') return undefined;
++      const [page] = element.href.split('#');
++      return page === location.href.split('#')[0] ? element.href : page;
++    },
++    /** What a control shows, when its accessible name leaves out the label in it; undefined when the name has it. `sources` hold the text: the control, or its labels. */
++    unsaidLabel: (element: Element, accessibleName: string, sources: Element[] = [element]): string | undefined => {
++      const name = words(accessibleName);
++      if (name === '') return undefined;
++      type Line = { block: Element; parts: { text: string; parent: Element }[] };
++      /** The runs of text a person reads, grouped by the block that lays them out; pictures and icon fonts are no text. */
++      const lines: Line[] = [];
++      const visit = (parent: Element, block: Element) => {
++        const style = getComputedStyle(parent);
++        const { width, height } = parent.getBoundingClientRect();
++        // A box of a pixel or less holds text for screen readers only.
++        const seen = style.display === 'contents' || (width > 1 && height > 1 && style.visibility !== 'hidden' && Number(style.opacity) > 0 && !/icon|symbol/i.test(style.fontFamily.split(',')[0]!));
++        for (const child of childrenOf(parent)) {
++          if (child instanceof Element) {
++            if (child.matches('[aria-hidden=true], svg, img, picture, canvas, video, figure, [role=img], script, style, template')) continue;
++            visit(child, /^(inline|contents)$/.test(getComputedStyle(child).display) ? block : child);
++          } else if (child.nodeType === Node.TEXT_NODE && seen && (child.textContent ?? '').trim() !== '') {
++            const part = { text: child.textContent!, parent };
++            const last = lines.at(-1);
++            if (last?.block === block) last.parts.push(part);
++            else lines.push({ block, parts: [part] });
++          }
++        }
++      };
++      if (element instanceof HTMLInputElement && /^(submit|button|reset)$/.test(element.type)) lines.push({ block: element, parts: [{ text: element.value, parent: element }] });
++      else for (const source of sources) visit(source, source);
++      // A count, a price, or a one-letter symbol such as "x" is no label to say.
++      const label = (text: string) => (text.replace(/\d[\d\s.,]*\p{L}{0,3}(?!\p{L})/gu, '').match(/\p{L}/gu)?.length ?? 0) >= 2;
++      const inName = (text: string) => name.includes(words(text));
++      const said = (line: Line) => line.parts.map(({ text }) => text).join(' ');
++      const missing = lines.filter((line) => !inName(said(line))).flatMap((line) => line.parts.filter(({ text }) => label(text) && !inName(text)));
++      if (missing.length === 0) return undefined;
++      // A card named by its heading may also hold a description or a drawing of a screen, which nobody says to open it.
++      // More than six words on end, or three texts and more, is taken for one.
++      if (lines.some((line) => line.parts.some(({ text }) => label(text) && inName(text))) && (missing.length >= 3 || missing.every(({ text }) => text.trim().split(/\s+/).length > 6))) return undefined;
++      // Named by its title, a line of its own, word for word: brand, price, and ribbon describe it. A button drawn below the title is one more label.
++      const title = lines.findIndex((line) => words(said(line)) === name);
++      const drawnButton = (from: Element): boolean => {
++        for (let node: Element | null = from; node !== null && node !== element && !contains(node, lines[title]!.block); node = parentOf(node)) {
++          const style = getComputedStyle(node);
++          const clear = /^(transparent|rgba\(.*, 0\))$/;
++          if (Number.parseFloat(style.paddingLeft) >= 4 && (!clear.test(style.backgroundColor) || (Number.parseFloat(style.borderTopWidth) > 0 && !clear.test(style.borderTopColor)))) return true;
++        }
++        return false;
++      };
++      if (title >= 0 && !lines.slice(title + 1).some((line) => line.parts.some((part) => missing.includes(part) && drawnButton(part.parent)))) return undefined;
++      return lines.map(said).join(' ').replace(/\s+/g, ' ').trim();
++    },
++    /** Whether a control the reader finds no name for has one: from what it owns or its label's own `aria-label`, as browsers say it, or in an `<article>`, which Chromium alone leaves out. */
++    namedOtherwise: (element: Element): boolean => {
++      const said = (part: Element) => part.checkVisibility() && textOf(part).trim() !== '';
++      const byContent = element.matches('a, button, [role=button], [role=link], [role=tab], [role=menuitem], [role=option]');
++      return [...(element as HTMLInputElement).labels ?? []].some((label) => (label.getAttribute('aria-label') ?? '').trim() !== '')
++        || (byContent && ([...element.querySelectorAll('article')].some(said) || named(element, element.getAttribute('aria-owns')).some(said)));
++    },
++    /** Whether a picture with no name is drawn in a control that has one, as `nameOf` reads it, which stands for all the control holds. */
++    drawnInNamed: (element: Element, nameOf: (control: Element) => string): boolean => {
++      const control = closest(parentOf(element), 'button, a[href], [role=button], [role=link], [role=tab], [role=checkbox], [role=radio], [role=switch], [role=option], [role=menuitem]');
++      // An <img> with no alt in a link may be read by its file name; an icon drawn as <svg> or role=img is passed over.
++      if (control !== null) return nameOf(control).trim() !== '' && (control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby') || !element.matches('img') || !control.matches('a[href], [role=link]'));
++      // A plain box that takes focus says the few words in it, and the arrow beside them is drawn.
++      const box = closest(parentOf(element), '[tabindex="0"]:not([role])');
++      const text = box === null || element.matches('img') ? '' : textOf(box).trim();
++      return /\p{L}{2}/u.test(text) && text.split(/\s+/).length <= 6;
++    },
 +    /** An element as findings name it: `role "name"`, or its tag and text. `node` is what the reader says of it. */
 +    describe: (element: Element, node: { role: string | null; name: string | null } | null): string => {
 +      const name = node?.name ?? '';
@@ -999,9 +1083,7 @@ index 000000000..0514d1544
 +    textOf,
 +    queryAll: <E extends Element = Element>(from: Element, selector: string): E[] =>
 +      (plain() ? [...from.querySelectorAll<E>(selector)] : descendants(from).filter((element): element is E => element.matches(selector))),
-+    /** The elements an attribute of `from` names by id, which count in its own tree only. */
-+    named: (from: Element, ids: string | null): Element[] =>
-+      (ids ?? '').split(/\s+/).map((id) => (from.getRootNode() as Document | ShadowRoot).getElementById(id)).filter((target) => target !== null),
++    named,
 +    /** The element with focus itself, not the host the document answers with. */
 +    activeElement: (): Element | null => {
 +      let active = document.activeElement;
@@ -1114,6 +1196,9 @@ index 000000000..0514d1544
 +  const describe = (element: Element) => dom.describe(element, semantics(element));
 +  const add = (rule: AccessibilityRule, wcag: string, element: Element, detail: string) => findings.push({ rule, wcag, element: describe(element), detail, selector: locate(element, dom.roots, dom.places) });
 +  const shown = (element: Element) => semantics(element)?.states.hidden === false;
++  const shownIn = (selector: string) => dom.queryAll(document.body, selector).filter(shown);
++  const HEADING = 'h1, h2, h3, h4, h5, h6, [role=heading]';
++  const DIALOG = 'dialog[open], [role=dialog], [role=alertdialog], [aria-modal=true]';
 +  const focusable = (element: Element) => element instanceof HTMLElement && element.tabIndex >= 0 && !(element as HTMLButtonElement).disabled;
 +  const pointer = (element: Element) => getComputedStyle(element).cursor === 'pointer';
 +  const help = (element: Element) => getComputedStyle(element).cursor === 'help';
@@ -1129,6 +1214,16 @@ index 000000000..0514d1544
 +    let opacity = 1;
 +    for (let node: Element | null = element; node !== null; node = dom.parentOf(node)) opacity *= Number(getComputedStyle(node).opacity);
 +    return opacity;
++  };
++  /** Whether a parent's clipped box leaves an element out: a slide waiting its turn, a field in a box folded to nothing. */
++  const clippedAway = (element: Element): boolean => {
++    const box = element.getBoundingClientRect();
++    for (let node = dom.parentOf(element); node !== null && node !== document.body; node = dom.parentOf(node)) {
++      const outer = getComputedStyle(node);
++      const r = node.getBoundingClientRect();
++      if (/hidden|clip/.test(outer.overflowX + outer.overflowY) && (box.right <= r.left || box.left >= r.right || box.bottom <= r.top || box.top >= r.bottom)) return true;
++    }
++    return false;
 +  };
 +  /** Whether a part of the page is switched off: it holds controls, and every one of them is disabled. */
 +  const switchedOff = (group: Element) => {
@@ -1227,7 +1322,9 @@ index 000000000..0514d1544
 +      orderOf.set(candidate, order);
 +      const picture = candidate.matches('img, picture, video, canvas, svg image');
 +      const style = getComputedStyle(candidate);
-+      if (!picture && (style.position === 'static' || (style.backgroundImage === 'none' && (rgba(style.backgroundColor)?.[3] ?? 1) === 0))) return [];
++      // A field is drawn under the label laid over it, positioned or not.
++      const under = style.position !== 'static' || candidate.matches('input, select, textarea');
++      if (!picture && (!under || (style.backgroundImage === 'none' && (rgba(style.backgroundColor)?.[3] ?? 1) === 0))) return [];
 +      return painted(candidate) ? [{ element: candidate, box: candidate.getBoundingClientRect(), order, z: Number(style.zIndex) || 0, picture }] : [];
 +    });
 +    let solid: Element | null = null;
@@ -1278,17 +1375,25 @@ index 000000000..0514d1544
 +  const history = Reflect.get(window, Symbol.for(arg.historyKey)) as AccessibilityHistory | undefined;
 +  // The page's real clock, even with `context.clock` installed.
 +  const sleep = (ms: number) => history?.sleep(ms) ?? new Promise<void>((resolve) => { setTimeout(resolve, ms); });
-+  /** Letters and digits only: a speech user says words, not dots, so "Rower Sprawdź" is in "Rower. Sprawdź". An "and" may be drawn "&" or "+". */
-+  const words = (text: string) => text.toLowerCase().replace(/(?<=[\p{L}\p{N}])(\s*&\s*|\s+\+\s+)(?=\p{L})|(?<![\p{L}\p{N}])(and|und|oraz|i)(?![\p{L}\p{N}])/gu, ' and ').replace(/[^\p{L}\p{N}]+/gu, '');
++  const { words } = dom;
 +  /** The control that takes its name from a text (`aria-labelledby`): that text is part of the control for the person who clicks it. */
 +  const namedBy = new Map(dom.queryAll(document.body, '[aria-labelledby]').filter(focusable).flatMap((control) => dom.named(control, control.getAttribute('aria-labelledby')).map((text) => [text, control] as const)));
 +  /** Brings elements into view and, at the end, puts every box it scrolled back. */
 +  const scrolling = () => {
 +    const held = new Map<Element, [number, number]>();
 +    return {
-+      show: (element: Element, block: 'start' | 'center' = 'center') => {
-+        for (let node = dom.parentOf(element); node !== null && !held.has(node); node = dom.parentOf(node)) held.set(node, [node.scrollLeft, node.scrollTop]);
++      show: (element: Element, block: 'start' | 'center' = 'center', sideways = true) => {
++        // Another slide of the same row may have pulled it along.
++        if (!sideways) for (const [node, [left]] of held) if (node.scrollLeft !== left && dom.contains(node, element)) node.scrollTo({ left, behavior: 'instant' });
++        const { left, right } = element.getBoundingClientRect();
++        const still: [Element, number][] = [];
++        for (let node = dom.parentOf(element); node !== null; node = dom.parentOf(node)) {
++          if (!held.has(node)) held.set(node, [node.scrollLeft, node.scrollTop]);
++          const box = node.getBoundingClientRect();
++          if (!sideways && left < box.right && right > box.left) still.push([node, node.scrollLeft]);
++        }
 +        element.scrollIntoView({ behavior: 'instant', block, inline: 'center' });
++        for (const [node, at] of still) if (node.scrollLeft !== at) node.scrollTo({ left: at, behavior: 'instant' });
 +      },
 +      restore: () => {
 +        for (const [node, [left, top]] of held) if (node.scrollLeft !== left || node.scrollTop !== top) node.scrollTo({ left, top, behavior: 'instant' });
@@ -1301,7 +1406,7 @@ index 000000000..0514d1544
 +  };
 +  // By the start of its name, so that a "Bus stop map" is none.
 +  const pausable = dom.queryAll(document.body, 'button, [role=button], [role=switch], input[type=checkbox]')
-+    .some((control) => /^\P{L}*((play|start)\P{L}+)?(pause|stop|wstrzymaj|zatrzymaj|((turn off|toggle|disable|reduce|wyłącz|ogranicz)\s+)?(animations?|motion|animacj\p{L}*|ruch))(?!\p{L})/iu.test(semantics(control)?.name ?? dom.textOf(control)));
++    .some((control) => /^\P{L}*((play|start)\P{L}+)?(paus\p{L}*|mettre en pause|anhalten|detener|stop|wstrzymaj|zatrzymaj|((turn off|toggle|disable|reduce|wyłącz|ogranicz)\s+)?(animations?|motion|animacj\p{L}*|ruch))(?!\p{L})/iu.test(semantics(control)?.name ?? dom.textOf(control)));
 +  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 +  // Fields a person fills in, and what each collects by its name or id.
 +  const TYPED = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea';
@@ -1349,18 +1454,20 @@ index 000000000..0514d1544
 +  }
 +
 +  if (arg.rules.includes('focus-order')) {
-+    for (const element of all) {
-+      if (!(element instanceof HTMLElement) || element.tabIndex <= 0 || !element.hasAttribute('tabindex') || !shown(element)) continue;
++    const stops = all.filter((element): element is HTMLElement => focusable(element) && shown(element));
++    // Tab takes the positive ones first, from the lowest up; where that is the page order, nothing is moved.
++    const order = stops.toSorted((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity) || 0);
++    const moved = order.some((stop, index) => stop !== stops[index]);
++    for (const element of moved ? stops : []) {
++      // An open modal dialog comes first by right: what is behind it is out of reach.
++      if (element.tabIndex <= 0 || element.matches('dialog:modal, [aria-modal=true]')) continue;
 +      add('focus-order', '2.4.3', element, `has tabindex=${element.tabIndex}, which moves it ahead of the page order`);
 +    }
 +  }
 +
 +  if (arg.rules.includes('name')) {
-+    const namedAbove = (element: Element): boolean => {
-+      const control = dom.closest(dom.parentOf(element), 'button, a[href], [role=button], [role=link], [role=tab], [role=checkbox], [role=radio], [role=switch], [role=option], [role=menuitem]');
-+      if (control === null || (semantics(control)?.name ?? '').trim() === '') return false;
-+      return control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby') || !control.matches('a[href], [role=link]');
-+    };
++    // While a modal dialog holds back the whole page behind it, `inert` says nothing of the page itself.
++    const heldBack = shownIn(DIALOG).length > 0 && !shownIn(NATIVE).some((control) => dom.closest(control, `[inert], ${DIALOG}`) === null);
 +    /** W3C technique G167: the button right beside a field labels it, as "Search" does. A label that came out empty is a slip of its own. */
 +    const besideItsButton = (field: Element, name: string): boolean => {
 +      if (((field as HTMLInputElement).labels?.length ?? 0) > 0) return false;
@@ -1379,12 +1486,13 @@ index 000000000..0514d1544
 +      if (!WIDGETS.has(node.role) && node.role !== 'image') continue;
 +      // An icon hidden from assistive technology needs no name: the control around it carries one.
 +      if (dom.closest(element, '[aria-hidden=true]') !== null) continue;
++      if (!heldBack && dom.closest(element, '[inert]') !== null) continue;
 +      // An inline <svg> with no role and no <title> is drawn, not said: screen readers pass over it, as axe does.
 +      if (element instanceof SVGSVGElement && !element.hasAttribute('role') && element.querySelector(':scope > title') === null) continue;
 +      const name = (node.name ?? '').trim();
 +      if (wrapsField(element)) continue;
 +      // What a named button holds is not read out: its name stands for all of it.
-+      if (name === '' && node.role === 'image' && namedAbove(element)) continue;
++      if (name === '' && (node.role === 'image' ? dom.drawnInNamed(element, (control) => semantics(control)?.name ?? '') : dom.namedOtherwise(element))) continue;
 +      if (name === '') add('name', node.role === 'image' ? '1.1.1' : '4.1.2', element, node.role === 'image' ? 'has no text alternative' : 'has no accessible name');
 +      else if (!/[\p{L}\p{N}]/u.test(name)) add('name', '2.4.6, 4.1.2', element, `is named only ${JSON.stringify(name)}, which says nothing of what it does`);
 +      else if (FIELDS.has(node.role) && node.labels === null && !element.getAttribute('title') && !besideItsButton(element, name)) add('name', '1.3.1, 3.3.2', element, 'has no label; a placeholder is not one');
@@ -1393,28 +1501,6 @@ index 000000000..0514d1544
 +
 +  if (arg.rules.includes('label-in-name')) {
 +    const LABELLED = new Set(['button', 'link', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'checkbox', 'radio', 'switch', 'option', 'treeitem']);
-+    /** The runs of text a person reads on an element, grouped by the block that lays them out; pictures and icon fonts are no text. */
-+    const shownText = (element: Element): string[][] => {
-+      const lines: { block: Element; texts: string[] }[] = [];
-+      const visit = (parent: Element, block: Element) => {
-+        const style = getComputedStyle(parent);
-+        const rect = parent.getBoundingClientRect();
-+        // A box of a pixel or less holds text for screen readers only.
-+        const seen = style.display === 'contents' || (painted(parent) && rect.width > 1 && rect.height > 1 && !/icon|symbol/i.test(style.fontFamily.split(',')[0]!));
-+        for (const child of dom.childrenOf(parent)) {
-+          if (child instanceof Element) {
-+            if (child.matches('[aria-hidden=true], svg, img, picture, canvas, video, figure, [role=img], script, style, template')) continue;
-+            visit(child, /^(inline|contents)$/.test(getComputedStyle(child).display) ? block : child);
-+          } else if (child.nodeType === Node.TEXT_NODE && seen && (child.textContent ?? '').trim() !== '') {
-+            const last = lines.at(-1);
-+            if (last?.block === block) last.texts.push(child.textContent!);
-+            else lines.push({ block, texts: [child.textContent!] });
-+          }
-+        }
-+      };
-+      visit(element, element);
-+      return lines.map((line) => line.texts);
-+    };
 +    for (const element of all) {
 +      // A name that comes from the content holds the content.
 +      if (!element.hasAttribute('aria-label') && !element.hasAttribute('aria-labelledby')) continue;
@@ -1422,32 +1508,26 @@ index 000000000..0514d1544
 +      if (node === null || node.role === null || !LABELLED.has(node.role) || !shown(element)) continue;
 +      // What a drop-down button shows is the chosen value; its label stands beside it.
 +      if (element.getAttribute('aria-haspopup') === 'listbox') continue;
-+      const name = words(node.name ?? '');
-+      if (name === '') continue;
 +      const labels = element instanceof HTMLInputElement ? [...(element.labels ?? [])] : [];
-+      const lines = element instanceof HTMLInputElement && /^(submit|button|reset)$/.test(element.type) ? [[element.value]] : (labels.length > 0 ? labels : [element]).flatMap(shownText);
-+      // A count, a price, or a one-letter symbol such as "x" is no label to say.
-+      const label = (text: string) => (text.match(/\p{L}/gu)?.length ?? 0) >= 2;
-+      const inName = (text: string) => name.includes(words(text));
-+      const missing = lines.filter((texts) => !inName(texts.join(' '))).flatMap((texts) => texts.filter((text) => label(text) && !inName(text)));
-+      if (missing.length === 0) continue;
-+      // A card named by its heading may also hold a description or a drawing of a screen, which nobody says to open it.
-+      // More than six words on end, or three texts and more, is taken for one: "Find out more" stays a label.
-+      if (lines.flat().some((text) => label(text) && inName(text)) && (missing.length >= 3 || missing.every((text) => text.trim().split(/\s+/).length > 6))) continue;
-+      add('label-in-name', '2.5.3', element, `shows ${JSON.stringify(lines.flat().join(' ').replace(/\s+/g, ' ').trim().slice(0, 80))}, which its spoken name does not contain; start the name with the words shown`);
++      const shows = dom.unsaidLabel(element, node.name ?? '', labels.length > 0 ? labels : [element]);
++      if (shows !== undefined) add('label-in-name', '2.5.3', element, `shows ${JSON.stringify(shows.slice(0, 80))}, which its spoken name does not contain; start the name with the words shown`);
 +    }
 +  }
 +
 +  if (arg.rules.includes('landmarks')) {
-+    const shownIn = (selector: string) => dom.queryAll(document.body, selector).filter(shown);
-+    const headings = shownIn('h1, h2, h3, h4, h5, h6, [role=heading]');
++    const headings = shownIn(HEADING);
 +    if (dom.queryAll(document.documentElement, 'main, [role=main]').length === 0) {
 +      // 2.4.1 is about blocks to get past: navigation, a page header, or a run of links before the content. A skip link does that too.
-+      const content = headings[0] ?? all.find((element) => ownText(element).length >= 80 && shown(element));
++      // An announcement above the header, or one that is a link, is no content yet.
++      const header = all.findIndex((element) => element.matches('nav, [role=navigation], header, [role=banner]') && shown(element));
++      const text = all.find((element, index) => index > header && ownText(element).length >= 80 && shown(element) && dom.closest(element, `header, nav, footer, a, button, ${DIALOG}`) === null);
++      const content = headings[0] ?? text;
++      // W3C technique H69: headings from the start of the content on are a way past what comes before it.
++      const headed = headings[0] !== undefined && (text === undefined || all.indexOf(headings[0]) < all.indexOf(text) || dom.contains(headings[0], text));
 +      const before = content === undefined ? 0 : all.slice(0, all.indexOf(content)).filter((link) => link.matches('a[href]') && shown(link)).length;
 +      const skips = dom.queryAll(document.body, 'a[href]').slice(0, 3).some((link) => /^#./.test(link.getAttribute('href')!) && dom.named(link, decodeURIComponent(link.getAttribute('href')!.slice(1))).length > 0);
 +      const bypass = before >= 3 || shownIn('nav, [role=navigation], header, [role=banner]').some((block) => dom.closest(dom.parentOf(block), 'article, section, aside') === null);
-+      if (bypass && !skips) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.1', element: '<body>', detail: 'has no main landmark, so a screen reader cannot jump past the navigation to the content', selector: 'body' });
++      if (bypass && !skips && !headed) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.1', element: '<body>', detail: 'has no main landmark, so a screen reader cannot jump past the navigation to the content', selector: 'body' });
 +    }
 +    if (headings.length === 0) {
 +      // A short page has nothing to navigate; a hundred words is about where one starts to be skimmed.
@@ -1468,6 +1548,9 @@ index 000000000..0514d1544
 +      const size = Number.parseFloat(style.fontSize);
 +      // What a reader sees as a heading: a block of a few words, larger than the body text and bold.
 +      if (!/^(block|flex|grid|list-item)$/.test(style.display) || Number(style.fontWeight) < 600 || size < 18 || size < bodySize * 1.15) continue;
++      // Nor is a choice a person clicks, or a tagline right under the title of the page.
++      const above = element.localName === 'p' ? element.previousElementSibling : null;
++      if (takesClick(element) || (above !== null && dom.queryAll(above.parentElement!, 'h1').some((title) => dom.contains(above, title) && dom.textOf(title) === dom.textOf(above)))) continue;
 +      // A heading heads something: text that follows it. A logo in the page header or a lone banner line heads nothing.
 +      if (dom.closest(element, 'header, footer, nav, aside, [aria-hidden=true]') !== null) continue;
 +      // Nor is the label of a card a heading when the control beside it says the same words.
@@ -1478,59 +1561,76 @@ index 000000000..0514d1544
 +      }
 +      if (said) continue;
 +      const siblings = dom.childrenOf(dom.parentOf(element)!);
-+      if (!siblings.slice(siblings.indexOf(element) + 1).some((next) => next instanceof Element && shown(next) && dom.textOf(next).trim() !== '')) continue;
++      const next = siblings.slice(siblings.indexOf(element) + 1).find((other): other is Element => other instanceof Element && shown(other) && dom.textOf(other).trim() !== '');
++      if (next === undefined) continue;
++      // Bold words that begin a line lead into the rest of it, but for the title of a section with one link to all of it.
++      const [own, rest] = [element.getBoundingClientRect(), next.getBoundingClientRect()];
++      const links = [next, ...dom.queryAll(next, 'a[href], button')].filter((control) => control.matches('a[href], button'));
++      const below = dom.parentOf(element)!.nextElementSibling;
++      const titled = links.length === 1 && dom.textOf(links[0]!).trim() === dom.textOf(next).trim() && below !== null && shown(below);
++      if (!titled && rest.left >= own.right - 1 && rest.top < own.bottom - own.height / 2 && rest.bottom > own.top + own.height / 2) continue;
 +      add('landmarks', '1.3.1', element, 'looks like a heading but is not one, so heading navigation skips it');
 +    }
 +  }
 +
++  /** An initial standing in for a picture, as in the round badge of a person whose name is printed beside it: it says nothing the name does not. */
++  const standsForName = (element: Element, text: string): boolean => {
++    if (!/^\p{Lu}$/u.test(text)) return false;
++    let holder = dom.parentOf(element);
++    for (let depth = 0; depth < 4 && holder !== null && dom.textOf(holder).trim() === text; depth += 1) holder = dom.parentOf(holder);
++    return holder !== null && new RegExp(`^${text}\\s*${text}\\p{L}`, 'u').test(dom.textOf(holder).trim());
++  };
++  /** What is wrong with the contrast of an element's own text, or undefined. */
++  const faint = (element: Element): string | undefined => {
++    const text = ownText(element);
++    if (text === '' || !/[\p{L}\p{N}]/u.test(text) || !shown(element) || !painted(element) || standsForName(element, text)) return undefined;
++    // Text of an inactive control has no minimum, its label included. SVG text is painted with `fill`, over shapes this rule does not read.
++    if (dom.closest(element, '[disabled], [aria-disabled=true], [inert]') !== null || (element as HTMLButtonElement).disabled || element instanceof SVGElement) return undefined;
++    if ((dom.closest(element, 'label') as HTMLLabelElement | null)?.control?.matches(':disabled, [aria-disabled=true]')) return undefined;
++    const style = getComputedStyle(element);
++    // Text not on screen has no contrast: a 1 px visually-hidden label, or text pushed out of its clipped box
++    // (a text-indent that leaves only an icon showing).
++    const box = element.getBoundingClientRect();
++    if (box.width <= 1 || box.height <= 1) return undefined;
++    if (/hidden|clip/.test(style.overflowX + style.overflowY) && !dom.childrenOf(element).some((child) => {
++      if (child.nodeType !== Node.TEXT_NODE || (child.textContent ?? '').trim() === '') return false;
++      const range = document.createRange();
++      range.selectNodeContents(child);
++      return [...range.getClientRects()].some((r) => r.width > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top);
++    })) return undefined;
++    // Nor has text a parent's clipped box leaves out: a slide waiting its turn, a list of words that rolls by.
++    if (clippedAway(element)) return undefined;
++    const color = rgba(style.webkitTextFillColor || style.color);
++    // Transparent letters show what is clipped to them, a gradient as a rule.
++    if (color === undefined || color[3] === 0) return undefined;
++    const behind = backdrop(element);
++    if (behind === undefined) return undefined;
++    const opacity = opacityOf(element);
++    // Inside a transparent parent (a hidden carousel slide, a section waiting to fade in), nobody sees the text yet.
++    if (opacity === 0) return undefined;
++    // Dimmed together with the controls it belongs to, all of them disabled, it is part of an inactive one.
++    let dimmed: Element | null = opacity < 1 ? element : null;
++    while (dimmed !== null && !(Number(getComputedStyle(dimmed).opacity) < 1 && switchedOff(dimmed))) dimmed = dom.parentOf(dimmed);
++    if (dimmed !== null) return undefined;
++    const ratios = behind.map((under) => {
++      const fore = blend([color[0], color[1], color[2], color[3] * opacity], under);
++      const [light, dark] = [luminance(fore), luminance(under)].toSorted((a, b) => b - a) as [number, number];
++      return (light + 0.05) / (dark + 0.05);
++    });
++    const ratio = Math.max(...ratios);
++    const size = Number.parseFloat(style.fontSize);
++    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
++    const needed = large ? 3 : 4.5;
++    return ratio >= needed ? undefined : `has contrast ${ratio.toFixed(2)}:1, under ${needed}:1 (${style.webkitTextFillColor || style.color} on ${behind.length > 1 ? 'a gradient, at best ' : ''}rgb(${behind[ratios.indexOf(ratio)]!.map(Math.round).join(', ')}))`;
++  };
++  /** Dimmed text that fails. A page may light it up once it is scrolled to, or be in the middle of a fade, so it is looked at again. */
++  const dim = new Map<Element, { problem: string; opacity: number }>();
 +  if (arg.rules.includes('contrast')) {
 +    for (const element of all) {
-+      const text = ownText(element);
-+      if (text === '' || !/[\p{L}\p{N}]/u.test(text) || !shown(element) || !painted(element)) continue;
-+      // Text of an inactive control has no minimum, its label included. SVG text is painted with `fill`, over shapes this rule does not read.
-+      if (dom.closest(element, '[disabled], [aria-disabled=true], [inert]') !== null || (element as HTMLButtonElement).disabled || element instanceof SVGElement) continue;
-+      if ((dom.closest(element, 'label') as HTMLLabelElement | null)?.control?.matches(':disabled, [aria-disabled=true]')) continue;
-+      const style = getComputedStyle(element);
-+      // Text not on screen has no contrast: a 1 px visually-hidden label, or text pushed out of its clipped box
-+      // (a text-indent that leaves only an icon showing).
-+      const box = element.getBoundingClientRect();
-+      if (box.width <= 1 || box.height <= 1) continue;
-+      if (/hidden|clip/.test(style.overflowX + style.overflowY) && !dom.childrenOf(element).some((child) => {
-+        if (child.nodeType !== Node.TEXT_NODE || (child.textContent ?? '').trim() === '') return false;
-+        const range = document.createRange();
-+        range.selectNodeContents(child);
-+        return [...range.getClientRects()].some((r) => r.width > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top);
-+      })) continue;
-+      // Nor has text a parent's clipped box leaves out: a slide waiting its turn, a list of words that rolls by.
-+      let clipped = false;
-+      for (let node = dom.parentOf(element); node !== null && node !== document.body && !clipped; node = dom.parentOf(node)) {
-+        const outer = getComputedStyle(node);
-+        const r = node.getBoundingClientRect();
-+        clipped = /hidden|clip/.test(outer.overflowX + outer.overflowY) && (box.right <= r.left || box.left >= r.right || box.bottom <= r.top || box.top >= r.bottom);
-+      }
-+      if (clipped) continue;
-+      const color = rgba(style.webkitTextFillColor || style.color);
-+      // Transparent letters show what is clipped to them, a gradient as a rule.
-+      if (color === undefined || color[3] === 0) continue;
-+      const behind = backdrop(element);
-+      if (behind === undefined) continue;
-+      const opacity = opacityOf(element);
-+      // Inside a transparent parent (a hidden carousel slide, a section waiting to fade in), nobody sees the text yet.
-+      if (opacity === 0) continue;
-+      // Dimmed together with the controls it belongs to, all of them disabled, it is part of an inactive one.
-+      let dimmed: Element | null = opacity < 1 ? element : null;
-+      while (dimmed !== null && !(Number(getComputedStyle(dimmed).opacity) < 1 && switchedOff(dimmed))) dimmed = dom.parentOf(dimmed);
-+      if (dimmed !== null) continue;
-+      const ratios = behind.map((under) => {
-+        const fore = blend([color[0], color[1], color[2], color[3] * opacity], under);
-+        const [light, dark] = [luminance(fore), luminance(under)].toSorted((a, b) => b - a) as [number, number];
-+        return (light + 0.05) / (dark + 0.05);
-+      });
-+      const ratio = Math.max(...ratios);
-+      const size = Number.parseFloat(style.fontSize);
-+      const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-+      const needed = large ? 3 : 4.5;
-+      if (ratio < needed) add('contrast', '1.4.3', element, `has contrast ${ratio.toFixed(2)}:1, under ${needed}:1 (${style.webkitTextFillColor || style.color} on ${behind.length > 1 ? 'a gradient, at best ' : ''}rgb(${behind[ratios.indexOf(ratio)]!.map(Math.round).join(', ')}))`);
++      const problem = faint(element);
++      if (problem === undefined) continue;
++      if (opacityOf(element) < 1) dim.set(element, { problem, opacity: opacityOf(element) });
++      else add('contrast', '1.4.3', element, problem);
 +    }
 +  }
 +
@@ -1566,6 +1666,8 @@ index 000000000..0514d1544
 +    }
 +  }
 +
++  const FOREVER = 'moves forever and the page has no control to pause it';
++  const waiting: Element[] = [];
 +  if (arg.rules.includes('motion')) {
 +    if (!pausable && !reduced) {
 +      const seen = new Set<Element>();
@@ -1577,15 +1679,19 @@ index 000000000..0514d1544
 +        const changes = animation.effect instanceof KeyframeEffect ? animation.effect.getKeyframes().flatMap((frame) => Object.keys(frame)) : [];
 +        // Drawn at opacity 0 all along, it moves for nobody.
 +        if (pseudo !== null && !changes.includes('opacity') && Number(getComputedStyle(target, pseudo).opacity) === 0) continue;
-+        if (!painted(target) || dom.closest(target, '[role=progressbar], [role=status], [aria-busy=true]') !== null) continue;
++        if (!painted(target) || opacityOf(target) === 0 || dom.closest(target, '[role=progressbar], [role=status], [aria-busy=true]') !== null) continue;
 +        const rect = target.getBoundingClientRect();
++        // Parked beyond the top or the left edge, it is where nobody can scroll to.
++        if (rect.right + window.scrollX <= 0 || rect.bottom + window.scrollY <= 0) continue;
 +        // A spinner is small and says something is loading; motion that needs a pause is larger.
 +        if (rect.width < 48 && rect.height < 48) continue;
 +        // So is a skeleton: a blank box that only pulses or shimmers until the content it stands for replaces it.
 +        const blank = dom.textOf(target).trim() === '' && dom.queryAll(target, 'img, svg, video, canvas, picture').length === 0;
 +        if (blank && changes.every((key) => /^(offset|computedOffset|easing|composite|opacity|background|color|filter)/.test(key))) continue;
 +        seen.add(target);
-+        add('motion', '2.2.2', target, 'moves forever and the page has no control to pause it');
++        // Nor does a sign that turns only until its part of the page is scrolled to and loads.
++        if (blank && !inView(target)) waiting.push(target);
++        else add('motion', '2.2.2', target, FOREVER);
 +      }
 +    }
 +  }
@@ -1612,17 +1718,19 @@ index 000000000..0514d1544
 +      const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = context.measureText('x');
 +      return up > 0 ? up / (up + down) : 0.8;
 +    };
-+    /** Whether a click on a text opens a link: one around it or in it, one named by it, or one laid over it, as on a card. */
++    /** Whether a click on a text opens a link: one around it or in it, one named by it, or one laid over it, as on a card. The title of a card links to the whole of its teaser too. */
 +    const linked = (element: Element): boolean => {
 +      if (dom.closest(element, 'a[href], [role=link]') !== null || dom.queryAll(element, 'a[href], [role=link]').length > 0 || namedBy.get(element)?.matches('a[href]')) return true;
 +      const box = element.getBoundingClientRect();
 +      let card = dom.parentOf(element);
 +      for (let depth = 0; depth < 6 && card !== null && !card.matches('body, main, [role=main]'); depth += 1, card = dom.parentOf(card)) {
 +        if (dom.childrenOf(card).some((child) => {
-+          if (!(child instanceof Element) || !child.matches('a[href]') || getComputedStyle(child).position !== 'absolute') return false;
++          if (!(child instanceof Element) || !child.matches('a[href], [role=link]') || getComputedStyle(child).position !== 'absolute') return false;
 +          const over = child.getBoundingClientRect();
 +          return over.left <= box.left + 1 && over.right >= box.right - 1 && over.top <= box.top + 1 && over.bottom >= box.bottom - 1;
 +        })) return true;
++        const titles = dom.queryAll(card, HEADING).filter((title) => title !== element);
++        if (titles.length > 0) return titles.length === 1 && (dom.closest(titles[0]!, 'a[href]') !== null || dom.queryAll(titles[0]!, 'a[href]').length > 0);
 +      }
 +      return false;
 +    };
@@ -1673,22 +1781,34 @@ index 000000000..0514d1544
 +      const headers = cell === null || row === null || row === undefined ? [] : [...row.querySelectorAll(':scope > th'), ...dom.closest(cell, 'table')?.querySelectorAll(`tr:first-child > th:nth-child(${cell.cellIndex + 1})`) ?? []].filter((header) => header !== cell);
 +      return [...dom.named(element, element.getAttribute('aria-describedby')).map(dom.textOf), line === null ? '' : around(line, true), unit === null ? '' : around(unit, false), ...headers.map(dom.textOf)].join(' ');
 +    };
++    const spoken = (element: Element) => (semantics(element)?.name ?? '').toLowerCase().replace(/[\s.…:!»›>→]+$/u, '').replace(/\s+/g, ' ').trim();
++    /** W3C technique H80: the heading of the card a link is in says what it is about, unless the card has several such links. */
++    const headed = (element: Element): boolean => {
++      let card = dom.parentOf(element);
++      for (let depth = 0; depth < 6 && card !== null && !card.matches('body, main, [role=main]'); depth += 1, card = dom.parentOf(card)) {
++        const headings = dom.queryAll(card, HEADING).filter(shown);
++        if (headings.length === 0) continue;
++        return headings.length === 1 && dom.textOf(headings[0]!).trim() !== '' && (headings[0]!.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
++          && dom.queryAll(card, 'a[href], [role=link]').filter((link) => shown(link) && GENERIC.test(spoken(link))).length === 1;
++      }
++      return false;
++    };
 +    for (const element of all) {
 +      const node = semantics(element);
 +      if (node?.role !== 'link' || node.states.hidden) continue;
-+      const name = (node.name ?? '').toLowerCase().replace(/[\s.…:!»›>→]+$/u, '').replace(/\s+/g, ' ').trim();
++      const name = spoken(element);
 +      // "More" may be what the section it jumps to is called.
 +      const href = element.getAttribute('href') ?? '';
 +      const target = /^#./.test(href) ? dom.named(element, decodeURIComponent(href.slice(1)))[0] : undefined;
 +      if (target !== undefined && [target, ...dom.queryAll(target, 'h1, h2, h3, h4, h5, h6, [role=heading]').slice(0, 1)].some((heading) => words(dom.textOf(heading)) === words(name))) continue;
-+      if (GENERIC.test(name) && !/\p{L}{2}/u.test(context(element))) add('link-purpose', '2.4.4', element, 'says nothing of where it goes, and neither does the text around it; name the destination in the link');
++      if (GENERIC.test(name) && !/\p{L}{2}/u.test(context(element)) && !headed(element)) add('link-purpose', '2.4.4', element, 'says nothing of where it goes, and neither does the text around it; name the destination in the link');
 +    }
 +  }
 +
 +  if (arg.rules.includes('structure')) {
 +    for (const table of dom.queryAll<HTMLTableElement>(document.body, 'table')) {
 +      if (!shown(table) || /^(presentation|none)$/.test(table.getAttribute('role') ?? '')) continue;
-+      const rows = [...table.rows].filter((row) => row.cells.length > 1);
++      const rows = [...table.rows].filter((row) => row.cells.length > 1 && shown(row));
 +      if (rows.length < 2 || table.querySelector('th, [role=columnheader], [role=rowheader]') !== null) continue;
 +      const first = [...(rows[0]?.cells ?? [])].map((cell) => (cell.textContent ?? '').trim()).join(' | ').slice(0, 60);
 +      findings.push({ rule: 'structure', wcag: '1.3.1', element: `<table> starting ${JSON.stringify(first)}`, detail: `is a ${rows.length}-row data table with no header cells, so a screen reader cannot say which column a value is in`, selector: locate(table, dom.roots, dom.places) });
@@ -1717,7 +1837,7 @@ index 000000000..0514d1544
 +    for (const element of dom.queryAll(document.body, '[role]')) {
 +      const role = element.getAttribute('role')!.trim().toLowerCase().split(/\s+/)[0]!;
 +      const [state, native] = Object.hasOwn(REQUIRED, role) ? REQUIRED[role]! : [];
-+      if (state === undefined || native === undefined || element.hasAttribute(state) || element.matches(native) || !shown(element)) continue;
++      if (state === undefined || native === undefined || element.hasAttribute(state) || element.matches(native) || !shown(element) || dom.closest(element, '[aria-hidden=true]') !== null) continue;
 +      // ARIA 1.1 put the role on a box around the text field, and the state on either.
 +      if (role === 'combobox' && (wrapsField(element) || dom.queryAll(element, `[${state}]`).length > 0)) continue;
 +      add('state', '4.1.2', element, `has role=${JSON.stringify(role)} but no ${state}, so a screen reader cannot tell its state`);
@@ -1730,7 +1850,7 @@ index 000000000..0514d1544
 +      // Collapsed to its first lines, or still closing, a block shows but is not open.
 +      const cut = (target: Element) => [target, ...dom.queryAll(target, '*').slice(0, 3)].some((box) => box.clientHeight >= target.clientHeight * 0.9
 +        && /hidden|clip/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight + 1);
-+      const open = controlled.some((target) => shown(target) && (expanded || !cut(target)));
++      const open = controlled.some((target) => shown(target) && (expanded || !(cut(target) || clippedAway(target))));
 +      if (open !== expanded) add('state', '4.1.2', element, `says aria-expanded=${String(expanded)}, but what it controls is ${open ? 'shown' : 'hidden'}`);
 +    }
 +  }
@@ -1883,9 +2003,62 @@ index 000000000..0514d1544
 +    return composite !== null && (focusable(composite) || holdsFocus(composite)
 +      || (composite.id !== '' && dom.queryAll(document.body, '[aria-controls], [aria-owns]').some((control) => focusable(control) && [control.getAttribute('aria-controls'), control.getAttribute('aria-owns')].some((ids) => dom.named(control, ids).includes(composite)))));
 +  };
++  /** The drawn face of a native drop-down, checkbox, or radio button that lies there or right beside it, unseen, and takes focus. */
++  const drawsControl = (element: Element): boolean => {
++    const face = element.getBoundingClientRect();
++    // Clipped by a box of no size, not by the lower edge of a folded list that ends where "show more" stands.
++    const unseen = (control: Element) => {
++      const holder = dom.parentOf(control)?.getBoundingClientRect();
++      return focusable(control) && (clippedAway(control) ? holder?.width === 0 || holder?.height === 0 : opacityOf(control) === 0);
++    };
++    const twin = /^(checkbox|radio|switch)$/.test(semantics(element)?.role ?? '') ? dom.parentOf(element) : null;
++    if (twin !== null && dom.queryAll(twin, 'input[type=checkbox], input[type=radio]').filter(unseen).length === 1 && dom.queryAll(twin, '[role=checkbox], [role=radio], [role=switch]').length === 1) return true;
++    let scope = dom.parentOf(element);
++    for (let depth = 0; depth < 3 && scope !== null; depth += 1, scope = dom.parentOf(scope)) {
++      if (dom.queryAll(scope, 'select, input[type=checkbox], input[type=radio]').some((control) => {
++        const box = control.getBoundingClientRect();
++        return unseen(control) && Math.min(face.right, box.right) - Math.max(face.left, box.left) >= Math.min(face.width, box.width) / 2
++          && Math.min(face.bottom, box.bottom) - Math.max(face.top, box.top) >= Math.min(face.height, box.height) / 2;
++      })) return true;
++    }
++    return false;
++  };
++  /** An arrow at the end of a row that is wider than its box: Tab reaches every item of the row, and the browser scrolls it to the one with focus. */
++  const movesRow = (element: Element): boolean => {
++    const arrow = element.getBoundingClientRect();
++    if (/[\p{L}\p{N}]/u.test(dom.textOf(element)) || arrow.width > 64 || arrow.height > 64) return false;
++    const [x, y] = [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2];
++    let scope = dom.parentOf(element);
++    for (let depth = 0; depth < 4 && scope !== null && !scope.matches('body, main, [role=main]'); depth += 1, scope = dom.parentOf(scope)) {
++      for (const row of dom.queryAll(scope, '*')) {
++        if (row.scrollWidth < row.clientWidth + 14 || dom.contains(row, element) || !/^(hidden|auto|scroll)$/.test(getComputedStyle(row).overflowX)) continue;
++        const box = row.getBoundingClientRect();
++        if (y < box.top || y > box.bottom || (x > box.left + 40 && x < box.right - 40)) continue;
++        let list = row;
++        while (list.childElementCount === 1) list = list.firstElementChild!;
++        const items = dom.childrenOf(list).filter((item): item is Element => item instanceof Element);
++        if (items.length > 1 && items.every((item) => dom.closest(item, '[inert], [aria-hidden=true]') === null && (focusable(item) || holdsFocus(item)))) return true;
++      }
++    }
++    return false;
++  };
++  /** Whether a click handler does no more than open the address of a link in the same card, which Tab reaches. */
++  const opensNearbyLink = (element: Element): boolean => {
++    const source = clickable(element) ? Function.prototype.toString.call((element as HTMLElement).onclick) : '';
++    const address = /\blocation(?:\.(?:href|hash))?\s*=\s*(['"])(.*?)\1/.exec(source)?.[2]?.replace(/\\u([\da-f]{4})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16))).replace(/\\/g, '');
++    if (address === undefined) return false;
++    const target = URL.parse(/location\.hash\s*=/.test(source) ? `#${address.replace(/^#/, '')}` : address, document.baseURI)?.href;
++    let card = dom.parentOf(element);
++    for (let depth = 0; depth < 4 && card !== null && !card.matches('body, main, [role=main]'); depth += 1, card = dom.parentOf(card)) {
++      if (dom.queryAll<HTMLAnchorElement>(card, 'a[href]').some((link) => link.href === target && focusable(link) && shown(link))) return true;
++    }
++    return false;
++  };
++  /** Whether a box holds focusable controls and nothing else to aim at: no words, no picture of its own. */
++  const onlyHolds = (element: Element): boolean => holdsFocus(element) && dom.childrenOf(element).every((child) =>
++    (child instanceof Element ? focusable(child) || !shown(child) || (!child.matches('img, svg, picture, canvas') && (dom.textOf(child).trim() === '' || onlyHolds(child))) : child.nodeType !== Node.TEXT_NODE || (child.textContent ?? '').trim() === ''));
 +  /** The picture or the heading of a card with one link: a bigger target for that link, which Tab reaches. */
 +  const opensTheCard = (element: Element): boolean => {
-+    const HEADING = 'h1, h2, h3, h4, h5, h6, [role=heading]';
 +    const { width, height } = element.getBoundingClientRect();
 +    const picture = dom.textOf(element).trim() === '' && width >= 48 && height >= 48 && (element.matches('picture, img') || dom.queryAll(element, 'img').length === 1);
 +    const heading = element.matches(HEADING) ? element : dom.queryAll(element, HEADING)[0];
@@ -1917,12 +2090,16 @@ index 000000000..0514d1544
 +    // Folded away, nobody can click it either.
 +    const { width, height } = element.getBoundingClientRect();
 +    if ((width === 0 || height === 0) && opacityOf(element) === 0) return undefined;
++    if (width <= 1 && height <= 1 && /hidden|clip/.test(getComputedStyle(element).overflowX)) return undefined;
 +    // A pointer cursor inherited inside a real control is the control's, which has focus of its own.
 +    if (dom.closest(dom.parentOf(element), `${NATIVE}, [tabindex]:not([tabindex^="-"])`)) return undefined;
 +    // A list that listens for clicks on behalf of the buttons in it (event delegation) is reached through those buttons,
 +    // and a strip of links that can also be dragged through its links.
-+    if (!tooltip && !widget && holdsFocus(element)) return undefined;
-+    if (besideKeyboard(element)) return undefined;
++    // Its control may wait for focus the page manages, as in a slide that is not up yet.
++    if (!tooltip && !widget && (holdsFocus(element) || dom.queryAll(element, NATIVE).some((control) => shown(control) && !control.matches(':disabled')))) return undefined;
++    // A role on a mere wrapper takes no function from the keyboard. That it is the wrong role is another matter.
++    if (widget && !clickable(element) && onlyHolds(element)) return undefined;
++    if (besideKeyboard(element) || drawsControl(element) || movesRow(element) || opensNearbyLink(element)) return undefined;
 +    if (dragged && !takesClick(element)) return ['2.1.1, 2.5.7', 'works only by dragging; give it keys and a single-click alternative'];
 +    if (tooltip && !takesClick(element)) return ['2.1.1, 1.4.13', 'shows content on hover but cannot take keyboard focus'];
 +    return ['2.1.1', widget ? 'has a widget role but cannot take keyboard focus' : 'takes a click but cannot take keyboard focus'];
@@ -1982,6 +2159,9 @@ index 000000000..0514d1544
 +      const target = element.matches(NATIVE) || (role !== null && WIDGETS.has(role)) || takesClick(element);
 +      if (!target || !shown(element) || node?.states.disabled) continue;
 +      if (dom.closest(dom.parentOf(element), NATIVE)) continue;
++      // The drawn box of a choice is no target of its own inside a label, which takes the click whole.
++      const label = /^(checkbox|radio|switch)$/.test(role ?? '') && !element.matches(NATIVE) ? dom.closest(dom.parentOf(element), 'label') : null;
++      if (label !== null && targets.some((other) => other.element === label)) continue;
 +      const style = getComputedStyle(element);
 +      // WCAG 2.5.8 exceptions: a link inside a sentence, and a control whose size the browser sets and the author left alone.
 +      // The sentence is the nearest block around the link: a link inside <b> or <i> is still inside its sentence.
@@ -2042,13 +2222,19 @@ index 000000000..0514d1544
 +    for (const box of targets) {
 +      for (let band = Math.floor((box.y - 24) / 100); band <= Math.floor((box.y + box.height + 24) / 100); band += 1) bands.set(band, [...bands.get(band) ?? [], box]);
 +    }
++    const cramped = new Set<Box>();
 +    for (const box of targets) {
 +      if (!box.small) continue;
 +      // The spacing exception: a 24 px circle on the target's center may touch no other target, nor another small target's circle.
 +      const c = center(box);
 +      const near = (bands.get(Math.floor(c.y / 100)) ?? []).filter((other) => other !== box && (distanceTo(c, other) < 12 || (other.small && Math.hypot(c.x - center(other).x, c.y - center(other).y) < 24))
 +        && !dom.contains(other.element, box.element) && !dom.contains(box.element, other.element));
-+      if (near.length > 0 && missable(box, near)) add('target-size', '2.5.8', box.element, `is ${Math.round(box.width)}x${Math.round(box.height)} px, under 24x24 and closer than 24 px to another target`);
++      if (near.length > 0 && missable(box, near)) cramped.add(box);
++    }
++    // The exception for an equivalent: another link on the page to the same address that is large enough or has the room.
++    const roomy = new Set(targets.filter((box) => !cramped.has(box)).map((box) => dom.address(box.element)));
++    for (const box of cramped) {
++      if (dom.address(box.element) === undefined || !roomy.has(dom.address(box.element))) add('target-size', '2.5.8', box.element, `is ${Math.round(box.width)}x${Math.round(box.height)} px, under 24x24 and closer than 24 px to another target`);
 +    }
 +    restore();
 +  }
@@ -2079,6 +2265,37 @@ index 000000000..0514d1544
 +        const problem = mouseOnly(element);
 +        if (problem !== undefined) add('keyboard', problem[0], element, problem[1]);
 +      }
++    }
++    restore();
++  }
++
++  if (dim.size > 0 || waiting.length > 0) {
++    const { show, restore } = scrolling();
++    const until = performance.now() + arg.waitMs;
++    const met = new Set<Element>();
++    // Three looks, as two texts that take turns fade through each other for a moment.
++    for (let look = 0; look < 3 && (dim.size > 0 || (look === 0 && waiting.length > 0)); look += 1) {
++      for (const element of [...dim.keys(), ...look === 0 ? waiting : []]) {
++        if (performance.now() > until) break;
++        // Not sideways when part of it shows, as focus would not either: a slide half in view stays as faint as it is.
++        show(element, 'center', false);
++        // A page locked under a consent window does not scroll: nobody sees what turns further down.
++        if (inView(element)) met.add(element);
++        await sleep(40);
++        if (!dim.has(element)) continue;
++        reads.clear();
++        layers = undefined;
++        // As faint as before with something new over it is no pass.
++        const settled = () => faint(element) === undefined && (opacityOf(element) !== dim.get(element)!.opacity || !shown(element));
++        if (!element.isConnected || styled('', settled)) dim.delete(element);
++      }
++      await sleep(Math.max(0, Math.min(250, until - performance.now())));
++    }
++    for (const [element, { problem }] of dim) add('contrast', '1.4.3', element, problem);
++    if (waiting.some((element) => met.has(element))) await sleep(arg.waitMs);
++    refresh();
++    for (const element of waiting) {
++      if (met.has(element) && element.isConnected && painted(element) && opacityOf(element) > 0 && element.getAnimations().some((animation) => animation.playState === 'running')) add('motion', '2.2.2', element, FOREVER);
 +    }
 +    restore();
 +  }
@@ -2186,6 +2403,32 @@ index 000000000..0514d1544
 +    return share;
 +  };
 +  /**
++   * The box a stop shares with what is drawn over it as its face, such as the field with the chosen date over its button: of the
++   * same size, with words or a value beside the stop.
++   */
++  const unitOf = (stop: Element): Element | undefined => {
++    const own = stop.getBoundingClientRect();
++    // The face of a control nobody sees itself may be a good deal larger than it.
++    const inside = dom.parentOf(stop)?.getBoundingClientRect();
++    const spare = Number(getComputedStyle(stop).opacity) === 0 || inside?.width === 0 || inside?.height === 0 ? 48 : 16;
++    const says = (part: Element) => !dom.contains(stop, part) && !dom.contains(part, stop) && ((part as HTMLInputElement).value || dom.textOf(part).trim()) && part.checkVisibility();
++    for (let node = dom.parentOf(stop), depth = 0; node !== null && depth < 3; node = dom.parentOf(node), depth += 1) {
++      const box = node.getBoundingClientRect();
++      if (box.width > 0 && box.height > 0 && Math.abs(box.width - own.width) <= spare && Math.abs(box.height - own.height) <= spare && dom.queryAll(node, '*').some(says)) return node;
++    }
++    return undefined;
++  };
++  /** Where an outlined, absolutely placed `::before` or `::after` stretches a stop beyond its own box, as over the whole of a card. */
++  const stretched = (stop: Element): Clip[] => ['::before', '::after'].flatMap((pseudo) => {
++    const style = getComputedStyle(stop, pseudo);
++    if (/^(none|normal)$/.test(style.content) || style.position !== 'absolute' || style.outlineStyle === 'none' || Number.parseFloat(style.outlineWidth) === 0) return [];
++    let holder: Element | null = stop;
++    while (holder !== null && getComputedStyle(holder).position === 'static') holder = dom.parentOf(holder);
++    const { x, y } = (holder ?? document.documentElement).getBoundingClientRect();
++    const [left, top, width, height] = [style.left, style.top, style.width, style.height].map(Number.parseFloat) as [number, number, number, number];
++    return [left, top, width, height].some(Number.isNaN) ? [] : [{ x: x + (holder?.clientLeft ?? 0) + left, y: y + (holder?.clientTop ?? 0) + top, width, height }];
++  });
++  /**
 +   * What covers a stop whole, or nothing while any of it shows: at every probe point of the part inside the viewport,
 +   * the boxes drawn above it let less than a tenth through. Points near the edges count too: a strip that shows is
 +   * enough for 2.4.11. Pointer events are switched on for the look, as a click falls through a box without them, seen or not.
@@ -2193,23 +2436,28 @@ index 000000000..0514d1544
 +  const cover = (stop: Element): Element | undefined => {
 +    const element = face(stop);
 +    const rect = element.getBoundingClientRect();
-+    const left = Math.max(rect.left, 0), right = Math.min(rect.right, window.innerWidth);
-+    const top = Math.max(rect.top, 0), bottom = Math.min(rect.bottom, window.innerHeight);
++    const visible = ({ x, y, width, height }: Clip) => ({ left: Math.max(x, 0), right: Math.min(x + width, window.innerWidth), top: Math.max(y, 0), bottom: Math.min(y + height, window.innerHeight) });
++    const { left, right, top, bottom } = visible(rect);
 +    if (right - left < 1 || bottom - top < 1) return undefined;
-+    const across = (from: number, to: number) => (to - from < 5 ? [(from + to) / 2] : [from + 2, ...[0.1, 0.3, 0.5, 0.7, 0.9].map((share) => from + (to - from) * share), to - 2]);
-+    const own = (hit: Element) => dom.contains(element, hit) || dom.contains(stop, hit) || dom.contains(hit, element);
++    const across = (from: number, to: number) => (to - from < 5 ? [(from + to) / 2] : [from + 1.5, ...[0.1, 0.3, 0.5, 0.7, 0.9].map((share) => from + (to - from) * share), to - 1.5]);
++    const itself = (hit: Element) => dom.contains(element, hit) || dom.contains(stop, hit);
++    let unit: Element | undefined;
++    const own = (hit: Element) => itself(hit) || dom.contains(hit, element) || (unit !== undefined && dom.contains(unit, hit));
 +    let found: Element | undefined;
-+    const hidden = (x: number, y: number) => {
++    const hidden = (x: number, y: number, mine: (hit: Element) => boolean) => {
 +      let through = 1;
 +      for (const hit of dom.elementsFromPoint(x, y)) {
-+        if (own(hit)) return false;
++        if (mine(hit)) return false;
 +        through *= 1 - hides(hit, element);
 +        found = hit;
 +        if (through < 0.1) return true;
 +      }
 +      return false;
 +    };
-+    const whole = () => across(left, right).every((x) => across(top, bottom).every((y) => hidden(x, y)));
++    const whole = (box: Clip, mine: (hit: Element) => boolean) => {
++      const part = visible(box);
++      return part.right - part.left < 1 || part.bottom - part.top < 1 || across(part.left, part.right).every((x) => across(part.top, part.bottom).every((y) => hidden(x, y, mine)));
++    };
 +    // Cheap first: nearly every stop has a point of its own on top.
 +    if (own(dom.elementFromPoint((left + right) / 2, (top + bottom) / 2) ?? element)) return undefined;
 +    const sheet = new CSSStyleSheet();
@@ -2217,7 +2465,8 @@ index 000000000..0514d1544
 +    const adopted = dom.roots.map((root) => ({ root, before: [...root.adoptedStyleSheets] }));
 +    for (const { root, before } of adopted) root.adoptedStyleSheets = [...before, sheet];
 +    try {
-+      if (!whole()) return undefined;
++      unit = unitOf(stop);
++      if (stretched(stop).some((box) => !whole(box, itself)) || !whole(rect, own)) return undefined;
 +      // The outermost box that is not around the stop too: the banner, not a line of its text.
 +      for (let node = found === undefined ? null : dom.parentOf(found); node !== null && !dom.contains(node, element); node = dom.parentOf(node)) found = node;
 +      return found;
@@ -2288,6 +2537,9 @@ index 000000000..0514d1544
 +    if (!same) return { at: 'next' };
 +    // No style changed: the caller pictures it with and without focus.
 +    const { x, y, width, height } = face(element).getBoundingClientRect();
++    // Under a face of its own there is nothing of it to picture, and the face may answer focus in its own way: a list that opens and stays.
++    const top = dom.elementFromPoint(x + width / 2, y + height / 2);
++    if (top !== null && !dom.contains(element, top) && !dom.contains(face(element), top) && unitOf(element) !== undefined) return { at: 'next' };
 +    return { at: 'picture', index: walk.stops.length - 1, box: { x, y, width, height } };
 +  };
 +  if (phase === 'stop') {
@@ -2525,7 +2777,7 @@ index 000000000..0514d1544
 +  return choices.map(({ field }) => ({ rule: 'on-input', wcag: '3.2.2', element: describe(field), detail: 'moves to another page as soon as its value changes; let the user confirm first', selector: locate(field, dom.roots, dom.places) }));
 +}
 diff --git a/packages/web/src/browser.ts b/packages/web/src/browser.ts
-index 8f72e5672..e2afc2df2 100644
+index 8f72e5672..208679fea 100644
 --- a/packages/web/src/browser.ts
 +++ b/packages/web/src/browser.ts
 @@ -37,6 +37,7 @@ import {
@@ -2553,7 +2805,7 @@ index 8f72e5672..e2afc2df2 100644
  }
  
  /**
-@@ -936,6 +947,30 @@ export function createBrowser(surface: PlaywrightSurface, step: EngineStepFactor
+@@ -936,6 +947,41 @@ export function createBrowser(surface: PlaywrightSurface, step: EngineStepFactor
            });
          },
        ),
@@ -2562,14 +2814,25 @@ index 8f72e5672..e2afc2df2 100644
 +        async (call, options) => {
 +          validate('toBeAccessible', options, ['rules', 'timeout']);
 +          const rules = accessibilityRules(`${prefix}toBeAccessible`, options);
++          // Elsewhere the rules take some focus rings for missing and miss some barriers.
++          if (surface.browserName !== 'chromium') {
++            throw new EngineError('UNSUPPORTED_CAPABILITY', `${prefix}toBeAccessible requires the chromium browser, got "${surface.browserName}"`, { retryable: false });
++          }
 +          // The last read the budget cut short saw only part of the page, so the failure shows the last one that finished,
 +          // or what the first one had found when it was cut short.
 +          let finished: string | undefined;
 +          let earlier: Awaited<ReturnType<typeof auditAccessibility>> | undefined;
 +          let sofar: typeof earlier;
++          let running: Promise<unknown> = Promise.resolve();
 +          await poll(call, what('toBeAccessible'), `no accessibility findings (${rules.join(', ')})`, async (read) => {
 +            const audit = await surface.guard(read, 'accessibility audit', (operation) =>
-+              surface.onTab(operation, ({ page }) => auditAccessibility(page, rules, operation, earlier, (found) => { sofar = found; }))).catch((cause: unknown) => {
++              surface.onTab(operation, ({ page }) => {
++                const started = auditAccessibility(page, rules, operation, earlier, (found) => { sofar = found; });
++                running = started;
++                return started;
++              })).catch(async (cause: unknown) => {
++              // Cut short, the audit still gives focus and scroll back: later, it would take them from the test's next step.
++              await withTimeout(running, 2_000, () => new Error('the audit is still running')).catch(() => undefined);
 +              // A read slower than its budget ran into the deadline: fail with what is known.
 +              const known = earlier ?? sofar;
 +              if (known === undefined || !(cause instanceof EngineError) || cause.code !== 'OPERATION_TIMEOUT') throw cause;
@@ -2618,10 +2881,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..21eff82ea
+index 000000000..f977c577a
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,930 @@
+@@ -0,0 +1,1049 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -2863,7 +3126,7 @@ index 000000000..21eff82ea
 +    const page = surfaceOf(handle)!.page();
 +    await page.setContent(`<!doctype html><html lang="en"><title>Sticky</title>
 +      <style>:focus-visible { outline: 3px solid #000 } .bar { position: fixed; bottom: 0; left: 0; right: 0; height: 80px; background: #fff }</style>
-+      <div style="height: 2000px"></div><button tabindex="3">Pay</button><div class="bar">Order today</div>`);
++      <div style="height: 2000px"></div><a href="/cart">Cart</a><button tabindex="3">Pay</button><div class="bar">Order today</div>`);
 +    const message = await failure(expectation().toBeAccessible({ rules: ['focus-order', 'focus-obscured'], timeout: 5_000 }));
 +    expect(message).toContain('2.4.3 focus-order: button "Pay" has tabindex=3');
 +    expect(message).toContain('2.4.11 focus-obscured: button "Pay" is covered whole by other content');
@@ -3142,7 +3405,7 @@ index 000000000..21eff82ea
 +  it('names a control whose spoken name leaves out the words on it, a role with no state, a list of anything but items, and a scroller nothing in it can focus', async () => {
 +    await load(`<!doctype html><html lang="en"><title>Trips</title><main><h1>Trips</h1>
 +      <button aria-label="Submit order">Buy now</button>
-+      <a href="/zagreb" aria-label="Zagreb"><h2>Zagreb</h2><span>Find out more</span></a>
++      <a href="/zagreb" aria-label="Zagreb"><h2>Zagreb</h2><span style="padding: 4px 9px; border: 1px solid #000">Find out more</span></a>
 +      <label><input type="checkbox" aria-label="Agree">Send me offers</label>
 +      ${host('x-buy', '<button aria-label="Order"><slot></slot></button>', 'Check out')}
 +      <div role="switch" tabindex="0" aria-label="Alerts">○</div><input role="combobox" aria-label="City"><div role="heading">Prices</div>
@@ -3212,9 +3475,9 @@ index 000000000..21eff82ea
 +      <p>For the terms <a href="/terms">click here</a>.</p><ul><li>Winter sale: <a href="/sale">read more</a></li></ul>
 +      <table><tr><th>Report</th></tr><tr><td><a href="/r">details</a></td></tr></table><h2 id="family">Join the family</h2><div><a href="/f" aria-describedby="family">Learn more</a></div><a href="/link">Link</a>`));
 +    await expectation().toBeAccessible({ rules: ['link-purpose', 'landmarks'] });
-+    await load(page('Offers', `${card('', '')}<div><h2>Delays today</h2><a href="/d">Learn more</a></div><ul><li><a href="/m">more</a></li></ul>`));
++    await load(page('Offers', `${card('', '')}<div><h2>Delays today</h2><p><a href="/d">Learn more</a></p><p><a href="/e">Learn more</a></p></div><ul><li><a href="/m">more</a></li></ul>`));
 +    const message = await failure(expectation().toBeAccessible({ rules: ['link-purpose', 'landmarks'], timeout: 1_000 }));
-+    expect(message).toContain('3 accessibility findings');
++    expect(message).toContain('4 accessibility findings');
 +    expect(message).toContain('landmarks: <span> "A home spa" looks like a heading');
 +    expect(message).toContain('2.4.4 link-purpose: link "Learn more"');
 +    expect(message).toContain('link-purpose: link "more"');
@@ -3349,6 +3612,8 @@ index 000000000..21eff82ea
 +    await load('<!doctype html><html lang="en"><title>Note</title><a href="#text">Skip to the text</a><nav><a href="/">Home</a></nav><h1 id="text">Note</h1><p>Just a paragraph</p>');
 +    await expectation().toBeAccessible({ rules: ['landmarks'] });
 +    await load('<!doctype html><html lang="en"><title>Note</title><a href="/1">One</a> <a href="/2">Two</a> <a href="/3">Three</a><h1>Note</h1>');
++    await expectation().toBeAccessible({ rules: ['landmarks'] });
++    await load(`<!doctype html><html lang="en"><title>Note</title><a href="/1">One</a> <a href="/2">Two</a> <a href="/3">Three</a><p>${'Every order ships in two days. '.repeat(3)}</p><h2>Note</h2>`);
 +    expect(await failure(expectation().toBeAccessible({ rules: ['landmarks'], timeout: 1_000 }))).toContain('has no main landmark');
 +    const turned = (box: string) => page('Map', `<style>@media (orientation: landscape) { .bg { position: absolute; inset: 0 } }</style><div style="width: 200px; height: 100px; ${box}"><div class="bg">Map</div></div>`);
 +    await load(turned('position: relative'));
@@ -3418,7 +3683,8 @@ index 000000000..21eff82ea
 +      await load(page('Shop', good));
 +      await expectation().toBeAccessible({ rules: [rule as 'name'] });
 +      await load(page('Shop', bad));
-+      const message = await failure(expectation().toBeAccessible({ rules: [rule as 'name'], timeout: 1_000 }));
++      // A covered stop is looked at for a second before it counts.
++      const message = await failure(expectation().toBeAccessible({ rules: [rule as 'name'], timeout: rule === 'focus-obscured' ? 4_000 : 1_000 }));
 +      expect(message).toContain('1 accessibility finding\n');
 +      expect(message).toContain(says);
 +    }
@@ -3490,6 +3756,107 @@ index 000000000..21eff82ea
 +    ]);
 +  });
 +
++  it('takes the title of a card for its label, and the name a browser finds for the name', async () => {
++    const product = (name: string, more = '') => `<a href="/p" aria-label="${name}" style="display: block"><i style="display: block; background: #eee; padding: 4px">Bestseller</i><p>Lego</p><h3>Lego City, truck, 100x135 cm</h3><b>159,00 zł</b>${more}</a>`;
++    const cta = '<span style="display: inline-block; padding: 9px; border: 1px solid #000">See the offer</span>';
++    const place = (inner: string) => `<a href="/v" aria-label="Vauxhall">${inner}</a>`;
++    await tellsApart('label-in-name', [
++      [product('Lego City, truck, 100-135 cm'), product('Winter set'), 'shows "Bestseller Lego'], [product('Lego City, truck, 100-135 cm').replace('<p>Lego</p>', ''), product('Lego City, truck, 100-135 cm', cta).replace('<p>Lego</p>', ''), 'See the offer'],
++      [place('<div>Vauxhall</div><div>13 Hostels</div>'), place('<div>Vauxhall<br>Bridge</div>'), 'shows "Vauxhall Bridge"'], ['<button aria-label="cart">0,00 zł</button>', '<button aria-label="CurrencyPicker">EUR</button>', 'shows "EUR"'],
++    ]);
++    const icon = '<svg role="img" width="16" height="16"></svg>';
++    const box = 'style="display: inline-block; width: 30px; height: 30px"';
++    const dot = `<a href="#2" role="tab" ${box}><span></span></a>`;
++    const modal = '<div role="dialog" aria-modal="true" aria-label="Cookies"><button>OK</button></div>';
++    await tellsApart('name', [
++      [`<a href="/pl">Poland ${icon}</a>`, `<a href="/pl" aria-label="Poland"></a><div>${icon}</div>`, 'no text alternative'], [`<span tabindex="0">More${icon}</span>`, `<span>More${icon}</span>`, 'no text alternative'],
++      [`<a href="/a">All</a><div inert>${dot}</div>`, `<a href="/a">All</a><div>${dot}</div>`, '<a role=tab>'], [`<a href="/a">All</a><div inert>${dot}</div>${modal}`, `<div inert><a href="/a">All</a>${dot}</div>${modal}`, '<a role=tab>'],
++      [`<a href="/t" aria-owns="t" ${box}></a><span id="t">Technology</span>`, `<a href="/t" aria-owns="gone" ${box}></a><span>Technology</span>`, 'no accessible name'],
++      ['<label aria-label="Light"><input type="radio" name="t"></label>', '<label><input type="radio" name="t"></label>', 'no accessible name'],
++      ['<a href="/a"><article><h3>Personal account</h3></article></a>', `<a href="/a" ${box}><article><img src="data:," alt=""></article></a>`, 'no accessible name'],
++    ]);
++  });
++
++  it('finds the keyboard way to what a mouse-only element does, and only where there is one', async () => {
++    const drawn = (control: string) => `<div style="position: relative; width: 180px; height: 40px"><div style="cursor: pointer; height: 40px">All categories</div>${control}</div>`;
++    const row = (attributes: string, holds = (n: number) => `<a href="/${n}">Brand ${n}</a>`) => `<div style="position: relative; width: 300px; padding: 0 30px"><div style="overflow: hidden; width: 240px"><ul style="display: flex; list-style: none; padding: 0; margin: 0">${[1, 2, 3, 4].map((n) => `<li style="flex: 0 0 120px" ${attributes}>${holds(n)}</li>`).join('')}</ul></div>
++      <span role="button" aria-label="Next" style="position: absolute; right: 0; top: 0"><svg width="24" height="24"></svg></span></div>`;
++    const badge = (href: string) => `<div><div onclick="event.stopPropagation(); window.location.href='http:\\/\\/a11y.example.test\\/app?a=1\\u0026b=2'">Trusted by millions</div><a href="${href}">Get the app</a></div>`;
++    const folded = (holder: string) => `<div role="button" style="width: 148px; height: 19px">More</div><div style="position: relative; overflow: hidden; ${holder}"><input type="checkbox" aria-label="Brand" style="position: absolute; top: -19px; left: 0; width: 148px; height: 19px; margin: 0; opacity: 0"></div>`;
++    const consent = (opacity: number) => `<div style="position: relative; height: 30px"><input type="checkbox" aria-label="Consent" style="position: absolute; left: 23px; opacity: ${opacity}"><div role="checkbox" aria-checked="false" aria-label="Consent" style="position: absolute; left: 0; width: 13px; height: 13px; border: 1px solid"></div></div>`;
++    await tellsApart('keyboard', [
++      [consent(0), consent(1), 'checkbox "Consent"'],
++      [folded('width: 0; height: 0'), folded('width: 200px; height: 40px'), 'button "More"'],
++      ['<x-tip style="cursor: pointer"><a href="#" tabindex="-1">Legal note</a></x-tip>', '<x-tip style="cursor: pointer">Legal note</x-tip>', 'takes a click'],
++      ['<p onclick="0" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Legal note</p>', '<p onclick="0" style="position: absolute">Legal note</p>', 'takes a click'],
++      ['<div role="button"><ul><li><a href="/1">Profile</a></li><li><a href="/2">Orders</a></li></ul></div>', '<div role="button">Account<ul><li><a href="/1">Profile</a></li></ul></div>', 'widget role'],
++      [drawn('<select aria-label="Category" style="position: absolute; inset: 0; opacity: 0"><option>All</option></select>'), drawn('<select aria-label="Category" style="position: absolute; top: 50px"><option>All</option></select>'), 'takes a click'],
++      [row(''), row('inert'), 'button "Next"'], [row(''), row('', (n) => `Brand ${n}`), 'button "Next"'], [badge('/app?a=1&b=2'), badge('/app'), 'takes a click'],
++    ]);
++    const bar = (top: number) => `<style>a:focus-visible { outline: 3px solid #000 }</style><div style="position: relative; height: 400px"><a href="/a" style="position: absolute; top: 84px; height: 20px">Product name</a><div style="position: absolute; left: 0; right: 0; top: ${top}px; height: 300px; background: #fff"></div></div>`;
++    const stretch = (after: string) => `<style>.card a::before { content: ""; position: absolute; inset: 0 } ${after}</style><div class="card" style="position: relative; height: 230px; margin-top: 60px"><p>Transport</p><a href="/a">Driving licence</a></div><div style="position: fixed; left: 0; right: 0; top: 140px; bottom: 0; background: #fff"></div>`;
++    const choice = (shown: string) => `<style>select { outline: none }</style><div style="position: relative; width: 186px; height: 40px"><div style="position: relative; height: 40px; background: #fff; z-index: 1">${shown}</div><div style="position: relative; width: 0; height: 0">
++      <select aria-label="Category" style="position: absolute; left: 0; top: -19px; width: 148px; height: 19px"><option>All</option></select></div></div>`;
++    await tellsApart('focus-visible', [[choice('All categories'), choice('').replace('z-index: 1', 'z-index: -1'), 'looks the same']]);
++    await tellsApart('focus-obscured', [[choice('All categories'), choice(''), 'covered whole']]);
++    const field = (over: string) => `<div style="position: relative; width: 200px; height: 36px"><button style="position: absolute; inset: 0">Departure today</button>${over}</div>`;
++    await tellsApart('focus-obscured', [
++      [bar(87), bar(80), 'covered whole'], [stretch('.card a:focus-visible::before { outline: 2px solid #00f }'), stretch(''), 'covered whole'],
++      [field('<input tabindex="-1" readonly value="Today" style="position: absolute; inset: 0; box-sizing: border-box; pointer-events: none">'), field('') .replace('</div>', '</div><p style="position: absolute; top: 0; left: 0; width: 900px; height: 900px; background: #fff">Offers</p>'), 'covered whole'],
++    ]);
++  });
++
++  it('knows an exception and a passing moment from a defect', async () => {
++    const footer = (first: string) => `<nav>${first}</nav><div style="height: 90px"></div><footer style="font: 14px/16px sans-serif"><a href="/kielce?a=1#top" style="display: block; width: 90px; height: 16px">Kielce</a><button style="display: block; height: 30px">Lublin</button></footer>`;
++    const big = (href: string) => `<a href="${href}" style="display: block; height: 37px">Kielce</a>`;
++    const choice = (label: string) => `<${label} style="display: block; cursor: pointer; width: 160px; height: 30px"><div role="checkbox" aria-checked="false" aria-label="Lego" tabindex="0" style="width: 13px; height: 13px; border: 1px solid"></div></${label}><button style="display: block; height: 30px; margin-top: -14px">Next</button>`;
++    await tellsApart('target-size', [[footer(big('/kielce?a=1')), footer(big('/kielce?a=2')), 'link "Kielce"'], [choice('label').replace('margin-top: -14px', ''), choice('section'), 'checkbox "Lego"']]);
++    const lit = (script: string) => `<div style="height: 2000px"></div><p id="dim" style="opacity: .2; transition: opacity .3s">Complex tasks become easy</p><div style="height: 900px"></div><script>${script}</script>`;
++    // A slide lights up in full view; one half in view stays faint for whoever scrolls down to it.
++    const slides = (width: number) => `<div style="height: 1000px"></div><div style="width: ${width}px; overflow: auto; display: flex"><p style="flex: 0 0 200px">First</p><p id="slide" style="flex: 0 0 200px; opacity: .3">Fourth</p></div><script>new IntersectionObserver(([one]) => { slide.style.opacity = one.intersectionRatio > .9 ? 1 : .3; }, { threshold: [0, .9] }).observe(slide);</script>`;
++    const initial = (name: string) => `<figure><div style="width: 30px; background: #30cf72; color: #fff"><span>L</span></div><figcaption>${name}</figcaption></figure>`;
++    const label = (background: string) => `<div style="background: #00e0ce; position: relative; width: 400px; height: 56px"><input aria-label="Email" style="width: 390px; height: 50px; border: 0; background: ${background}"><span style="position: absolute; inset: 0; color: #636c7d">Your email address</span></div>`;
++    await tellsApart('contrast', [
++      [lit("new IntersectionObserver(([one]) => { dim.style.opacity = one.isIntersecting ? 1 : .2; }).observe(dim);"), lit(''), 'Complex tasks'],
++      [slides(400), slides(300), 'Fourth'],
++      ['<style>@keyframes swap { 50% { opacity: 0 } } #swap { animation: swap .8s infinite }</style><p id="swap">1 GBP = 1.19 EUR</p>', '<p style="opacity: .4">1 GBP = 1.19 EUR</p>', '1 GBP'],
++      [initial('Levin'), initial('Marta'), '<span> "L"'], [label('#fff'), label('transparent'), 'Your email address'],
++    ]);
++    const spin = (style: string, script = '') => `<style>@keyframes spin { to { transform: rotate(1turn) } }</style><div style="${style}"><div id="spin" style="width: 60px; height: 60px; border: 3px dotted; animation: spin 1s linear infinite"></div></div><script>${script}</script>`;
++    const news = (button: string) => `${spin('')}<button>${button}</button>`;
++    await tellsApart('motion', [
++      [spin('opacity: 0'), spin('opacity: 1'), 'moves forever'], [spin('position: fixed; left: -1000px; top: -1000px'), spin('position: fixed; left: 10px; top: 10px'), 'moves forever'], [news('Pausa'), news('Passa'), 'moves forever'],
++      [spin('margin-top: 3000px', "new IntersectionObserver(([one]) => { if (one.isIntersecting) setTimeout(() => { spin.outerHTML = '<p>Loaded</p>'; }, 100); }).observe(spin);"), spin('margin-top: 3000px'), 'moves forever'],
++      [`<div style="position: fixed; inset: 0; overflow: clip">${spin('margin-top: 3000px')}</div>`, `<div style="position: fixed; inset: 0; overflow: auto">${spin('margin-top: 3000px')}</div>`, 'moves forever'],
++    ]);
++    await tellsApart('focus-order', [
++      ['<a href="/1" tabindex="1">One</a><a href="/2">Two</a>', '<a href="/1">One</a><a href="/2" tabindex="1">Two</a>', 'link "Two"'],
++      ['<a href="/1">One</a><div role="dialog" aria-modal="true" aria-label="Cookies" tabindex="1"><button>Deny</button></div>', '<a href="/1">One</a><div role="group" aria-label="Cookies" tabindex="1"><button>Deny</button></div>', 'tabindex=1'],
++    ]);
++  });
++
++  it('reads headings, panels, and tables the way a person meets them', async () => {
++    const bold = 'style="font: 700 24px sans-serif; margin: 0"';
++    await tellsApart('landmarks', [
++      [`<div ${bold} onclick="this.className = 'on'">City chat</div><p>Talk to others</p>`, `<div ${bold}>City chat</div><p>Talk to others</p>`, 'looks like a heading'],
++      [`<p ${bold}>Code your way</p><p>Every tool</p>`, `<p>Tools</p><p ${bold}>Code your way</p><p>Every tool</p>`, 'looks like a heading'],
++      [`<div style="display: flex"><div ${bold}>more from</div><a href="/n">news</a></div>`, `<div style="display: flex"><div ${bold}>New toys</div><a href="/n">See all</a></div><p>Bear, 30 cm</p>`, 'looks like a heading'],
++    ]);
++    const search = (width: number) => `<div style="position: relative; display: inline-block; width: ${width}px; height: 48px; overflow: hidden"><input id="q" aria-label="Search" style="width: 56px; height: 48px"></div><button aria-controls="q" aria-expanded="false">Search</button>`;
++    const panel = (hidden: string) => `<div ${hidden}><input role="combobox" aria-label="Stop"></div>`;
++    await tellsApart('state', [[search(0), search(200), 'aria-expanded=false'], [panel('aria-hidden="true"'), panel(''), 'no aria-expanded']]);
++    const bar = (hidden: string) => `<table><tr><td>Show in <a href="/pl">Polish</a></td><td><button>Translate</button></td></tr><tr ${hidden}><td>Translating</td><td>40%</td></tr></table>`;
++    await tellsApart('structure', [[bar('style="display: none"'), bar(''), 'no header cells']]);
++    const teaser = (title: string) => `<div>${title}<div style="width: 300px; font: 13px/15px sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden">I am adding a library to an app that has its own styles, and the two do not go together</div></div>`;
++    const deal = (link: string) => `<div style="position: relative; width: 130px"><section><h2 style="font: 16px/24px sans-serif; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden">Flat in Kazimierz</h2></section>${link}</div>`;
++    await tellsApart('text-spacing', [
++      [teaser('<h3><a href="/q">How do I import a grid?</a></h3>'), teaser('<h3>How do I import a grid?</h3>'), 'cuts its text off'],
++      [deal('<div role="link" tabindex="0" aria-label="Flat" style="position: absolute; inset: 0"></div>'), deal(''), 'cuts its text off'],
++    ]);
++    const news = (title: string) => `<article>${title}<p>We are closed.</p><div><a href="/n">Read more ></a></div></article>`;
++    await tellsApart('link-purpose', [[news('<h3>Christmas opening hours</h3>'), news(''), 'link "Read more']]);
++  });
++
 +  it('asks what a minimum width comes to on a narrow screen, in a stylesheet of another origin too', async () => {
 +    const wide = 'body { min-width: 1024px }', narrow = '@media (max-width: 1023px) { body { min-width: 320px } }';
 +    await tellsApart('reflow', [[`<style>${wide} ${narrow}</style>`, `<style>${wide}</style>`, 'min-width 1024px'], ['<style>@media (min-width: 64em) { body { min-width: 1024px } }</style>', '<style>@media (min-width: 20em) { body { min-width: 64rem } }</style>', 'min-width 1024px']]);
@@ -3547,20 +3914,35 @@ index 000000000..21eff82ea
 +    expect(await failure(expectation().toBeAccessible({ rules: ['name', 'focus-visible'], timeout: 2_000 }))).toContain('1.1.1 name: <img');
 +  });
 +
++  it('is done with the page when it fails, so the next step keeps its focus and scroll', async () => {
++    // The walk is on the slow stop when the budget ends.
++    const tab = await load(`<!doctype html><button onfocus="const end = Date.now() + 1200; while (Date.now() < end);">Slow</button><div style="height: 3000px"></div><button aria-label="Next">Next</button>`);
++    await failure(expectation().toBeAccessible({ rules: ['document', 'focus-visible'], timeout: 800 }));
++    await tab.evaluate(() => { window.scrollTo(0, 500); document.querySelector<HTMLElement>('[aria-label]')!.focus({ preventScroll: true }); });
++    await tab.waitForTimeout(500);
++    expect(await tab.evaluate(() => [document.activeElement?.getAttribute('aria-label'), window.scrollY])).toEqual(['Next', 500]);
++  });
++
++  it('refuses a browser its rules are not proven in', async () => {
++    const elsewhere = Object.create(handle, { browserName: { value: 'webkit' } }) as PlaywrightSurface;
++    const refusing = Reflect.get(browserOf(elsewhere), Symbol.for('e2e.expectation.v1')) as BrowserExpectation;
++    await expect(refusing.toBeAccessible()).rejects.toMatchObject({ code: 'UNSUPPORTED_CAPABILITY' });
++  });
++
 +  it('refuses an unknown rule before it reads the page', async () => {
 +    await expect(expectation().toBeAccessible({ rules: ['colour' as never] })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
 +    await expect(expectation().toBeAccessible({ rules: [] })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
 +  });
 +});
 diff --git a/plugins/e2e/skills/e2e/references/writing-tests.md b/plugins/e2e/skills/e2e/references/writing-tests.md
-index 35997543c..e0e899949 100644
+index 35997543c..5d7da49ae 100644
 --- a/plugins/e2e/skills/e2e/references/writing-tests.md
 +++ b/plugins/e2e/skills/e2e/references/writing-tests.md
 @@ -457,6 +457,23 @@ await expect(loadOrder(-1)).rejects.toThrow(NotFoundError); // resolves/rejects:
    without comparing. `{ clip: { x, y, width, height } }` compares
    one rectangle, and on the web and Electron `{ fullPage: true }` the whole page;
    `app.screenshot(label, options)` takes the same two.
-+- Accessibility (web): `await expect(context).toBeAccessible()` audits the
++- Accessibility (web, Chromium only): `await expect(context).toBeAccessible()` audits the
 +  tab with no model call: unnamed controls and placeholder-only fields,
 +  clickable elements Tab can't reach, invisible or covered focus, positive
 +  tabindex, keyboard traps, targets under 24x24 px, contrast, names that leave
@@ -3581,14 +3963,14 @@ index 35997543c..e0e899949 100644
  Every matcher and option: Full reference: docs/reference/expect.mdx.
  
 diff --git a/skills/e2e/references/writing-tests.md b/skills/e2e/references/writing-tests.md
-index 35997543c..e0e899949 100644
+index 35997543c..5d7da49ae 100644
 --- a/skills/e2e/references/writing-tests.md
 +++ b/skills/e2e/references/writing-tests.md
 @@ -457,6 +457,23 @@ await expect(loadOrder(-1)).rejects.toThrow(NotFoundError); // resolves/rejects:
    without comparing. `{ clip: { x, y, width, height } }` compares
    one rectangle, and on the web and Electron `{ fullPage: true }` the whole page;
    `app.screenshot(label, options)` takes the same two.
-+- Accessibility (web): `await expect(context).toBeAccessible()` audits the
++- Accessibility (web, Chromium only): `await expect(context).toBeAccessible()` audits the
 +  tab with no model call: unnamed controls and placeholder-only fields,
 +  clickable elements Tab can't reach, invisible or covered focus, positive
 +  tabindex, keyboard traps, targets under 24x24 px, contrast, names that leave

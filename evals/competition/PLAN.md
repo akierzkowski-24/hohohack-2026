@@ -81,3 +81,29 @@ For whoever owns the patch: on 225 W3C ACT examples our 24 rules wrongly failed 
 **How it is measured.** Five of the 15 pages (32 of the 112 barriers) are kept from the authors. Scores: barriers caught on the ten open pages (tuned), on the five closed pages (blind), new false alarms on the closed pages checked by hand, and one run on the held-out half of `cases/`, which stays unopened. Haiku runs as a subagent; the project's API key is not used without the user's yes, since it costs money.
 
 **Order.** 1. The four rule files, in parallel. 2. Connect them. 3. Haiku on what is left. 4. Scores, then `RESULTS.md`. 5. Merge with the night job's branch: only `audit.mjs` and the contrib `README.md` overlap.
+
+**Status, 24.12, 05:20.** Steps 1 to 4 are done; scores in [`RESULTS.md`](RESULTS.md), "Phase 2". The five closed pages have been seen now and are training pages from here on. The held-out half of `cases/` was run once more and stays closed.
+
+**Status, 24.12, 12:20.** The outline is better, NPR is repaired, and six rules came from what people say in forums ([`docs/what-people-say.md`](../../docs/what-people-say.md)). A blind check on five new pages is in [`RESULTS.md`](RESULTS.md), "Phase 3"; those pages are training pages from here on.
+
+**Phase 4, from 24.12, 14:30: false alarms.** On branch `false-alarms-2026-12-24`, made from `ad09757`. No paid calls: every agent runs inside the Claude Code plan.
+
+| Step | Who | Why that one |
+|---|---|---|
+| Freeze the merged rules, run `--deep` on eight sites never used before | script | no AI needed |
+| Repair the four known causes under point 1 | Opus | easy to hide real barriers by mistake |
+| Rules for PDFs without tags and motion tied to scrolling (point 4) | Sonnet | new, bounded, own files |
+| Judge every firm finding in a browser, not told which rule made it | Sonnet | many claims, each one checkable |
+| Read the "wrong" verdicts again | lead | a wrong verdict would spoil the number |
+| Settle the doubtful findings from an outline (point 2) | Haiku | it is the model `--ai` uses |
+| Repair the causes, run all tests, measure once on other new sites | Opus, script, Sonnet | the first number is tuned after repairs, only the second counts |
+
+**Status, 24.12, 16:20.** Phase 4 is done, steps and scores as above; the 16 sites are training pages from here on.
+
+**Next, in this order.**
+1. **A second look at firm findings.** On unseen sites 17% of the claims are wrong, before and after 14 repairs ("Phase 4" in `RESULTS.md`): the causes are many and rare, so single repairs do not help any more. About 10 of the 20 wrong ones can be seen to be wrong in a picture, about 7 depended on the moment. So first try whether Haiku, shown a crop and the claim, throws out the wrong ones and keeps the right ones: `evals/results/phase4/verdicts.json` holds 122 judged claims to test it on. It would only help with `--ai`. Without AI: check again on a fresh page, which costs time.
+2. **Haiku on doubtful findings**: done for pictures and vague links; it wrongly accused nothing in 36. The other doubtful ones are mostly text cut off when enlarged, which needs before and after pictures.
+3. ~~The training barriers `opened.mjs` misses~~: 28 of 32 caught since the afternoon of 24.12 (16 before). The cause was not time, as this line used to say, but blind spots; see `RESULTS.md`. Open: chosen days in a calendar, errors of a form outside `<form>`.
+4. Complaints nothing here covers: dense layout, glaring pages, charts by colour. PDFs without tags (`--deep`) and motion tied to scrolling (`--strict`) are covered since the evening of 24.12, in `rules/documents.mjs`.
+   Known false alarms: small carousel dots beside large controls that do the same (`target-size`), a closed panel parked beside the window (`state`, in the patch), a colour read while the theme changes, a brand-red button taken for an error.
+5. A paid `--ai` call only if the user asks for one. The user said no to it on 24.12.

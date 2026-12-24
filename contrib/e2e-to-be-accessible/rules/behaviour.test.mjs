@@ -61,7 +61,22 @@ const twins = [
     '<a href="#a">Before</a><textarea id=e aria-label=Note></textarea><a href="#b">After</a><script>let free=false;e.onkeydown=v=>{if(v.key==="Escape")free=true;else if(v.key==="Tab"&&!free){v.preventDefault();e.value+="  "}}</script>'],
   ['widget that keeps focus', 'keyboard-trap', ...[true, false].map((k) => `<a href="#a">Before</a><div class=box id=w><button id=i>Earlier</button><button id=j>Later</button></div><a href="#b">After</a><a href="#c">Last</a>${k ? "<script>w.onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();(document.activeElement===i?j:i).focus()}}</script>" : ''}`)],
   ['field that opens a window on focus', 'focus-moves', '<a href="#a">Before</a><input aria-label=Date onfocus="window.open(\'/calendar\')"><a href="#b">After</a>', '<a href="#a">Before</a><input aria-label=Date><button onclick="window.open(\'/calendar\')">Calendar</button><a href="#b">After</a>'],
+  ['field that opens a dialog on focus', 'focus-moves', '<a href="#a">Before</a><input aria-label=Date onfocus="w.hidden=false"><a href="#b">After</a><div id=w role=dialog aria-modal=true aria-label=Calendar hidden style="position:fixed;inset:200px;background:#fff"><button onclick="w.hidden=true">Close</button></div>', '<a href="#a">Before</a><input aria-label=Date onfocus="if(!sessionStorage.x){sessionStorage.x=1;w.hidden=false}"><a href="#b">After</a><div id=w role=dialog aria-modal=true aria-label=News hidden style="position:fixed;inset:200px;background:#fff"><button onclick="w.hidden=true">Close</button></div>'],
   ['field that passes focus on', 'focus-moves', '<input aria-label=Name onfocus="n.focus()"><input aria-label=Email><input aria-label=Phone id=n>', '<input aria-label=Name><input aria-label=Email><input aria-label=Phone id=n>'],
+  // An open cookie dialog keeps the focus: behind it nothing can be judged, and holding focus is right. Without the sheet or the button it is a trap.
+  ['cookie box that keeps focus over a covered page', 'keyboard-trap', ...[false, true].map((sheet) => `<a href="#a">Before</a>${sheet ? '<div style="position:fixed;inset:0;background:rgba(0,0,0,.5)"></div>' : ''}<div id=w class=box style="position:fixed;left:200px;top:200px;background:#fff"><a href="#p" id=i>Privacy policy</a><button id=j type=button>Settings</button></div><a href="#b">After</a><a href="#c">Last</a><script>w.onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();(document.activeElement===i?j:i).focus()}}${sheet ? ';i.focus()' : ''}</script>`)],
+  ['link whose focus goes elsewhere', 'focus-moves', ...[false, true].map((modal) => `<a href="#a" id=s>Skip to the plants</a><a href="#b">Pots</a><div class=box ${modal ? 'role=dialog aria-modal=true aria-label=Cookies' : ''}><button id=j type=button>Settings</button></div><script>${modal ? "document.addEventListener('focusin',e=>{if(!e.target.closest('[role=dialog]'))j.focus()})" : 's.onfocus=()=>j.focus()'}</script>`)],
+  ['tab that Tab does not reach at once', 'focus-moves', ...[false, true].map((once) => `<a href="#a" id=s>Before</a><button id=t>Balcony</button><a href="#p" id=p>Read on</a><script>let sent=0;t.onfocus=()=>{if(${once ? '!sent++' : 'true'})p.focus()}</script>`)],
+  ['field that opens a layer on focus', 'focus-moves', ...[false, true].map((under) => `<style>#q{position:relative;z-index:${under ? 3 : 0}}</style><a href="#a">Before</a><input id=q aria-label=Search><div id=m hidden><div style="position:fixed;inset:0;z-index:1;background:rgba(0,0,0,.4)"></div><div style="position:absolute;z-index:3;background:#fff"><a href="#d">Deals of the day</a></div></div><a href="#b">After</a><script>q.onfocus=()=>{m.hidden=false}</script>`)],
+  ['menu behind a cookie box that takes every Tab', 'popup-keyboard', ...[false, true].map((cookies) => `<button id=b aria-expanded=false>Country</button><div id=m hidden><a href="/at">Austria</a><a href="/be">Belgium</a></div><p>${LINKS}</p>${cookies ? '<div role=dialog aria-modal=true aria-label=Cookies class=box><button type=button id=j>Settings</button><button type=button id=k>More</button></div>' : ''}<script>const set=v=>{m.hidden=!v;b.setAttribute('aria-expanded',v)};b.onclick=()=>set(m.hidden);document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;set(false);${cookies ? "if(!document.activeElement.closest('[role=dialog]')){e.preventDefault();j.focus()}" : ''}})</script>`)],
+  ['cards that a button brings into view', 'popup-keyboard', ...[false, true].map((row) => `<button id=b>Next card</button><div style="overflow:hidden;width:320px;height:80px"><div id=m style="display:flex;width:960px">${['One', 'Two', 'Three'].map((n, i) => `<div style="flex:0 0 300px" ${!row && i ? 'hidden' : ''}><a href="/${n}">Card ${n}</a></div>`).join('')}</div></div><p>${LINKS}</p><script>let on=0;const go=v=>{on=v;${row ? "m.style.transform=v?'translateX(-300px)':''" : 'm.children[1].hidden=!v'}};b.onclick=()=>go(!on);document.addEventListener('keydown',e=>{if(e.key==='Tab')go(0)})</script>`)],
+  ['link with nothing painted in it', 'focus-unseen', ...['<span></span>', '<span style="position:absolute;padding:10px">Our plants</span>'].map((inner) => `<a href="#x" aria-label="Our plants" style="padding:0;margin:0">${inner}</a><a href="#a">Home</a>`)],
+  // A header that slides away on the way down still takes focus there; one that stays does not.
+  ['header gone further down the page', 'focus-unseen', ...[true, false].map((hides) => `<header id=h style="position:fixed;left:0;right:0;top:0;height:50px;background:#eee"><a href="#x">Pots</a></header><div style="height:3000px;padding-top:60px"><a href="#a">Home</a></div><a href="#b">Last</a><script>addEventListener('scroll',()=>{h.style.transform=${hides} && scrollY>300?'translateY(-100%)':''})</script>`)],
+  ['menu that opens on hover only', 'hover-only', ...['', '<footer><a href="/pots">Pots</a> <a href="/seeds">Seeds</a></footer>'].map((footer) => `<style>#m{display:none;position:absolute;background:#fff}#l:hover #m{display:block}</style><ul><li id=l><a href="/about">About</a><div id=m><a href="/pots">Pots</a><a href="/seeds">Seeds</a></div></li></ul>${footer}`), undefined, 'hover-content'],
+  ['menu that opens on hover only, with most of it elsewhere', 'hover-only', ...['#', '/about'].map((to) => `<style>#m{display:none;position:absolute;background:#fff}#l:hover #m{display:block}</style><ul><li id=l><a href="${to}">About</a><div id=m><a href="/pots">Pots</a><a href="/seeds">Seeds</a><a href="/tools">Tools</a></div></li></ul><footer><a href="/pots/">Pots</a> ${to === '#' ? '' : '<a href="/seeds">Seeds</a>'}</footer>`), undefined, 'hover-content'],
+  ['button on a tile, reached with the pointer', 'hover-content', ...['.t:hover:not(:has(#b:hover)) #b,#b:focus{visibility:visible}', '.t:hover #b,#b:focus{visibility:visible}'].map((css, i) => `<style>.t{position:relative;width:300px;height:300px;background:#eee}#b{position:absolute;left:0;bottom:0;visibility:hidden;margin:0}${css}</style><div class=t onmouseenter="0"><p>Fern</p><button id=b>Water it</button></div>${i ? '<div style="position:fixed;left:0;top:360px;width:900px;height:300px;background:#fff">We use cookies</div>' : ''}`)],
+  ['bar over the page', 'hover-content', ...["document.querySelector('#c').addEventListener('mouseenter',()=>{k.hidden=false});document.querySelector('#c').addEventListener('mouseleave',()=>{setTimeout(()=>{if(!k.matches(':hover'))k.hidden=true},50)});k.onmouseleave=()=>{k.hidden=true}", "addEventListener('scroll',()=>setTimeout(()=>{k.hidden=scrollY<200},450))"].map((when) => `<div id=k hidden style="position:fixed;top:0;left:0;right:0;height:300px;background:#fff">Where do you want to go?</div><div style="height:1500px"></div><p>Rooms by the river, in the old town, and near the station<br>Breakfast until ten, bicycles and towels to borrow<br>Quiet after eleven</p><br><br><a id=c href="/room" onmouseenter="0">City hostel</a><div style="height:1500px"></div><script>${when}</script>`)],
   ['closed drawer in the tab order', 'focus-unseen', ...[false, true].map((k) => `<nav id=n aria-label=Side style="position:fixed;left:0;top:0;width:200px;transform:translateX(-100%);${k ? 'visibility:hidden' : ''}"><a href="#x">Pots</a><a href="#y">Seeds</a></nav><a href="#a">Home</a>`)],
   ['fields drawn in another order', 'focus-order-visual', ...['column-reverse', 'column'].map((d) => `<div style="display:flex;flex-direction:${d}"><input aria-label=Street><input aria-label=Town><input aria-label=Postcode></div>`)],
   ['acts on mouse down', 'pointer-cancel', '<button id=b>Remove fern</button><ul id=l><li>Fern</li><li>Moss</li></ul><script>b.onmousedown=()=>l.firstElementChild?.remove();b.onkeydown=e=>{if(e.key==="Enter")l.firstElementChild?.remove()}</script>',
@@ -76,6 +91,7 @@ const twins = [
 
 // Unusual but valid: no rule may fail any of these.
 const valid = {
+  'card drawn in once the pointer is there': '<button id=b>Fern stew</button><div id=k style="height:40px"></div><script>b.addEventListener("mousemove",()=>{for(let i=1;i<20;i+=1)setTimeout(()=>{k.textContent="Ready in "+i+" minutes"},i*30)},{once:true})</script>',
   'list that closes once chosen from': '<div id=l role=listbox aria-label=Pot><div role=option aria-selected=false tabindex=0>Clay</div><div role=option aria-selected=false tabindex=-1>Tin</div></div><button id=c>Pot: none</button><script>const O=[...l.children];O.forEach((o,i)=>{o.onclick=()=>{c.textContent="Pot: "+o.textContent;l.hidden=true;c.focus()};o.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();o.click()}if(e.key.startsWith("Arrow"))O[1-i].focus()}})</script>',
   'native controls': `<details><summary>Care</summary><p>Water it</p></details><label><input type=checkbox> Gift</label><label><input type=radio name=r checked> A</label><label><input type=radio name=r> B</label><input type=range aria-label=Price><select aria-label=Size><option>S<option>M</select><button popovertarget=pop>Info</button><div popover id=pop>Open till six</div>${LINKS}`,
   'skip link shown on focus': '<a href="#c" style="position:absolute;left:-999px" onfocus="this.style.left=0" onblur="this.style.left=\'-999px\'">Skip</a><div id=c tabindex=-1>Content</div><button>Nothing yet</button>',
@@ -113,9 +129,9 @@ const run = async (html, which, address = 'http://shop.test/') => {
 };
 const show = (found) => found.map((f) => `${f.certainty} ${f.rule} ${f.element}: ${f.detail}`).join('\n      ') || 'nothing';
 const jobs = [];
-for (const [name, id, bad, good, address] of twins) {
+for (const [name, id, bad, good, address, beside] of twins) { // `beside`: another barrier the good page has all the same
   jobs.push([`${name}, bad`, async () => { const found = await run(bad, rules, address); if (!found.some((f) => f.rule === id && f.certainty === 'fail')) problems.push(`${name}: ${id} missed the bad page. Found:\n      ${show(found)}`); }]);
-  jobs.push([`${name}, good`, async () => { const found = (await run(good, rules, address)).filter((f) => f.certainty === 'fail'); if (found.length) problems.push(`${name}: the good page got\n      ${show(found)}`); }]);
+  jobs.push([`${name}, good`, async () => { const found = (await run(good, rules, address)).filter((f) => f.certainty === 'fail' && f.rule !== beside); if (found.length) problems.push(`${name}: the good page got\n      ${show(found)}`); }]);
 }
 for (const [name, html] of Object.entries(valid)) jobs.push([name, async () => { const found = (await run(html, rules)).filter((f) => f.certainty === 'fail'); if (found.length) problems.push(`${name}: a valid page got\n      ${show(found)}`); }]);
 jobs.push(['states', async () => {
@@ -127,6 +143,27 @@ jobs.push(['states', async () => {
   for await (const label of states(page)) got.push([label, await page.locator('#p2').isVisible(), await page.locator('#care').isVisible(), await page.locator('#d').isVisible()].join());
   assert.deepEqual(got.sort(), ['after button "Care",false,true,false', 'after button "Delivery options",false,false,true', 'after tab "Care",true,false,false']);
   assert.equal(page.url(), 'http://shop.test/');
+  await context.close();
+}]);
+// The scroll that Space starts may come late on a busy machine, and move the control away between the aim and the press.
+const LATE = "<div style='height:2000px'></div><script>{let due=false;addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();due=true}});addEventListener('mousemove',()=>{if(due){due=false;scrollBy({top:300,behavior:'instant'})}})}</script>";
+const deaf = (js) => `<p id=more hidden>Closed on 25 and 26 December.</p><div role=button tabindex=0 style="width:200px" onclick="${js}">Show holidays</div>${LATE}`;
+jobs.push(['a late scroll does not hide a control for the mouse only', async () => {
+  const found = await run(deaf('more.hidden=false'), [rules.find((r) => r.id === 'controls')]);
+  assert.ok(found.some((f) => f.rule === 'keyboard-activation'), show(found));
+}]);
+jobs.push(['a page that stops the press before anyone hears it', async () => {
+  const context = await browser.newContext(), page = await context.newPage();
+  await page.setContent(wrap(deaf('more.hidden=false')).replace('<title>', "<script>for(const t of ['pointerdown','mousedown'])addEventListener(t,e=>e.stopImmediatePropagation(),true)</script><title>"));
+  const found = await rules.find((r) => r.id === 'controls').run(page, { signal: AbortSignal.timeout(28_000) });
+  assert.ok(found.some((f) => f.rule === 'keyboard-activation') && !found.incomplete, show(found));
+  await context.close();
+}]);
+jobs.push(['a control that does nothing leaves the rule finished', async () => {
+  const context = await browser.newContext(), page = await context.newPage();
+  await page.setContent(wrap(`<iframe title=Shop width=400 height=200 srcdoc="<button>Pay</button>"></iframe>${deaf('')}`));
+  const found = await rules.find((r) => r.id === 'controls').run(page, { signal: AbortSignal.timeout(28_000) });
+  assert.equal(found.incomplete, undefined); assert.ok(!found.some((f) => f.rule === 'keyboard-activation'), show(found));
   await context.close();
 }]);
 jobs.push(['nothing is sent and nobody leaves', async () => {

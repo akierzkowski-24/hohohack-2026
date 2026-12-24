@@ -1,0 +1,114 @@
+{
+ "about": "Fresh pages, chosen 23.12.2026 before any rule ran on them. None of these sites is in an earlier result, brief, fix list or scouting list of this repo. Set A: blind audit, rules frozen. Set B: not to be audited or shown to anyone who changes rules until the fixes from set A are finished. judges: the pages of set A that AI judges read, also chosen before any finding was seen.",
+ "A": {
+  "G1": [
+   "https://www.service-public.gouv.fr/",
+   "https://www.service-public.gouv.fr/particuliers/vosdroits/F14128",
+   "https://www.rijksoverheid.nl/",
+   "https://www.rijksoverheid.nl/themas/onderwijs",
+   "https://www.usa.gov/",
+   "https://www.usa.gov/complaints",
+   "https://administracion.gob.es/",
+   "https://administracion.gob.es/tramites-electronicos/resultados-actuaciones"
+  ],
+  "G2": [
+   "https://www.otto.de/",
+   "https://www.otto.de/damen/mode/jeans/",
+   "https://www.thomann.co.uk/",
+   "https://www.thomann.co.uk/focusrite_scarlett_solo_4th_gen.htm",
+   "https://www.smyk.com/pl/pl/",
+   "https://www.smyk.com/pl/pl/zabawki-gry/pluszaki.html",
+   "https://www.morele.net/",
+   "https://www.morele.net/kategoria/pendrive-8/"
+  ],
+  "G3": [
+   "https://www.zooplus.pl/",
+   "https://www.zooplus.pl/shop/psy/karma_dla_psa_sucha/briantos",
+   "https://eobuwie.com.pl/",
+   "https://eobuwie.com.pl/c/meskie",
+   "https://www.hostelworld.com/",
+   "https://www.hostelworld.com/hostels/europe/england/london/",
+   "https://www.flixbus.co.uk/",
+   "https://www.flixbus.co.uk/bus-routes/london-paris"
+  ],
+  "G4": [
+   "https://tfl.gov.uk/",
+   "https://tfl.gov.uk/plan-a-journey/",
+   "https://www.trenitalia.com/it.html",
+   "https://www.trenitalia.com/it/frecciarossa.html",
+   "https://wise.com/gb",
+   "https://wise.com/gb/send-money/send-money-to-brazil",
+   "https://www.bankmillennium.pl/",
+   "https://www.bankmillennium.pl/klienci-indywidualni/konta-osobiste/konto-millennium-360"
+  ],
+  "G5": [
+   "https://monzo.com/",
+   "https://monzo.com/savings-isas",
+   "https://n26.com/en-eu",
+   "https://n26.com/en-eu/inflation-calculator",
+   "https://www.commerzbank.de/",
+   "https://www.commerzbank.de/privatkunden/girokonten/",
+   "https://www.luxmed.pl/"
+  ],
+  "G6": [
+   "https://www.spiegel.de/",
+   "https://www.spiegel.de/schlagzeilen/",
+   "https://elpais.com/",
+   "https://elpais.com/tecnologia/",
+   "https://www.onet.pl/",
+   "https://www.onet.pl/premium",
+   "https://tvn24.pl/",
+   "https://tvn24.pl/tvnmeteo/prognoza",
+   "https://www.npr.org/",
+   "https://www.npr.org/2026/12/22/nx-s1-6081642/hubble-roman-telescope-exoplanets"
+  ],
+  "G7": [
+   "https://about.gitlab.com/",
+   "https://about.gitlab.com/pricing/ultimate/",
+   "https://www.jetbrains.com/",
+   "https://www.jetbrains.com/ides/",
+   "https://slack.com/intl/en-gb",
+   "https://slack.com/intl/en-gb/features/huddles",
+   "https://www.python.org/",
+   "https://www.python.org/downloads/macos/",
+   "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Colors/Applying_color",
+   "https://stackoverflow.com/questions",
+   "https://wordpress.org/"
+  ]
+ },
+ "judges": [
+  "https://www.service-public.gouv.fr/particuliers/vosdroits/F14128",
+  "https://www.usa.gov/complaints",
+  "https://administracion.gob.es/",
+  "https://www.smyk.com/pl/pl/zabawki-gry/pluszaki.html",
+  "https://www.morele.net/kategoria/pendrive-8/",
+  "https://eobuwie.com.pl/",
+  "https://www.hostelworld.com/hostels/europe/england/london/",
+  "https://www.flixbus.co.uk/",
+  "https://tfl.gov.uk/plan-a-journey/",
+  "https://www.bankmillennium.pl/klienci-indywidualni/konta-osobiste/konto-millennium-360",
+  "https://monzo.com/savings-isas",
+  "https://www.commerzbank.de/",
+  "https://www.npr.org/2026/12/22/nx-s1-6081642/hubble-roman-telescope-exoplanets",
+  "https://tvn24.pl/tvnmeteo/prognoza",
+  "https://about.gitlab.com/pricing/ultimate/",
+  "https://www.python.org/"
+ ],
+ "B": [
+  "https://www.canada.ca/en.html",
+  "https://www.canada.ca/en/services/benefits/calendar.html",
+  "https://www.muji.eu/",
+  "https://www.muji.eu/home/storage/small-polypropylene-storage",
+  "https://www.rijksmuseum.nl/en",
+  "https://www.lemonde.fr/",
+  "https://www.lemonde.fr/argent/",
+  "https://nos.nl/",
+  "https://nos.nl/nieuws/tech",
+  "https://www.uj.edu.pl/"
+ ],
+ "changes": [
+  "23:04 n26.com/en-eu/inflation-calculator answered HTTP 429, so it is not audited; monzo.com/savings-isas takes its place among the judges pages, chosen before its findings were read",
+  "23:03 service-public F14128: the connection was reset in the first run; audited once more with the same frozen rules",
+  "23:05 thomann.co.uk product page: security check (HTTP 429), otto.de/damen/mode/jeans: HTTP 400; both not audited. smyk.com pluszaki takes the product page's place among the judges pages, before its findings were read"
+ ]
+}

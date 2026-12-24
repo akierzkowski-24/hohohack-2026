@@ -13,7 +13,7 @@ const { readSemanticsFunction } = await import(new URL('in-page/read-semantics.j
 const { SECURE_FIELD_SELECTOR } = await import(new URL('read-node.js', web));
 
 // locateElement() of the patch's accessibility.ts without its types, so both name an element with the same selector.
-function locateElement(element) {
+export function locateElement(element) {
   const MADE_UP = /[:«»]|^_r_|[a-z]\d+[a-z]|\d[a-z]+\d/i;
   const root = element.getRootNode();
   const steps = [];
@@ -32,6 +32,15 @@ function locateElement(element) {
 // What every in-page rule below shares. Runs in the page.
 function kit(read, locate, secureFieldSelector) {
   const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+  // The way up, and the nearest ancestor of a kind, out of an open shadow root to its host too.
+  const parentOf = (el) => (el ? el.parentElement ?? el.getRootNode().host ?? null : null);
+  const closestTo = (el, selector) => { for (let n = el; n; n = n.getRootNode().host) { const found = n.closest(selector); if (found) return found; } return null; };
+  // Open shadow roots, and the place of each element as the page is read. Empty on a page that has none.
+  const roots = [], places = new Map();
+  const visit = (el) => { places.set(el, places.size); if (el.shadowRoot) { roots.push(el.shadowRoot); for (const child of el.shadowRoot.children) visit(child); } for (const child of el.children) visit(child); };
+  if ([...document.querySelectorAll('*')].some((el) => el.shadowRoot)) visit(document.documentElement);
+  const holds = (outer, el) => { for (let n = el; n; n = parentOf(n)) if (n === outer) return true; return false; };
+  const active = () => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el; };
   const nodes = new Map();
   const node = (el) => {
     if (!nodes.has(el)) nodes.set(el, read(el, { testIdAttribute: '', secureFieldSelector, mode: { kind: 'node' } }));
@@ -58,7 +67,11 @@ function kit(read, locate, secureFieldSelector) {
     const selector = el === document.documentElement ? 'html' : locate(el);
     if (!findings.some((f) => f.selector === selector && f.detail === detail)) findings.push({ wcag, selector, element: describe(el), detail, certainty });
   };
-  const $$ = (selector, from = document.body) => [...(from?.querySelectorAll(selector) ?? [])];
+  const $$ = (selector, from = document.body) => {
+    const light = [...(from?.querySelectorAll(selector) ?? [])];
+    const deep = from ? roots.filter((root) => holds(from, root.host)).flatMap((root) => [...root.querySelectorAll(selector)]) : [];
+    return deep.length ? [...light, ...deep].sort((a, b) => places.get(a) - places.get(b)) : light;
+  };
   const FIELD = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea, [contenteditable=true], [role=textbox], [role=combobox], [role=spinbutton]';
   const TYPED = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea';
   const ids = (el, attribute) => (el.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
@@ -69,14 +82,14 @@ function kit(read, locate, secureFieldSelector) {
   const wrapper = (field) => {
     const mates = field.type === 'radio' && field.name ? $$(`input[type=radio][name="${CSS.escape(field.name)}"]`) : [field];
     let box = field;
-    for (let up = field.parentElement, i = 0; up && up !== document.body && up.localName !== 'form' && i < (mates.length > 1 ? 6 : 4); up = up.parentElement, i++) {
+    for (let up = parentOf(field), i = 0; up && up !== document.body && up.localName !== 'form' && i < (mates.length > 1 ? 6 : 4); up = parentOf(up), i++) {
       if ($$(FIELD, up).some((other) => !mates.includes(other)) || $$('button[type=submit], input[type=submit]', up).length) break;
       box = up;
     }
     return box;
   };
   /** Text in a field's own box that is not its label, a control or an option. */
-  const beside = (field) => $$('*', wrapper(field)).filter((el) => ownText(el) !== '' && painted(el) && !el.closest('label, legend, button, a, select, option, script, style, [role=button], [role=listbox]'));
+  const beside = (field) => $$('*', wrapper(field)).filter((el) => ownText(el) !== '' && painted(el) && !closestTo(el, 'label, legend, button, a, select, option, script, style, [role=button], [role=listbox]'));
   const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   const colours = new Map();
   /** A colour's everyday name, or '' for see-through. */
@@ -97,7 +110,13 @@ function kit(read, locate, secureFieldSelector) {
     colours.set(value, out);
     return out;
   };
-  return { clean, locate, node, name, role, shown, painted, ownText, describe, add, findings, $$, FIELD, TYPED, ids, targets, says, words, wrapper, beside, hue };
+  /** Where a link goes, without what does not change that: capitals, http or https, www., a slash at the end, tracking. */
+  const place = (el) => {
+    const url = new URL(el.href, document.baseURI);
+    for (const key of [...url.searchParams.keys()]) if (/^(utm_.+|.*clid|igshid?|mc_[ce]id|_g[al]|cmp(id)?|icid|cref)$/i.test(key)) url.searchParams.delete(key);
+    return `${url.host.replace(/^www\./, '')}${url.pathname.replace(/\/$/, '')}${url.hash.length > 1 && url.pathname === location.pathname ? url.hash : ''}`.toLowerCase() + url.search;
+  };
+  return { place, roots, parentOf, closestTo, active, clean, locate, node, name, role, shown, painted, ownText, describe, add, findings, $$, FIELD, TYPED, ids, targets, says, words, wrapper, beside, hue };
 }
 
 export const inPage = (page, fn, arg = null) => page.evaluate(`(${fn})((${kit})(${readSemanticsFunction}, ${locateElement}, ${JSON.stringify(SECURE_FIELD_SELECTOR)}), ${JSON.stringify(arg)})`);
@@ -147,7 +166,7 @@ function ariaWiring(k) {
     for (const el of $$(`[aria-labelledby~="${CSS.escape(id)}"], [aria-describedby~="${CSS.escape(id)}"]`)) {
       if (!shown(el)) continue;
       let near = el;
-      while (near && !els.some((target) => near.contains(target))) near = near.parentElement;
+      while (near && !els.some((target) => near.contains(target))) near = k.parentOf(near);
       const own = els.filter((target) => near?.contains(target));
       if (own.length === 1 && own[0] !== els[0] && clean(own[0].textContent) !== clean(els[0].textContent)) {
         add('1.3.1, 4.1.2', el, `refers to id="${id}", used ${els.length} times, so it reads ${JSON.stringify(clean(els[0].textContent).slice(0, 40))} instead of ${JSON.stringify(clean(own[0].textContent).slice(0, 40))}; make the ids unique`);
@@ -157,9 +176,9 @@ function ariaWiring(k) {
 
   for (const label of $$('label[for]')) {
     if (!shown(label) || clean(label.textContent) === '' || label.querySelector(FIELD)) continue;
-    const control = label.control, box = label.parentElement;
+    const control = label.control, box = k.parentOf(label);
     const inBox = $$(FIELD, box).filter(shown);
-    if (!document.getElementById(label.htmlFor)) {
+    if (!label.getRootNode().getElementById(label.htmlFor)) {
       add('1.3.1', label, `is a label for id="${label.htmlFor}", which does not exist, so it names nothing; point it at its field`, 'review');
     } else if (control?.matches(TYPED) && shown(control) && inBox.length === 1 && inBox[0].matches(TYPED) && inBox[0] !== control && box.localName !== 'form') {
       add('1.3.1', label, `stands beside ${k.describe(inBox[0])} but is tied to another field (#${label.htmlFor}); point its for at the field beside it`);
@@ -175,29 +194,29 @@ function groupName(k) {
   const sets = Object.values(Object.groupBy($$('input[type=radio], input[type=checkbox]').filter((el) => shown(el) && el.name), (el) => `${el.type} ${el.name} ${$$('form').indexOf(el.form)}`));
   for (const set of sets) {
     if (set.length < 2) continue;
-    let common = set[0].parentElement;
-    while (!set.every((el) => common.contains(el))) common = common.parentElement;
-    if (common.closest('table, [role=grid]')) continue; // a table's headers name its cells
+    let common = k.parentOf(set[0]);
+    while (common && !set.every((el) => common.contains(el))) common = k.parentOf(common);
+    if (k.closestTo(common, 'table, [role=grid]')) continue; // a table's headers name its cells
     let named = false;
-    for (let up = common; up && !named; up = up.parentElement) named = up.matches('fieldset, [role=group], [role=radiogroup]') && name(up) !== '' && !$$(FIELD, up).some((el) => !set.includes(el) && shown(el) && el.type === set[0].type && el.name !== set[0].name);
+    for (let up = common; up && !named; up = k.parentOf(up)) named = up.matches('fieldset, [role=group], [role=radiogroup]') && name(up) !== '' && !$$(FIELD, up).some((el) => !set.includes(el) && shown(el) && el.type === set[0].type && el.name !== set[0].name);
     if (named) continue;
     // The question: the last text before the first option, with no other field between.
     const first = [set[0], ...(set[0].labels ?? [])].reduce((a, b) => (a.compareDocumentPosition(b) & 2 ? b : a));
     const before = (el) => el.compareDocumentPosition(first) & 4 && !el.contains(first);
     let question;
-    for (let up = common, i = 0; up && !question && i < 3; up = up.parentElement, i++) {
+    for (let up = common, i = 0; up && !question && i < 3; up = k.parentOf(up), i++) {
       const texts = $$('*', up).filter((el) => before(el) && ((ownText(el) !== '' && painted(el)) || el.matches(FIELD)));
       question = texts.findLast((el) => /\p{L}{2}/u.test(ownText(el)) || el.matches(FIELD));
       if (question?.matches(FIELD)) { question = undefined; break; }
     }
-    if (!question || question.closest('button, a, nav')) continue;
+    if (!question || k.closestTo(question, 'button, a, nav')) continue;
     const text = clean(question.textContent);
     if (text.length > 150) continue;
     const said = set.every((el) => [name(el), ...targets(el, 'aria-describedby').map((t) => t.textContent)].some((t) => words(t).join(' ').includes(words(text).join(' '))));
     if (said) continue;
     const alone = set.every((el) => ALONE.test(name(el)));
-    const heading = question.closest('h1, h2, h3, h4, h5, h6, [role=heading]');
-    const asks = /[?:]\s*\*?$/.test(text) || question.closest('label, legend') || (set[0].type === 'radio' && Number(getComputedStyle(question).fontWeight) >= 600);
+    const heading = k.closestTo(question, 'h1, h2, h3, h4, h5, h6, [role=heading]');
+    const asks = /[?:]\s*\*?$/.test(text) || k.closestTo(question, 'label, legend') || (set[0].type === 'radio' && Number(getComputedStyle(question).fontWeight) >= 600);
     add('1.3.1, 3.3.2', common, `asks ${JSON.stringify(text.slice(0, 80))}, but the ${set.length} options are not grouped under it, so a screen reader says only ${JSON.stringify(name(set[0]).slice(0, 40))}; wrap them in <fieldset> with that text as <legend>`,
       !heading && (alone || asks) ? 'fail' : 'review');
   }
@@ -213,7 +232,7 @@ function fakeStructure(k) {
     return clean((/^[^\p{L}\p{N}]{1,2}$/u.test(drawn) ? drawn : '') + ' ' + clean(el.textContent));
   };
   for (const parent of [document.body, ...$$('*')]) {
-    if (parent.closest('ul, ol, dl, [role=list], [role=listbox], [role=menu], pre, code, table, svg, select, script, style, noscript, template, [role=table], [role=grid]')) continue;
+    if (k.closestTo(parent, 'ul, ol, dl, [role=list], [role=listbox], [role=menu], pre, code, table, svg, select, script, style, noscript, template, [role=table], [role=grid]')) continue;
     const kids = [...parent.children].filter((el) => el.localName !== 'br');
     let run = [];
     for (const el of [...kids, null]) {
@@ -241,13 +260,13 @@ function fakeStructure(k) {
     if (!texts[0].some((_, c) => texts.slice(1).every((row) => /\d/.test(row[c]))) || texts.slice(1).some((row) => row.some((t, c) => texts[0][c] && t.includes(texts[0][c])))) continue;
     const boxes = rows.map((row) => row.map((cell) => cell.getBoundingClientRect()));
     if (!boxes[0].every((box, c) => boxes.every((row) => row[c].width > 0 && (Math.abs(row[c].left - box.left) < 3 || Math.abs(row[c].right - box.right) < 3)) && (c === 0 || box.left > boxes[0][c - 1].left))) continue;
-    const look = (row) => { const s = getComputedStyle(row[1]), r = getComputedStyle(row[1].parentElement); return `${s.fontWeight} ${s.color} ${s.backgroundColor} ${s.textTransform} ${s.fontSize} ${r.backgroundColor}`; };
+    const look = (row) => { const s = getComputedStyle(row[1]), r = getComputedStyle(k.parentOf(row[1])); return `${s.fontWeight} ${s.color} ${s.backgroundColor} ${s.textTransform} ${s.fontSize} ${r.backgroundColor}`; };
     if (look(rows[0]) !== look(rows[1])) add('1.3.1', parent, `is a ${rows.length - 1}-row table drawn with boxes (${texts[0].filter(Boolean).join(' | ').slice(0, 60)}), so a screen reader cannot tell which column a value is in; use <table> with <th>, or the table roles`);
   }
 
   for (const heading of $$('h1, h2, h3, h4, h5, h6, [role=heading]')) {
     // The reader calls a box with no size hidden; a screen reader still stops at an empty heading.
-    if (!heading.closest('[aria-hidden=true]') && heading.checkVisibility({ visibilityProperty: true }) && clean(heading.textContent) === '' && name(heading) === '' && !heading.querySelector('svg, img:not([alt=""]), [aria-label]')) add('1.3.1, 2.4.6', heading, 'is an empty heading, a stop in the heading list that says nothing; remove it or give it text');
+    if (!k.closestTo(heading, '[aria-hidden=true]') && heading.checkVisibility({ visibilityProperty: true }) && clean(heading.textContent) === '' && name(heading) === '' && !heading.querySelector('svg, img:not([alt=""]), [aria-label]') && ![...heading.querySelectorAll('*')].some((n) => name(n) !== '')) add('1.3.1, 2.4.6', heading, 'is an empty heading, a stop in the heading list that says nothing; remove it or give it text');
   }
 
   // Text that heads what follows but is not a heading. The patch's `landmarks` reports large bold text; this is what it leaves.
@@ -256,7 +275,7 @@ function fakeStructure(k) {
   const bold = [];
   for (const el of $$('p, div')) {
     const text = clean(el.textContent);
-    if (text.length < 3 || text.length > 80 || !/^\p{L}/u.test(text) || /[.!,;:]$/.test(text) || !painted(el) || !shown(el) || el.closest(HEADED) || el.querySelector('h1, h2, h3, h4, h5, h6, img, svg, input, button, a, div, p')) continue;
+    if (text.length < 3 || text.length > 80 || !/^\p{L}/u.test(text) || /[.!,;:]$/.test(text) || !painted(el) || !shown(el) || k.closestTo(el, HEADED) || el.querySelector('h1, h2, h3, h4, h5, h6, img, svg, input, button, a, div, p')) continue;
     let next = el.nextElementSibling;
     while (next && !painted(next)) next = next.nextElementSibling;
     if (!next || words(next.textContent).length < 10 || next.matches('h1, h2, h3, h4, h5, h6')) continue;
@@ -283,38 +302,43 @@ function altQuality(k) {
   const LETTERED = /(^|[-_/.])(banner|promo|sale|offer|quote|headline|heading|slogan|poster|flyer|leaflet|button|btn|cta|text|napis|baner|promocja|angebot)([-_.\d]|$)/i;
   const source = (el) => (el.currentSrc || el.getAttribute('src') || '');
   const file = (el) => source(el).startsWith('data:') ? '' : decodeURIComponent((source(el).split(/[?#]/)[0].split('/').pop() || '').replace(/%(?![0-9a-f]{2})/gi, ''));
+  // One picture in two sizes keeps its file name in another folder; a name that says nothing ("image-1") proves nothing.
+  const motif = (el) => { const stem = file(el).toLowerCase().replace(/(\.[a-z]{3,4})+$/, ''); return stem.length >= 8 && !STOCK.test(stem.replace(/[-_]/g, ' ')) ? stem : source(el).split(/[?#]/)[0]; };
   const same = new Map();
   let repeats = 0, lettered = 0; // both are often one template's doing: five examples are enough
   for (const el of $$('img, [role=img], input[type=image], area[alt]')) {
-    if (el.closest('[aria-hidden=true]') || !painted(el) && el.localName !== 'area') continue;
+    if (k.closestTo(el, '[aria-hidden=true]') || !painted(el) && el.localName !== 'area') continue;
     const alt = name(el), box = el.getBoundingClientRect();
     if (alt !== '' && shown(el)) {
       if (FILE.test(alt) || CAMERA.test(alt)) { add('1.1.1', el, `has a file name for its text alternative (${JSON.stringify(alt.slice(0, 60))}); say what the picture shows, or alt="" if it only decorates`); continue; }
-      if (EMPTY_WORD.test(alt)) { add('1.1.1', el, `has the text alternative ${JSON.stringify(alt)}, which says nothing of the picture; say what it shows, or alt="" if it only decorates`); continue; }
+      // "Bild" is the German word for picture, and on a page in another language as likely a name, such as the newspaper's.
+      const foreign = /^bild$/i.test(alt) && !/^de/i.test(k.closestTo(el, '[lang]')?.lang ?? '');
+      if (EMPTY_WORD.test(alt)) { add('1.1.1', el, `has the text alternative ${JSON.stringify(alt)}, which says nothing of the picture${foreign ? ' unless it is a name' : ''}; say what it shows, or alt="" if it only decorates`, foreign ? 'review' : 'fail'); continue; }
       if (alt.length > 250) add('1.1.1', el, `has a ${alt.length}-character text alternative a listener cannot skip through; shorten it and put the rest on the page`, 'review');
       if (lettered < 5 && words(alt).length >= 3 && el.localName === 'img' && box.width >= 120 && (LETTERED.test(file(el)) || /\d+\s?%|\b(only|save|from|tylko|od|ab|nur)\b.*\d|[!]$/i.test(alt)) && ++lettered) add('1.4.5', el, 'may be a picture of words, which cannot be restyled or read when enlarged; use real text over the picture', 'review');
       // Its own words again right beside it: a listener hears them twice.
-      const around = el.closest('a, button, figure, li') ?? el.parentElement;
+      const around = k.closestTo(el, 'a, button, figure, li') ?? k.parentOf(el);
       const beside = clean(around?.innerText);
       if (repeats < 5 && words(alt).length >= 2 && beside.length < 300 && ` ${words(beside).join(' ')} `.includes(` ${words(alt).join(' ')} `) && ++repeats) add('1.1.1', el, `repeats the text beside it (${JSON.stringify(alt.slice(0, 60))}), so it is read twice; use alt=""`, 'review');
       if (el.localName === 'img' && box.width >= 48 && box.height >= 48 && source(el)) same.set(alt, [...(same.get(alt) ?? []), el]);
     } else if (alt === '' && el.localName === 'img' && box.width >= 80 && box.height >= 60) {
-      const caption = clean(el.closest('figure')?.querySelector('figcaption')?.textContent);
-      const link = el.closest('a[href], button');
+      const caption = clean(k.closestTo(el, 'figure')?.querySelector('figcaption')?.textContent);
+      const link = k.closestTo(el, 'a[href], button');
       if (CONTENT.test(file(el))) add('1.1.1', el, `is marked decorative, but its file name (${file(el).slice(0, 60)}) says it carries information; describe it if it does`, 'review');
       else if (caption !== '') add('1.1.1', el, `is marked decorative but has the caption ${JSON.stringify(caption.slice(0, 60))}; a picture worth a caption usually needs a text alternative`, 'review');
       else if (link && clean(link.innerText) === '' && name(link) !== '' && EMPTY_WORD.test(name(link))) add('1.1.1', el, 'is the whole of a link and marked decorative; its text alternative should say where the link goes', 'review');
     }
   }
   for (const [alt, els] of same) {
-    const pictures = Map.groupBy(els, (el) => source(el).split(/[?#]/)[0]);
-    if (pictures.size < 2 || new Set(els.map((el) => el.closest('a[href]')?.href ?? el)).size < 2) continue;
+    const pictures = Map.groupBy(els, motif);
+    if (pictures.size < 2 || new Set(els.map((el) => { const link = k.closestTo(el, 'a[href]'); return link ? k.place(link) : el; })).size < 2) continue;
     const second = [...pictures.values()][1][0];
-    const stock = STOCK.test(alt);
-    add('1.1.1', second, `has the same text alternative (${JSON.stringify(alt.slice(0, 60))}) as ${pictures.size - 1} other picture${pictures.size > 2 ? 's' : ''}; say what sets each one apart`, stock && pictures.size >= 3 ? 'fail' : 'review');
+    // "social-avatar" for five logos: a name from the code. A word such as "t-shirt" has a short part, "coca-cola" stands in the text too.
+    const slug = /^[a-z]{3,}([-_][a-z]{3,})+$/.test(alt) && !document.body.innerText.toLowerCase().includes(alt), stock = STOCK.test(alt);
+    add('1.1.1', second, `has the same text alternative (${JSON.stringify(alt.slice(0, 60))}) as ${pictures.size - 1} other picture${pictures.size > 2 ? 's' : ''}; ${slug ? 'that is a name from the code, so say what each one shows' : 'say what sets each one apart'}`, slug || (stock && pictures.size >= 3) ? 'fail' : 'review');
   }
   for (const el of $$('div, span, section, figure')) {
-    if (clean(el.textContent) !== '' || el.childElementCount || el.hasAttribute('aria-label') || el.closest('[aria-hidden=true], a, button')) continue;
+    if (clean(el.textContent) !== '' || el.childElementCount || el.hasAttribute('aria-label') || k.closestTo(el, '[aria-hidden=true], a, button')) continue;
     const url = /url\("?([^")]+)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? '';
     const box = el.getBoundingClientRect();
     if (url && !url.startsWith('data:') && box.width >= 120 && box.height >= 80 && CONTENT.test(url.split(/[?#]/)[0].split('/').pop())) add('1.1.1', el, `shows ${url.split(/[?#]/)[0].split('/').pop().slice(0, 60)} as a CSS background, which a screen reader never mentions; add role="img" and aria-label if it carries information`, 'review');
@@ -352,7 +376,7 @@ function language(k, stopwords) {
   const kin = (a, b) => a === b || KIN.some((group) => group.includes(a) && group.includes(b));
   const SCRIPTS = [['Cyrillic', /\p{Script=Cyrillic}/gu, /^(ru|uk|be|bg|mk|sr|kk|ky|mn|tg)$/], ['Greek', /\p{Script=Greek}/gu, /^el$/], ['Arabic', /\p{Script=Arabic}/gu, /^(ar|fa|ur|ps|ku|ug|sd)$/], ['Hebrew', /\p{Script=Hebrew}/gu, /^(he|yi|iw)$/],
     ['Thai', /\p{Script=Thai}/gu, /^th$/], ['Devanagari', /\p{Script=Devanagari}/gu, /^(hi|mr|ne|sa)$/], ['Korean', /\p{Script=Hangul}/gu, /^ko$/], ['Chinese or Japanese', /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu, /^(zh|ja|yue|ko)$/]];
-  const langOf = (el) => (el.closest('[lang]')?.getAttribute('lang') ?? '').trim().toLowerCase().split('-')[0];
+  const langOf = (el) => (k.closestTo(el, '[lang]')?.getAttribute('lang') ?? '').trim().toLowerCase().split('-')[0];
   const tokens = (text) => text.toLowerCase().replace(/https?:\S+|\S+@\S+/g, ' ').match(/\p{L}+/gu) ?? [];
   /** The language of a text and how sure: share of everyday words, those of `declared`, and the runner-up. */
   const detect = (text, declared) => {
@@ -368,15 +392,15 @@ function language(k, stopwords) {
   const SKIP = 'script, style, noscript, template, code, pre, kbd, samp, svg, textarea, [translate=no], .notranslate, iframe, option';
   const units = new Map(); // block -> its text
   for (const el of $$('*')) {
-    if (ownText(el) === '' || el.closest(SKIP) || !painted(el) || !shown(el)) continue;
+    if (ownText(el) === '' || k.closestTo(el, SKIP) || !painted(el) || !shown(el)) continue;
     let block = el;
-    while (block !== document.body && getComputedStyle(block).display.startsWith('inline')) block = block.parentElement;
+    while (block !== document.body && getComputedStyle(block).display.startsWith('inline')) block = k.parentOf(block);
     for (const unit of new Set([block, el])) if (!units.has(unit)) units.set(unit, clean(unit === block && block.querySelector('p, div, ul, table, [lang]') ? ownText(block) : unit.innerText));
   }
   const root = document.documentElement, declared = langOf(root);
   let wrong; // the language the page as a whole is really in, when its lang says another
   if (declared) {
-    const blocks = [...units].filter(([el]) => langOf(el) === declared && !el.parentElement?.closest('[lang]:not(html)'));
+    const blocks = [...units].filter(([el]) => langOf(el) === declared && !k.closestTo(k.parentOf(el), '[lang]:not(html)'));
     const seen = new Set();
     const text = blocks.filter(([, t]) => tokens(t).length >= 4 && !seen.has(t) && seen.add(t)).map(([, t]) => t).join(' \n');
     const d = detect(text, declared);
@@ -450,35 +474,45 @@ function namesApart(k) {
   const plain = (text) => words(text).join(' ');
   /** The text a screen reader can ask for around a link: its list item, paragraph, cell. */
   const context = (el) => {
-    const around = el.closest('li, p, td, dd, [role=listitem]');
+    const around = k.closestTo(el, 'li, p, td, dd, [role=listitem]');
     const more = [...targets(el, 'aria-describedby').map((t) => t.textContent), el.title, around?.textContent].join(' ');
     return words(more).length > words(name(el)).length + 1;
+  };
+  /** The heading of the block a link is in (W3C technique H80), or the words of its slide or group: only where the block has one of each. */
+  const headed = (el) => {
+    const alone = (box) => new Set($$('a[href]', box).filter((a) => shown(a) && VAGUE.test(plain(name(a)))).map((a) => a.href)).size === 1;
+    const group = k.closestTo(el, '[role=group]');
+    if (group && alone(group) && words(group.innerText).length > words(el.innerText).length) return true;
+    let box = k.parentOf(el);
+    while (box && !box.querySelector('h2, h3, h4, h5, h6, [role=heading]')) box = k.parentOf(box);
+    if (!box || box.matches('main, [role=main], body') || box.querySelector('h1')) return false;
+    const own = $$('h2, h3, h4, h5, h6, [role=heading]', box).filter((h) => shown(h) && name(h) !== '');
+    return own.length === 1 && (own[0].compareDocumentPosition(el) & 4) !== 0 && alone(box);
   };
   // The patch reports "click here" and "read more"; these are the other words and languages it does not know.
   const VAGUE = /^(open|view|show|info|info here|download|pdf|start|continue|visit|website|see details|view details|view more|find out more|discover|zobacz|zobacz więcej|sprawdź|dowiedz się więcej|przejdź|pobierz|otwórz|pokaż|hier|hier klicken|mehr|mehr erfahren|weiterlesen|weiter|zum artikel|ansehen|ici|cliquez ici|en savoir plus|lire la suite|voir plus|aquí|haga clic aquí|leer más|ver más|más información|qui|clicca qui|leggi tutto|scopri di più|тут|детальніше|читати далі|більше)$/;
   /** One of a menu or a plain list of links, where a word is enough: the others, and the menu's name, say what it belongs to. */
   const inMenu = (el) => {
-    if (el.closest('nav, [role=navigation], [role=menu], [role=menubar], footer, [role=contentinfo], [class*=breadcrumb i]')) return true;
-    const item = el.closest('li, [role=listitem]') ?? el, own = plain(name(el));
-    const peers = [...(item.parentElement?.children ?? [])].filter((other) => other.localName === item.localName && shown(other));
+    if (k.closestTo(el, 'nav, [role=navigation], [role=menu], [role=menubar], footer, [role=contentinfo], [class*=breadcrumb i]')) return true;
+    const item = k.closestTo(el, 'li, [role=listitem]') ?? el, own = plain(name(el));
+    const peers = [...(k.parentOf(item)?.children ?? [])].filter((other) => other.localName === item.localName && shown(other));
     const texts = peers.map((other) => { const link = other.matches('a[href]') ? other : other.querySelector('a[href]'); return link && plain(other.textContent) === plain(link.textContent) ? plain(name(link)) : null; });
     return texts.length >= 3 && !texts.includes(null) && texts.filter((text) => text === own).length === 1;
   };
   const links = $$('a[href]').filter((el) => role(el) === 'link' && shown(el) && name(el) !== '');
-  const place = (el) => { const url = new URL(el.href, document.baseURI); return (url.origin + url.pathname).replace(/\/$/, '') + (url.hash.length > 1 && url.pathname === location.pathname ? url.hash : '') + url.search; };
   const loose = [];
   for (const el of links) {
-    if (VAGUE.test(plain(name(el))) && !context(el) && !inMenu(el)) { loose.push(el); add('2.4.4', el, `says only ${JSON.stringify(name(el))}, and nothing around it says of what; name the destination in the link`, el.closest('article, section, [class*=card i], tr') ? 'review' : 'fail'); }
+    if (VAGUE.test(plain(name(el))) && !context(el) && !headed(el) && !inMenu(el)) { loose.push(el); add('2.4.4', el, `says only ${JSON.stringify(name(el))}, and nothing around it says of what; name the destination in the link`, k.closestTo(el, 'article, section, [class*=card i], tr') ? 'review' : 'fail'); }
     else if (/^https?:\/\/\S{40,}$/.test(name(el))) add('2.4.4', el, 'is a long web address read out character by character; use words for where it goes', 'review');
   }
   for (const [text, els] of Map.groupBy(links, (el) => plain(name(el)))) {
-    const bare = els.filter((el) => !context(el) && !loose.includes(el) && !el.closest('nav'));
-    const places = Map.groupBy(bare, place);
+    const bare = els.filter((el) => !context(el) && !loose.includes(el) && !k.closestTo(el, 'nav'));
+    const places = Map.groupBy(bare, k.place);
     if (text && places.size > 1) add('2.4.4', [...places.values()][1][0], `has the same text (${JSON.stringify(text.slice(0, 40))}) as ${places.size - 1} other link${places.size > 2 ? 's' : ''} going elsewhere, so a list of links cannot tell them apart; name each destination`, 'review');
   }
-  const near = (el) => { let up = el.parentElement; for (let i = 0; up && i < 4 && words(up.textContent).length <= words(el.textContent).length + 1; i++) up = up.parentElement; return plain(up?.textContent.slice(0, 200)); };
+  const near = (el) => { let up = k.parentOf(el); for (let i = 0; up && i < 4 && words(up.textContent).length <= words(el.textContent).length + 1; i++) up = k.parentOf(up); return plain(up?.textContent.slice(0, 200)); };
   for (const [text, els] of Map.groupBy($$('button, [role=button], input[type=button], input[type=submit]').filter((el) => shown(el) && painted(el) && name(el) !== ''), (el) => plain(name(el)))) {
-    const plainOnes = els.filter((el) => !targets(el, 'aria-describedby').length && !el.closest('dialog, [role=dialog], [role=group][aria-label], [role=group][aria-labelledby], fieldset'));
+    const plainOnes = els.filter((el) => !targets(el, 'aria-describedby').length && !k.closestTo(el, 'dialog, [role=dialog], [role=group][aria-label], [role=group][aria-labelledby], fieldset'));
     if (text && plainOnes.length >= 3 && new Set(plainOnes.map(near)).size === plainOnes.length) add('2.4.6', plainOnes[1], `is one of ${plainOnes.length} buttons called ${JSON.stringify(name(plainOnes[1]).slice(0, 40))}, each for something else; add what it acts on, for example with aria-label or aria-describedby`, 'review');
   }
 
@@ -502,12 +536,14 @@ function namesApart(k) {
     else if (/^[a-z]+([_-][a-z0-9]+)+$|^[a-z]+([A-Z][a-z0-9]+)+$/.test(own) && [el.id, el.getAttribute('name')].includes(own)) add('2.4.6, 3.3.2', el, `is labelled with its name in the code (${JSON.stringify(own)}); use words a person would`);
   }
   for (const el of $$('button, a[href], [role=button]').filter(shown)) {
+    // "SVG" or "ICON" in plain sight is a subject or a title, not what a tool wrote for a picture.
+    if (/^(icon|svg|ikona)$/.test(plain(name(el))) && plain(el.innerText) === plain(name(el))) continue;
     if (/^(button|btn|icon|link|knopf|przycisk|ikona|schaltfläche|svg|icon button)( ?\d+)?$/.test(plain(name(el)))) add('4.1.2, 2.4.6', el, `is named only ${JSON.stringify(name(el))}, which does not say what it does`);
     else if (ICON.test(name(el)) && !el.hasAttribute('aria-label')) add('4.1.2', el, `is read out with the code name of its icon (${JSON.stringify(ICON.exec(name(el))[2])}); put aria-hidden="true" on the icon and name the control in words`);
   }
   // Two fields of one group that sound the same.
-  const typed = fields.filter((el) => el.matches(TYPED) && !el.readOnly && !(el.maxLength > 0 && el.maxLength <= 2) && el.closest('form'));
-  const scope = (el) => el.closest('fieldset, [role=group], tr, li, section, article, form');
+  const typed = fields.filter((el) => el.matches(TYPED) && !el.readOnly && !(el.maxLength > 0 && el.maxLength <= 2) && k.closestTo(el, 'form'));
+  const scope = (el) => k.closestTo(el, 'fieldset, [role=group], tr, li, section, article, form');
   for (const els of Map.groupBy(typed, (el) => plain(name(el))).values()) {
     const twin = els.slice(1).find((el) => els[0] !== el && el.form === els[0].form && scope(el) === scope(els[0]) && !targets(el, 'aria-describedby').length);
     if (!twin) continue;
@@ -534,8 +570,8 @@ function instructions(k) {
   const state = re(`${L}(items?|dates?|days?|seats?|rows?|slots?|products?|results?|pozycje|dni|terminy|miejsca|wiersze|tage|termine|plätze)${R}\\s+(\\p{L}+\\s+)?(in|on|marked|shown|na|w kolorze|oznaczone|zaznaczone|in|markierte)\\s+(\\p{L}+\\s+)?(${COLOUR})${R}\\s+(are|is|have|mean|indicate|są|oznacza\\p{L}*|sind|bedeuten)${R}`);
   const controls = $$('button, a[href], [role=button], input[type=submit], input[type=button], summary').filter((el) => shown(el) && painted(el));
   for (const el of $$('p, li, div, span, label, legend, td, dd, small, em, strong, h2, h3, h4, figcaption')) {
-    if (ownText(el) === '' || el.closest('a, button, nav, script, style') || !painted(el) || !shown(el)) continue;
-    if (/^(em|strong|span|small)$/.test(el.localName) && el.parentElement.closest('p, li, label, legend, td, dd') && getComputedStyle(el).display === 'inline') continue; // read with its sentence
+    if (ownText(el) === '' || k.closestTo(el, 'a, button, nav, script, style') || !painted(el) || !shown(el)) continue;
+    if (/^(em|strong|span|small)$/.test(el.localName) && k.closestTo(k.parentOf(el), 'p, li, label, legend, td, dd') && getComputedStyle(el).display === 'inline') continue; // read with its sentence
     if (el.localName === 'div' && el.querySelector('p, div, li')) continue;
     for (const sentence of clean(el.innerText).split(/(?<=[.!?])\s+/)) {
       if (sentence.length > 300) continue;
@@ -612,15 +648,26 @@ function media(k) {
   const { $$, add, painted, name, shown } = k;
   const PAUSE = /pause|stop|mute|wstrzymaj|zatrzymaj|wycisz|pausieren|anhalten|stumm|arrêter|pausar|detener|ferma|зупинити/i;
   const pausable = $$('button, [role=button], [role=switch], input[type=checkbox]').some((el) => shown(el) && PAUSE.test(name(el) || el.textContent));
+  const PLAY = /play|odtwórz|odtwarz|abspielen|wiedergabe|lire|lecture|reproducir|riproduci|відтвор/i;
+  // A button that lies on this very video: named for pausing, or for playing while the video stands still, as it does out of view.
+  const switchOn = (el) => {
+    const b = el.getBoundingClientRect();
+    let box = k.parentOf(el);
+    for (let i = 0; box && i < 5; box = k.parentOf(box), i++) if ($$('button, [role=button], [role=switch]', box).some((button) => {
+      const r = button.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return shown(button) && x > b.left && x < b.right && y > b.top && y < b.bottom && (PAUSE.test(name(button)) || (el.paused && PLAY.test(name(button))));
+    })) return true;
+    return false;
+  };
   for (const el of $$('video, audio')) {
     const visible = el.localName === 'video' && painted(el);
     if (el.localName === 'video' && !visible) continue;
     const long = el.loop || !(el.duration <= 5);
     const known = el.loop || Number.isFinite(el.duration);
-    if (visible && el.autoplay && el.muted && !el.controls && long && !pausable) add('2.2.2', el, 'plays by itself and has no way to stop it, which distracts people from reading; add controls or a pause button', el.loop && !el.closest('a') ? 'fail' : 'review');
+    if (visible && el.autoplay && el.muted && !el.controls && long && !pausable && !switchOn(el)) add('2.2.2', el, 'plays by itself and has no way to stop it, which distracts people from reading; add controls or a pause button', el.loop && !k.closestTo(el, 'a') ? 'fail' : 'review');
     if (el.autoplay && !el.muted && !el.controls && !pausable && (el.loop || !(el.duration <= 3))) add('1.4.2', el, 'starts sound by itself with no way to stop it, over which a screen reader cannot be heard; do not autoplay, or add controls', known && !(el.localName === 'video' && el.mozHasAudio === false) && el.localName === 'audio' ? 'fail' : 'review');
     if (visible && !el.muted && !el.querySelector('track[kind=captions], track[kind=subtitles]') && ![...el.textTracks].some((t) => /captions|subtitles/.test(t.kind))) add('1.2.2', el, 'has no captions track; add one unless the captions are in the picture or there is no speech', 'review');
-    const near = el.closest('figure, article, section, div, main')?.innerText ?? '';
+    const near = `${k.closestTo(el, 'figure, article, section, div, main')?.innerText ?? ''} ${el.getRootNode() === document ? '' : el.getRootNode().textContent}`;
     if (el.localName === 'audio' && el.controls && !/transcri|transkry|zapis rozmowy|abschrift/i.test(near)) add('1.2.1', el, 'has no transcript beside it; add one or link to it', 'review');
   }
   for (const el of $$('iframe[src*="youtube"], iframe[src*="vimeo"]')) {
@@ -636,7 +683,7 @@ const PROBE = "Symbol.for('content.form-probe')";
 function findForms(k, key) {
   const { $$, shown, FIELD, name, painted } = k;
   const state = window[key] = { forms: [], before: null, native: false };
-  window.addEventListener('submit', (event) => event.preventDefault()); // last to run, so the page's own handler goes first
+  for (const root of [window, ...k.roots]) root.addEventListener('submit', (event) => event.preventDefault()); // last to run, so the page's own handler goes first
   HTMLFormElement.prototype.submit = () => {};
   WebSocket.prototype.send = () => {};
   navigator.sendBeacon = () => true;
@@ -652,12 +699,12 @@ function findForms(k, key) {
   for (const field of $$(FIELD)) {
     if (!shown(field) || field.disabled || field.readOnly) continue;
     let scope = field.form;
-    if (!scope) for (scope = field.parentElement; scope && !$$('button, input[type=submit], [role=button]', scope).some((b) => SUBMIT.test(name(b)) && shown(b)); scope = scope.parentElement);
+    if (!scope) for (scope = k.parentOf(field); scope && !$$('button, input[type=submit], [role=button]', scope).some((b) => SUBMIT.test(name(b)) && shown(b)); scope = k.parentOf(scope));
     if (scope && scope !== document.body) scopes.add(scope);
   }
   for (const scope of scopes) {
     const fields = $$(FIELD, scope).filter((f) => shown(f) && !f.disabled && !f.readOnly);
-    const search = scope.closest('[role=search], search') || fields.every((f) => f.type === 'search' || /^(q|query|search|s|szukaj)$/i.test(f.name) || /search|szukaj|suche/i.test(name(f)));
+    const search = k.closestTo(scope, '[role=search], search') || fields.every((f) => f.type === 'search' || /^(q|query|search|s|szukaj)$/i.test(f.name) || /search|szukaj|suche/i.test(name(f)));
     const buttons = $$('button, input[type=submit], input[type=image], [role=button]', scope).filter((b) => shown(b) && painted(b) && !b.disabled && b.type !== 'reset');
     const button = buttons.find((b) => b.type === 'submit' && b.form && !/^(show|hide|pokaż)/i.test(name(b))) ?? buttons.findLast((b) => SUBMIT.test(name(b)));
     if (search || !button || [...scopes].some((other) => other !== scope && other.contains(scope))) continue;
@@ -673,7 +720,7 @@ function beforeSubmit(k, [key, index, round]) {
   const state = window[key], { scope, button, fields } = state.forms[index];
   if (!scope.isConnected || !button.isConnected) return null;
   const look = (el) => { const s = getComputedStyle(el); return [s.borderTopColor, s.borderBottomColor, s.outlineStyle === 'none' ? '' : s.outlineColor, /rgba?\([^)]+\)/.exec(s.boxShadow)?.[0] ?? '', s.backgroundColor].map((c) => k.hue(c || 'transparent')); };
-  document.activeElement?.blur?.();
+  k.active()?.blur?.();
   state.native = false; state.button = button;
   state.look = look;
   state.texts = new Map($$('*').filter((el) => ownText(el) && painted(el)).map((el) => [el, ownText(el)]));
@@ -726,12 +773,12 @@ function afterSubmit(k, [key, index, aborted, dialogs, round]) {
   // What would explain it: a day, a limit, a number, a reason.
   const REASON = /\d|(mon|tues|wednes|thurs|fri|satur|sun)day|week ?(day|end)|holiday|between|before|after|at least|at most|earliest|latest|within|\bonly\b|until|\bpast\b|future|closed|full|taken|booked|because|already|must|format|poniedział|wtor|środ|czwart|piąt|sobot|niedziel|tylko|najwcześniej|(mon|diens|donners|frei|sams|sonn)tag|mittwoch|\bnur\b|frühestens/i;
   const refused = (text) => { const said = words(text).join(' '); return VAGUE.test(said) || (REFUSED.test(said) && SAYS_NO.test(said) && !REASON.test(text)); };
-  const active = document.activeElement;
+  const active = k.active();
   const moved = active && active !== document.body && active !== button && !button.contains(active) ? active : null;
   if (moved?.matches(k.FIELD)) moved.blur(); // a focus ring is not an error look
   const nowRed = (f) => { const [was] = state.looks.get(f) ?? ['']; const now = state.look(f); return now.some((c, i) => c === 'red' && was.split(',')[i] !== 'red'); };
-  const fresh = $$('*').filter((el) => ownText(el) && painted(el) && !el.closest('option, select, script, style, button, textarea') && state.texts.get(el) !== ownText(el));
-  const errors = fresh.filter((el) => ERROR.test(clean(el.textContent)) || VAGUE.test(words(el.textContent).join(' ')) || hue(getComputedStyle(el).color) === 'red' || el.closest('[role=alert]') || /error|invalid|danger/i.test(`${el.className} ${el.parentElement.className}`));
+  const fresh = $$('*').filter((el) => ownText(el) && painted(el) && !k.closestTo(el, 'option, select, script, style, button, textarea') && state.texts.get(el) !== ownText(el));
+  const errors = fresh.filter((el) => ERROR.test(clean(el.textContent)) || VAGUE.test(words(el.textContent).join(' ')) || hue(getComputedStyle(el).color) === 'red' || k.closestTo(el, '[role=alert]') || /error|invalid|danger/i.test(`${el.className} ${k.parentOf(el).className}`));
   if (round === 'refused') { // the value had the form asked for, so the form is no answer: only the 3.3.3 question is new here
     for (const f of state.dated.keys()) {
       const box = wrapper(f), texts = f.isConnected ? fresh.filter((el) => box.contains(el)).map((el) => clean(el.textContent)) : [];
@@ -741,9 +788,9 @@ function afterSubmit(k, [key, index, aborted, dialogs, round]) {
     }
     return;
   }
-  const live = (el) => el.closest(LIVE) !== null;
+  const live = (el) => k.closestTo(el, LIVE) !== null;
   const heard = (el) => live(el) || (moved !== null && !moved.matches('form') && (moved.contains(el) || [...targets(moved, 'aria-describedby'), ...targets(moved, 'aria-errormessage'), ...(moved.labels ?? [])].some((t) => t.contains(el))));
-  const labelled = (text, f) => { const own = words(name(f)).filter((w) => w.length > 2); return own.length > 0 && own.some((w) => words(text).some((x) => x.slice(0, 5) === w.slice(0, 5))); };
+  const labelled = (text, f) => { const own = words(`${name(f)} ${f.placeholder ?? ''} ${f.title}`).filter((w) => w.length > 2); return own.length > 0 && own.some((w) => words(text).some((x) => x.slice(0, 5) === w.slice(0, 5))); };
   const told = state.native || dialogs.length > 0;
   const placed = new Set();
   const seenGroups = new Set();
@@ -754,7 +801,7 @@ function afterSubmit(k, [key, index, aborted, dialogs, round]) {
     const box = wrapper(f);
     const own = errors.filter((el) => box.contains(el));
     own.forEach((el) => placed.add(el));
-    const marks = f.closest('fieldset, [role=radiogroup], [role=group]');
+    const marks = k.closestTo(f, 'fieldset, [role=radiogroup], [role=group]');
     const tied = (el) => [f, ...(f.type === 'radio' && marks ? [marks] : [])].flatMap((x) => [...targets(x, 'aria-describedby'), ...targets(x, 'aria-errormessage'), ...targets(x, 'aria-labelledby'), ...(x.labels ?? []), ...(x.localName === 'fieldset' ? $$('legend', x) : [])]).some((t) => t.contains(el));
     const invalid = f.getAttribute('aria-invalid') === 'true' && state.looks.get(f)?.[1] !== 'true';
     if (!own.length && (nowRed(f) || invalid) && !told && !errors.some((el) => labelled(el.textContent, f))) {
@@ -779,7 +826,7 @@ function afterSubmit(k, [key, index, aborted, dialogs, round]) {
     const first = inScope[0];
     if (!(moved?.matches(k.FIELD) && fields.includes(moved) && targets(moved, 'aria-describedby').some((t) => errors.some((e) => t.contains(e))))) add('4.1.3', first, 'appears after the form is submitted, but nothing announces it: focus stays put and it is in no live region; move focus to the first wrong field or give the message role="alert"');
   }
-  if (general.length && !placed.size && !told && !aborted && !fields.some((f) => nowRed(f) || f.getAttribute('aria-invalid') === 'true') && fields.length > 1 && !general.some((el) => fields.some((f) => labelled(el.textContent, f))) && general.some((el) => ERROR.test(el.textContent))) {
+  if (general.length && !placed.size && !told && !aborted && !fields.some((f) => nowRed(f) || f.getAttribute('aria-invalid') === 'true') && fields.filter((f) => !(f.localName === 'select' && f.value)).length > 1 && !general.some((el) => fields.some((f) => labelled(el.textContent, f))) && general.some((el) => ERROR.test(el.textContent))) {
     add('3.3.1', general[0], `is all that a rejected form says (${JSON.stringify(clean(general[0].textContent).slice(0, 60))}); it does not say which field is wrong. Name the field and mark it aria-invalid`);
   }
   return describe(scope);
@@ -812,7 +859,7 @@ async function formErrors(page, { signal } = {}) {
           const field = page.locator(`[data-content-probe="${index}-${i}"]`), limit = { timeout: 300 };
           await (how === 'check' ? field.check({ ...limit, force: true }) : how === 'option' ? value && field.selectOption(value, limit) : field.fill(value, limit))?.catch?.(() => {}); // covered, masked or gone: the rest still counts
         }
-        await page.locator(`[data-content-probe="${index}-button"]`).click({ timeout: 800 }).catch(() => page.evaluate(`document.querySelector('[data-content-probe="${index}-button"]')?.click()`));
+        await page.locator(`[data-content-probe="${index}-button"]`).click({ timeout: 800 }).catch(() => page.locator(`[data-content-probe="${index}-button"]`).evaluate((button) => button.click(), undefined, { timeout: 300 }).catch(() => {}));
         await page.waitForTimeout(450);
         const { findings: found } = await probe(afterSubmit, index, aborted, dialogs, round);
         for (const f of found) if (!findings.some((g) => g.selector === f.selector && g.wcag === f.wcag)) findings.push({ rule: 'form-errors', ...f });
@@ -820,7 +867,7 @@ async function formErrors(page, { signal } = {}) {
     }
   } finally {
     page.off('dialog', onDialog);
-    await page.evaluate(() => document.querySelectorAll('[data-content-probe]').forEach((el) => el.removeAttribute('data-content-probe'))).catch(() => {});
+    await page.locator('[data-content-probe]').evaluateAll((marked) => marked.forEach((el) => el.removeAttribute('data-content-probe'))).catch(() => {});
     await page.unroute('**/*', guard).catch(() => {});
   }
   return findings;
@@ -852,7 +899,7 @@ function sampleTime(k, start) {
     new MutationObserver((records) => {
       if (state.tick > 6) return;
       for (const r of records) {
-        const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+        const el = r.target.nodeType === 1 ? r.target : k.parentOf(r.target);
         if (!el || el === document.body || el === document.documentElement) continue;
         const text = r.type !== 'attributes' && clean(r.target.textContent) !== '';
         const seen = state.moving.get(el) ?? { ticks: new Set(), text: false };
@@ -861,14 +908,14 @@ function sampleTime(k, start) {
     }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'] });
   } else state.tick += 1;
   const fresh = $$('*').filter((el) => ownText(el) && painted(el) && !state.texts.has(ownText(el)) && SESSION.test(clean(el.textContent)) && clean(el.textContent).length < 400);
-  const extend = $$('button, a[href], [role=button], input[type=button], input[type=submit]').some((el) => painted(el) && EXTEND.test(name(el)) && (el.closest('dialog, [role=dialog], [role=alertdialog], [role=alert]') || fresh.some((f) => f.parentElement?.parentElement?.contains(el))));
+  const extend = $$('button, a[href], [role=button], input[type=button], input[type=submit]').some((el) => painted(el) && EXTEND.test(name(el)) && (k.closestTo(el, 'dialog, [role=dialog], [role=alertdialog], [role=alert]') || fresh.some((f) => k.parentOf(f)?.parentElement?.contains(el))));
   const lost = state.fields.filter((el) => !el.isConnected || !painted(el) || el.disabled).length;
   let moving = null;
   if (state.tick === 6) {
     const PAUSE = /pause|stop|wstrzymaj|zatrzymaj|pausieren|anhalten|arrêter|pausar|detener|ferma|зупинити/i;
-    const steady = [...state.moving].filter(([el, seen]) => seen.ticks.size >= 4 && el.isConnected && !el.closest('[role=timer], [role=progressbar], [role=status], [aria-live], [aria-busy=true], [aria-hidden=true], time, video, svg, canvas') && !/load|spin|skeleton|progress/i.test(el.getAttribute('class') ?? ''));
+    const steady = [...state.moving].filter(([el, seen]) => seen.ticks.size >= 4 && el.isConnected && !k.closestTo(el, '[role=timer], [role=progressbar], [role=status], [aria-live], [aria-busy=true], [aria-hidden=true], time, video, svg, canvas') && !/load|spin|skeleton|progress/i.test(el.getAttribute('class') ?? ''));
     if (steady.length && !$$('button, [role=button], [role=switch], input[type=checkbox]').some((el) => PAUSE.test(name(el) || el.textContent))) {
-      const slides = Map.groupBy(steady, ([el]) => el.parentElement);
+      const slides = Map.groupBy(steady, ([el]) => k.parentOf(el));
       const carousel = [...slides].find(([parent, kids]) => kids.length >= 2 && parent.getBoundingClientRect().width >= 200 && parent.getBoundingClientRect().height >= 60 && kids.some(([el]) => clean(el.textContent) || el.querySelector('img') || el.localName === 'img'));
       const text = steady.find(([el, seen]) => seen.text && painted(el) && /\p{L}{3}/u.test(el.textContent) && el.getBoundingClientRect().width >= 48);
       const el = carousel?.[0] ?? text?.[0];
@@ -877,7 +924,7 @@ function sampleTime(k, start) {
     }
   }
   const at = fresh[0] ?? null;
-  const box = at?.closest('dialog, [role=dialog], [role=alertdialog]') ?? at;
+  const box = k.closestTo(at, 'dialog, [role=dialog], [role=alertdialog]') ?? at;
   if (at) k.add('2.2.1', box, 'session');
   return { message: at && clean(at.textContent).slice(0, 100), finding: at && k.findings.at(-1), extend, fields: state.fields.length, lost, wiped: Boolean(state.draft?.isConnected && state.draft.value === '' && state.typed), wipedAt: state.draft?.isConnected && k.describe(state.draft), shrunk: document.body.innerText.length < state.length * 0.4, path: location.pathname, moving, played: window[Symbol.for('content.played')] };
 }
@@ -952,6 +999,42 @@ async function timing(page, { signal } = {}) {
   return findings;
 }
 
+// ---------------------------------------------------------------- What people in forums say locks them out
+
+/** Says it is open, and what it opens does not show. */
+function stateLies(k) {
+  const { $$, add, shown, painted, ids, targets, role } = k;
+  const visible = (el) => [el, ...el.querySelectorAll('*')].some(painted);
+  for (const el of $$('[aria-expanded=true]').filter(shown)) {
+    const named = [...ids(el, 'aria-controls'), ...ids(el, 'aria-owns')], there = [...targets(el, 'aria-controls'), ...targets(el, 'aria-owns')];
+    const lie = 'tells screen readers it is open (aria-expanded="true")';
+    if (there.length && !there.some(visible)) add('4.1.2', el, `${lie}, but what it opens (#${there[0].id}) does not show; set it to "false" until it does`);
+    else if (!there.length && role(el) === 'combobox' && !$$('[role=listbox], [role=grid], [role=tree]').some((n) => shown(n) && visible(n))) add('4.1.2', el, `${lie}, but no list shows${named.length ? ` and #${named[0]} does not exist` : ''}; set it to "false" until one does`, 'review');
+  }
+}
+
+/** Login fields that refuse a paste, so a password manager or a copied code is no help. */
+function noPaste(k) {
+  for (const el of k.$$('input[type=password], input[autocomplete*=password], input[autocomplete=one-time-code], input[autocomplete=username]')) {
+    if (!k.shown(el) || el.disabled || el.readOnly) continue;
+    const fields = [...(el.form ?? document).querySelectorAll('input')], before = fields.map((n) => n.value), data = new DataTransfer();
+    data.setData('text/plain', '271828');
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, composed: true, clipboardData: data });
+    el.dispatchEvent(event);
+    const filled = fields.some((n, i) => n.value !== before[i]); // some take the text and spread it over their boxes themselves
+    fields.forEach((n, i) => { if (n.value !== before[i]) n.value = before[i]; });
+    if (event.defaultPrevented && !filled) k.add('3.3.8', el, 'refuses pasted text, so people who cannot remember or retype a password or code are locked out; let it be pasted', el.type === 'password' ? 'fail' : 'review');
+  }
+}
+
+/** A test that asks for eyes, ears or a steady hand: the most named barrier of all in WebAIM's surveys of screen reader users. */
+function captcha(k) {
+  const KIND = [[/recaptcha\/(api2|enterprise)\/(anchor|bframe)(?!.*size=invisible)/, 'reCAPTCHA'], [/hcaptcha\.com\/captcha/, 'hCaptcha'], [/challenges\.cloudflare\.com/, 'Cloudflare Turnstile'], [/arkoselabs|funcaptcha/, 'Arkose'], [/geetest/, 'GeeTest'], [/captcha-delivery\.com/, 'DataDome']];
+  const tell = (el, what) => k.add('1.1.1, 3.3.8', el, `is ${what}, a test that blind people, and people who cannot use a mouse or solve puzzles, often cannot pass; check that there is a way in without it, such as a link or code by email`, 'review');
+  for (const el of k.$$('iframe[src]').filter(k.painted)) { const kind = KIND.find(([re]) => re.test(el.src)); if (kind) tell(el, kind[1]); }
+  for (const el of k.$$('img, canvas').filter(k.painted)) if (/captcha/i.test(`${el.getAttribute('src')} ${el.id} ${el.className} ${el.getAttribute('alt')}`)) tell(el, 'a picture to read');
+}
+
 export const rules = [
   reading('aria-wiring', '1.3.1, 4.1.2, 3.3.1', ariaWiring),
   reading('group-name', '1.3.1, 3.3.2', groupName),
@@ -963,6 +1046,9 @@ export const rules = [
   reading('instructions', '1.3.3, 1.4.1', instructions),
   reading('field-purpose', '1.3.5, 3.3.2', fieldPurpose),
   reading('media', '1.2.1, 1.2.2, 1.4.2, 2.2.2', media),
+  reading('state-lies', '4.1.2', stateLies),
+  reading('no-paste', '3.3.8', noPaste),
+  reading('captcha', '1.1.1, 3.3.8', captcha),
   { id: 'form-errors', wcag: '3.3.1, 3.3.3, 4.1.3, 1.3.1', mutates: true, run: formErrors },
   { id: 'timing', wcag: '2.2.1, 2.2.2, 1.4.2', mutates: false, run: timing },
 ];
@@ -976,16 +1062,16 @@ export async function collectPageInfo(page) {
   const info = await inPage(page, `(k, help) => {
     const { $$, name, role, shown, clean } = k;
     const HELP = new RegExp(help, 'iu');
-    const region = (el) => el.closest('[role=dialog], dialog') ? 'dialog' : el.closest('main, [role=main], article') ? 'main' : el.closest('footer, [role=contentinfo]') ? 'footer' : el.closest('nav, [role=navigation]') && !el.closest('header, [role=banner]') ? 'nav' : el.closest('header, [role=banner]') ? 'header' : 'other';
+    const region = (el) => k.closestTo(el, '[role=dialog], dialog') ? 'dialog' : k.closestTo(el, 'main, [role=main], article') ? 'main' : k.closestTo(el, 'footer, [role=contentinfo]') ? 'footer' : k.closestTo(el, 'nav, [role=navigation]') && !k.closestTo(el, 'header, [role=banner]') ? 'nav' : k.closestTo(el, 'header, [role=banner]') ? 'header' : 'other';
     const place = (el) => { const url = new URL(el.href, document.baseURI); return url.protocol.startsWith('http') || url.protocol === 'file:' ? (url.origin + url.pathname).replace(/\\/(index\\.html?)?$/, '') : url.href; };
     const entry = (el) => ({ name: name(el), href: el.href ? place(el) : '', region: region(el), selector: ${locateElement}(el), element: k.describe(el) });
     const links = $$('a[href]').filter((el) => shown(el) && name(el) !== '');
     return {
       url: location.href, title: clean(document.title), h1: $$('h1').filter(shown).map(name)[0] ?? '', here: (location.origin + location.pathname).replace(/\\/(index\\.html?)?$/, ''),
-      navs: $$('nav, [role=navigation], header, [role=banner], footer, [role=contentinfo]').filter(shown).map((el) => ({ kind: role(el) ?? el.localName, name: name(el), selector: ${locateElement}(el), element: k.describe(el), items: $$('a[href]', el).filter((a) => shown(a) && name(a) && !a.closest('main, article')).map((a) => ({ name: name(a), href: place(a) })) })).filter((nav) => nav.items.length > 1).slice(0, 12),
+      navs: $$('nav, [role=navigation], header, [role=banner], footer, [role=contentinfo]').filter(shown).map((el) => ({ kind: role(el) ?? el.localName, name: name(el), selector: ${locateElement}(el), element: k.describe(el), items: $$('a[href]', el).filter((a) => shown(a) && name(a) && !k.closestTo(a, 'main, article')).map((a) => ({ name: name(a), href: place(a) })) })).filter((nav) => nav.items.length > 1).slice(0, 12),
       links: links.filter((el) => region(el) !== 'main').slice(0, 300).map(entry),
       help: $$('a[href], button, [role=button]').filter((el) => shown(el) && (HELP.test(name(el)) && name(el).length < 40 || /^(tel|mailto):/.test(el.getAttribute('href') ?? ''))).slice(0, 40).map(entry),
-      search: $$('input[type=search], [role=search] input, [role=searchbox], input[name=q], input[name=s], input[name=query]').filter(shown).slice(0, 1).map((el) => { const form = el.closest('form, [role=search]'); const button = form && $$('button, input[type=submit]', form).find((b) => shown(b) && name(b)); return { action: form?.getAttribute('action') ?? '', button: button ? name(button) : '', selector: ${locateElement}(button ?? el), element: k.describe(button ?? el) }; })[0] ?? null,
+      search: $$('input[type=search], [role=search] input, [role=searchbox], input[name=q], input[name=s], input[name=query]').filter(shown).slice(0, 1).map((el) => { const form = k.closestTo(el, 'form, [role=search]'); const button = form && $$('button, input[type=submit]', form).find((b) => shown(b) && name(b)); return { action: form?.getAttribute('action') ?? '', button: button ? name(button) : '', selector: ${locateElement}(button ?? el), element: k.describe(button ?? el) }; })[0] ?? null,
       findable: $$('a[href], button').some((el) => /site ?map|mapa (strony|serwisu|witryny)|a-z index|all pages|search|szukaj|suche|recherche|buscar|cerca|пошук/i.test(name(el))),
     };
   }`, HELP.source);

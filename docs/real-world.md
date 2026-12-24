@@ -18,10 +18,18 @@ Findings our rules made, alone or together with axe-core:
 | 39 new pages, before the second round of fixes | 663 | 564 | 14 | 53% |
 | **12 unseen home pages, after both rounds** | **321** | **46** | **3** | **87%** |
 
-- **87% is the number to quote.** Counting only what axe-core did not also report, it is 84% (214 of 256). All 95 decided `focus-obscured` findings were right. The most false alarms came from `character-keys` (18; 17 of them one cause, see below), `motion` (9) and `label-in-name` (8). Two kinds of verdict were judgement calls: 9 links are counted as real because only a heading before them says where they lead, and 2 pages without a `<main>` are counted as false alarms because they have headings.
+- **87% was the number to quote for the rules of 23.12;** the table below has newer ones. Counting only what axe-core did not also report, it is 84% (214 of 256). All 95 decided `focus-obscured` findings were right. The most false alarms came from `character-keys` (18; 17 of them one cause, see below), `motion` (9) and `label-in-name` (8). Two kinds of verdict were judgement calls: 9 links are counted as real because only a heading before them says where they lead, and 2 pages without a `<main>` are counted as false alarms because they have headings.
 - **The first row was a surprise.** This page used to say we had checked the findings; in fact many had not been, and two thirds were wrong. Fixing the causes removed 111 of the 113 false alarms and kept all 54 real ones. That is a result on pages we tuned on, so it says little about others.
 - **The second row leans on one site.** Empik alone gives 346 of the 663. 429 of the 564 false alarms came from one rule, `focus-obscured`, mostly because it took a see-through layer for a cover. After the fixes 568 of the 600 false alarms in the check files are gone. Of the real ones 613 are still reported and 69 are not: the rules from before the fixes miss most of those today as well, so the pages changed, but 3 are lost because of the fixes (a sideways-scrolling Apple page, two Rossmann buttons).
 - **Counts are elements, not causes.** One cookie banner that hides the focus gives one finding per hidden control: 76 at IKEA, 28 at ING, 18 at GitHub.
+- **Newer blind runs, 24.12.2026,** on sites that appear nowhere else in this repo ([`RESULTS.md`](../evals/results/fresh/RESULTS.md)). Each was measured before any rule was changed for it:
+
+  | Pages | False alarms, our 25 rules | Whole report with `--deep` |
+  |---|--:|--:|
+  | 55 pages, before the fixes of 24.12 | 10.6% (2,149 real, 254 false) | 21.8% (2,712 real, 755 false) |
+  | **9 more pages, after the fixes** | **9.0% (293 real, 29 false)** | **10.4% (345 real, 40 false)** |
+
+  The second row stands on 6 sites, two of which give three quarters of the findings. `focus-obscured` flatters both rows, as one banner gives a finding for every control it hides; without it our rules and modules had 26.9% and 15.0% false alarms.
 - **GOV.UK, NHS and National Rail** are clean on every page tried. To make sure the audit was not simply blind there, we planted three defects on two of them, and it found all of them.
 
 ## The 16 home pages
@@ -94,7 +102,7 @@ Two came from axe-core, and `audit.mjs` leaves them out: names that differ from 
 
 - **Anything that needs judgement:** whether alt text is accurate, reading order, plain language, captions, and how a screen reader actually announces the page. Test with VoiceOver or NVDA before a release.
 - **Closed shadow roots.** Open ones are read by all rules since 23.12. bahn.de's 11 roots turned out to be empty shells, so the proof on real sites is thin: 6 findings on the unseen pages, 5 of them right (PZU).
-- **Keyboard focus inside iframes:** the other rules run there, but visible and hidden focus are only checked on the page itself.
+- **Keyboard focus inside iframes:** the other rules run there, but visible and hidden focus are only checked on the page itself. With `--deep` the first three iframes with controls are also used by keyboard and mouse.
 - **Motion drawn on a canvas,** such as Trainline's falling snow.
 - **Menus, tabs and dialogs that are closed** when the page loads. We opened some on a dozen pages: 15 real findings, 31 false alarms, 20 not confirmed, too unreliable to report yet.
 - **Names that are leftover code,** such as Intercity's time field "icsearch_aria_godzina".
@@ -106,5 +114,6 @@ Two came from axe-core, and `audit.mjs` leaves them out: names that differ from 
 
 ```bash
 npm install
+npx playwright-core install chromium   # once
 npm run audit -- https://www.gov.uk https://www.lidl.pl     # add --benchmark for the split above, JSON=out.json to keep every finding
 ```

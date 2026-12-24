@@ -12,6 +12,7 @@ await expect(context).toBeAccessible({ rules: ['keyboard', 'focus-visible'] });
 ```
 
 - 25 WCAG 2.2 AA rules, no model call, no new dependency. Reads open shadow roots.
+- Chromium only: elsewhere it fails with `UNSUPPORTED_CAPABILITY` rather than a wrong answer.
 - Walks the page with Tab, then restores focus and scroll. A walk cut short never passes.
 - Presses each letter and digit, and changes each select. `rules` leaves that out.
 
