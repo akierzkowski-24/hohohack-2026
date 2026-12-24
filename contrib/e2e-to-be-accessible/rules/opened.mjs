@@ -632,7 +632,13 @@ async function hovered(v) {
       return { ...W.info(k, el), what: `${el.className}|${Math.round(r.width / 20)}|${W.group(own)}`, text: W.clean(el.innerText).slice(0, 60) || k.name(el), covers: under.size, window: !!W.near(el, '[role=dialog], [role=alertdialog], [aria-modal=true]') || !!el.querySelector('[role=dialog], [aria-modal=true]'), controls: controls.length, button: buttons[0] ? W.info(k, buttons[0]) : null, wasThere: controls.some((n) => W.base.has(n)) };
     }, s.i);
     let box = null;
-    for (const end = Date.now() + (s.sure < 2 ? 600 : 300); !box && Date.now() < end;) { await sleep(70); box = await show(); }
+    const most = Date.now() + 2_000;
+    for (let end = Date.now() + (s.sure < 2 ? 600 : 300); !box && Date.now() < end;) {
+      await sleep(70);
+      box = await show();
+      // The mouse may have brushed a menu on its way here, whose layer now lies on top for a moment.
+      if (!box && !await v.until(0, (k, W, i) => W.aim(W.el(i), true), s.i)) end = Math.min(most, Date.now() + 600);
+    }
     if (!box) { idle[s.g] = (idle[s.g] ?? 0) + 1; continue; }
     if (kinds.has(box.what) || kinds.has(box.selector)) continue;
     const kind = [box.what, box.selector];

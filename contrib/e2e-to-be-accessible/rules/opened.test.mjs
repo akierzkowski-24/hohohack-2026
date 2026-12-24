@@ -142,7 +142,7 @@ const good = {
 
 const only = process.argv[2], started = Date.now(), problems = [], times = {};
 const browser = await chromium.launch();
-const visit = async (html, which, address = 'http://shop.test/') => {
+const visit = async (html, which, address = 'http://shop.test/', slower = 1) => {
   const context = await browser.newContext({ viewport: { width: 1000, height: 700 } });
   const asked = [], found = [];
   await context.route('http://shop.*/**', (route) => { asked.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`); return route.fulfill({ contentType: 'text/html', body: wrap(html) }); });
@@ -150,6 +150,7 @@ const visit = async (html, which, address = 'http://shop.test/') => {
     for (const rule of which) {
       const page = await context.newPage();
       await page.goto(address);
+      if (slower > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slower });
       const t0 = Date.now();
       const list = await rule.run(page, { signal: AbortSignal.timeout(25_000) });
       times[rule.id] = Math.max(times[rule.id] ?? 0, Date.now() - t0);
@@ -169,6 +170,12 @@ const jobs = [
     const press = ['Buy now', 'Add to basket', 'Log in', 'Accept all', 'Delete', 'Book', 'Send'].map((n) => `<button type=button onclick="fetch('/did/${n.replace(/ /g, '-')}')">${n}</button>`).join('');
     const { asked } = await visit(`${press}<button type=button onclick="fetch('/post',{method:'POST',body:1})">Sizes</button><form action="/sent"><input name=q type=search aria-label=Search><button>Go</button></form>`, rules, 'http://shop.example/');
     assert.deepEqual([...new Set(asked)].filter((a) => !/favicon/.test(a)), ['GET /']);
+  }],
+  // On a slow machine the mouse brushes the first menu on its way to the second, and the layer of the first covers it for a while.
+  ['slow: menu beside one whose layer fades slowly', async () => {
+    const html = bad.find(([name]) => name === 'menu beside one whose layer fades slowly')[2], which = rules.filter(({ id }) => id === 'hovered');
+    const runs = await Promise.all([3.5, 4, 4, 4.5].map((slower) => visit(html, which, undefined, slower)));
+    assert.deepEqual(runs.map(({ found }) => found.some((f) => f.rule === 'hover-only')), [true, true, true, true]);
   }],
   ['safe: a rule that is stopped says so', async () => {
     const page = await browser.newPage();
