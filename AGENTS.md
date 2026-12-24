@@ -16,7 +16,7 @@ An accessibility audit that uses the page the way people do: real Tab keys, focu
   - `shop.mjs`: 8 storefront variants with seeded accessibility defects.
   - `vibe/`: 4 unedited model-generated approval pages + `prompts.json`.
   - `tests/`: e2e suites (`payments`, `break`, `detection`, `variants`, `vibe`, `vibe-flows`, `red-demo`), zero-AI a11y checks (`a11y.ts`), and shared helpers (`helpers.ts`).
-- `contrib/e2e-to-be-accessible/`: upstream `@e2e-dev/web` patch adding `expect(context).toBeAccessible()` (25 WCAG 2.2 rules), and `audit.mjs`, which audits any URL with no fork to build: axe-core with the patch's rules on top, iframes included, one report (`--self-test` checks it; `--deep` adds the rules in `rules/`, which use the page). Reports never say which engine found what; that split is for `--benchmark` only. The patch is the source of truth: change the rules in a patched e2e checkout (`npm run contrib:demo` makes one in `.contrib-demo/e2e`), run its integration test, then regenerate the patch with `git format-patch`.
+- `contrib/e2e-to-be-accessible/`: upstream `@e2e-dev/web` patch adding `expect(context).toBeAccessible()` (25 WCAG 2.2 rules), and `audit.mjs`, which audits any URL with no fork to build: axe-core with the patch's rules on top, iframes included, one report (`--self-test` checks it; `--deep` adds the rules in `rules/`, which use the page; `--strict` lists AAA advice from `rules/strict.mjs`, never counted). `journey.mjs` walks a task by keyboard only (`journey.test.mjs`). Reports never say which engine found what; that split is for `--benchmark` only. The patch is the source of truth: change the rules in a patched e2e checkout (`npm run contrib:demo` makes one in `.contrib-demo/e2e`), run its integration test, then regenerate the patch with `git format-patch`.
 - `demo-app/`: 29-bug Santa's Gift Shop testbed used by `contrib/`.
 - `evals/`: evaluation scripts, repo verification (`verify-repo.mjs`), and saved JSON results (`evals/results/`), and the benchmark against other tools (`evals/competition/`; never open its `cases/` when tuning rules, half are held out).
 - `docs/`: real-site results (`real-world.md`), pitch deck (`pitch.pdf` / `pitch.html`), evidence notes (`details.md`), open gaps (`open-gaps.md`), and the red-run recording (`videos/`).
@@ -25,7 +25,7 @@ An accessibility audit that uses the page the way people do: real Tab keys, focu
 - `npm install && cp .env.example .env` (set `ANTHROPIC_API_KEY` for agent runs; `contrib:demo` and `verify` need no key)
 - `npm start` (port 4400, safeguards off) / `npm run start:safe` (port 4401, safeguards on)
 - `npm test` / `npm run test:core` (tests tagged `core`) / `OFF=<flag> npm run test:core` / `npm run test:sites`
-- `npm run audit -- <url>` / `npm run check:demo` / `npm run check -- <url>` / `npm run contrib:demo` / `npm run verify` (no API key)
+- `npm run audit -- <url>` / `npm run journey -- <url> 'press ...' 'fill X=...' 'see ...'` / `npm run check:demo` / `npm run check -- <url>` / `npm run contrib:demo` / `npm run verify` (no API key)
 
 ## Conventions
 - CI (`.github/workflows/ci.yml`) runs only checks that need no API key. Add a new `rules/*.test.mjs` to its list.

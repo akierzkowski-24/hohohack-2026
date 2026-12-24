@@ -1,0 +1,146 @@
+// Checks beyond what the law asks: WCAG 2.2 level AAA, and the settings people make in their own system. Zero AI.
+//
+//   target-44        2.5.5   controls smaller than 44x44 px
+//   focus-clear      2.4.12  a control with focus that is partly covered (wholly covered is 2.4.11, level AA)
+//   focus-strong     2.4.13  a focus mark smaller than a 2 px line around the control, or with less than 3:1 between its two states
+//   easy-reading     1.4.8   long text in lines over 80 characters, justified, or with lines closer than 1.5
+//   less-motion              movement that goes on although the system asks for less motion (prefers-reduced-motion)
+//
+// They are advice: audit.mjs --strict lists them apart, does not count them and never fails because of them.
+// The same component over and over is one finding that says how many there are.
+// shortcut: main frame only, Chromium only, and the Tab walk ends after 80 controls; raise STOPS once someone needs a whole long page.
+import { inPage } from './content.mjs';
+import { changed } from './pixels.mjs';
+
+const STOPS = 80;
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+// Runs in the page. `list` holds { el, detail, wcag }; elements built alike, with the same kind of problem, become one finding.
+const FOLD = `(k, list) => {
+  const like = (el) => [el.localName, el.getAttribute('role'), el.getAttribute('class')?.replace(/\\d+/g, '#'), el.parentElement?.localName, el.parentElement?.getAttribute('class')?.replace(/\\d+/g, '#')].join('|');
+  for (const same of Map.groupBy(list, (f) => f.wcag + (f.kind ?? '') + like(f.el)).values()) k.add(same[0].wcag, same[0].el, same[0].detail + (same.length > 1 ? ' (and ' + (same.length - 1) + ' more like it)' : ''));
+}`;
+const reading = (id, wcag, read) => ({
+  id, wcag, mutates: false,
+  run: async (page, { signal } = {}) => (signal?.aborted ? Object.assign([], { incomplete: true })
+    : (await inPage(page, `(k) => { (${FOLD})(k, (${read})(k)); return k.findings; }`)).map((f) => ({ rule: id, ...f }))),
+});
+
+function targets44(k) {
+  const CONTROL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option]';
+  // The area that answers a click: the control with its label, and what it holds.
+  const area = (el) => {
+    const boxes = [el, ...(el.labels ?? []), ...el.querySelectorAll('*')].filter((n) => k.shown(n)).flatMap((n) => [...n.getClientRects()]).filter((r) => r.width > 1 && r.height > 1);
+    if (!boxes.length) return null;
+    return { width: Math.max(...boxes.map((r) => r.right)) - Math.min(...boxes.map((r) => r.left)), height: Math.max(...boxes.map((r) => r.bottom)) - Math.min(...boxes.map((r) => r.top)) };
+  };
+  const small = (el) => { const a = area(el); return a && (Math.round(a.width) < 44 || Math.round(a.height) < 44) ? a : null; };
+  const all = k.$$(CONTROL).filter((el) => k.shown(el) && !el.disabled && !el.parentElement?.closest(CONTROL) && getComputedStyle(el).pointerEvents !== 'none');
+  const inText = (el) => { // a link in a line of text is as tall as the line
+    if (!el.matches('a, [role=link]') || !/^inline$/.test(getComputedStyle(el).display)) return false;
+    let block = el.parentElement;
+    while (block && /^inline/.test(getComputedStyle(block).display)) block = block.parentElement;
+    return block && [...block.childNodes].some((n) => n !== el && !n.contains?.(el) && !n.querySelector?.('a') && k.clean(n.textContent).length > 1);
+  };
+  return all.flatMap((el) => {
+    const a = small(el);
+    if (!a || inText(el)) return [];
+    if (el.matches('input[type=checkbox], input[type=radio]') && getComputedStyle(el).appearance !== 'none' && !(el.labels?.length)) return []; // the browser's own size
+    if (el.href && all.some((other) => other !== el && other.href === el.href && !small(other))) return []; // a large link does the same
+    return [{ el, wcag: '2.5.5', detail: `can be hit on ${Math.round(a.width)}x${Math.round(a.height)} px; 44x44 is easier for people whose hands shake` }];
+  });
+}
+
+function easyReading(k) {
+  return k.$$('p, li, dd, blockquote').filter((el) => k.shown(el) && k.clean(el.textContent).length > 200 && !el.querySelector('p, li, table, pre, code')).flatMap((el) => {
+    const style = getComputedStyle(el), range = document.createRange();
+    range.selectNodeContents(el);
+    // Lines by where they stand: rectangles that share a height are one line.
+    const lines = [];
+    for (const r of [...range.getClientRects()].filter((q) => q.width > 1).sort((a, b) => a.top - b.top)) { const last = lines.at(-1); if (last && r.top < last.bottom - 2) { last.right = Math.max(last.right, r.right); last.left = Math.min(last.left, r.left); last.bottom = Math.max(last.bottom, r.bottom); } else lines.push({ left: r.left, right: r.right, bottom: r.bottom }); }
+    if (lines.length < 3 || /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(el.textContent)) return []; // 40 characters is the limit there; not measured
+    const width = lines.reduce((sum, l) => sum + l.right - l.left, 0), longest = Math.max(...lines.map((l) => l.right - l.left));
+    const characters = Math.round((k.clean(el.textContent).length / width) * longest), spacing = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+    const wrong = [characters > 84 && `lines of about ${characters} characters (80 at most)`, style.textAlign === 'justify' && 'text stretched to both edges', // the count is an estimate, so a few over pass
+      (style.lineHeight === 'normal' || spacing < 1.49) && `lines ${style.lineHeight === 'normal' ? 'at the browser\'s own tight distance' : `${Math.round(spacing * 100) / 100} apart`} (1.5 at least)`].filter(Boolean);
+    return wrong.length ? [{ el, wcag: '1.4.8', kind: wrong.length, detail: `is hard to read for people with dyslexia: ${wrong.join(', ')}` }] : [];
+  });
+}
+
+/** One walk with Tab for both focus checks: how much of each control is free, and what its picture gains when focus arrives. */
+async function focusWalk(page, { signal } = {}) {
+  const out = [], view = page.viewportSize(), end = Date.now() + 40_000;
+  const at = () => inPage(page, `(k) => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    if (!el || el === document.body || el === document.documentElement) return null;
+    window.__strict ??= { seen: new Set(), last: null };
+    const again = window.__strict.seen.has(el); window.__strict.seen.add(el); window.__strict.last = el;
+    const r = el.getBoundingClientRect(), root = el.getRootNode(), s = getComputedStyle(el);
+    // A grid over the part in view. Cover counts only when it is painted: an empty layer that catches clicks hides nothing.
+    const points = [];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { const x = r.left + 2 + (r.width - 4) * i / 4, y = r.top + 2 + (r.height - 4) * j / 4; if (x >= 0 && y >= 0 && x < innerWidth && y < innerHeight) points.push([x, y]); }
+    const solid = (n) => { const c = getComputedStyle(n), alpha = /rgba\\(.*, ([\\d.]+)\\)|\\/ ([\\d.]+)\\)/.exec(c.backgroundColor); return n.matches('img, video, canvas') || (c.opacity > 0.9 && c.backgroundColor !== 'transparent' && (!alpha || Number(alpha[1] ?? alpha[2]) > 0.9)); };
+    const over = points.map(([x, y]) => { const top = root.elementFromPoint(x, y); if (!top || el.contains(top) || top.contains(el) || [...(el.labels ?? [])].some((l) => l.contains(top))) return null; for (let n = top; n && !n.contains(el); n = n.parentElement) if (solid(n)) return n; return null; }).filter(Boolean);
+    return { again, box: { x: r.left, y: r.top, width: r.width, height: r.height }, own: /auto/.test(s.outlineStyle), tiny: r.width < 4 || r.height < 4 || s.opacity === '0', points: points.length, over: over.length, by: over[0] ? k.describe(over[0]) : '' };
+  }`);
+  // Kept in the page until the walk is over, so that one component with a weak mark is one finding.
+  const tell = (wcag, detail, which) => page.evaluate((f) => { (window.__strict.list ??= []).push({ ...f, el: window.__strict[f.which] }); }, { wcag, detail, which });
+  const clipOf = (b) => { const x = Math.max(0, Math.floor(b.x - 6)), y = Math.max(0, Math.floor(b.y - 6)); return { x, y, width: Math.min(view.width, Math.ceil(b.x + b.width + 6)) - x, height: Math.min(view.height, Math.ceil(b.y + b.height + 6)) - y }; };
+  await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+  let before = null; // the control that had focus a moment ago, with its picture
+  for (let i = 0; i < STOPS; i += 1) {
+    if (signal?.aborted || Date.now() > end) { out.incomplete = true; break; }
+    await page.keyboard.press('Tab');
+    await sleep(120); // a mark may fade in, and the page scrolls
+    if (before) {
+      // Where it is now, without focus. The size asked for is that of a line 2 px thick just inside its edge.
+      const now = await page.evaluate(() => { const el = window.__strict.last; window.__strict.previous = el; const r = el.isConnected ? el.getBoundingClientRect() : null; return r && { x: r.left, y: r.top, width: r.width, height: r.height }; });
+      if (now && Math.round(now.width) === Math.round(before.box.width) && Math.round(now.height) === Math.round(before.box.height)) {
+        const clip = clipOf(now);
+        const diff = clip.width === before.clip.width && clip.height === before.clip.height && clip.width > 0 && clip.height > 0 ? changed(await page.screenshot({ clip }), before.picture) : null;
+        const need = Math.max(8, 4 * (now.width + now.height) - 16);
+        // No change at all is 2.4.7 and reported by the audit itself.
+        if (diff && diff.any >= 8 && diff.strong < need * 0.9) await tell('2.4.13', `its focus mark is easy to miss: ${diff.strong} px change by 3:1 or more, where a 2 px line around it would be ${Math.round(need)}`, 'previous');
+      }
+    }
+    before = null;
+    const stop = await at();
+    if (!stop) { if (i > 0) break; continue; }
+    if (stop.again) break;
+    if (stop.tiny || stop.points === 0) continue;
+    if (stop.over > 0 && stop.over < stop.points) await tell('2.4.12', `is partly covered by ${stop.by} when it has focus`, 'last');
+    const clip = clipOf(stop.box);
+    // The browser's own mark is exempt; half a control in view would give half a mark.
+    if (!stop.own && stop.over === 0 && stop.points === 25 && clip.width > 0 && clip.height > 0) before = { box: stop.box, clip, picture: await page.screenshot({ clip }) };
+  }
+  const found = await inPage(page, `(k) => { (${FOLD})(k, (window.__strict?.list ?? []).filter((f) => f.el.isConnected)); return k.findings; }`);
+  out.push(...found.map((f) => ({ ...f, rule: f.wcag === '2.4.12' ? 'focus-clear' : 'focus-strong' })));
+  return out;
+}
+
+async function lessMotion(page, { signal } = {}) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload({ waitUntil: 'load', timeout: 45_000 }); // scripts often ask only once
+  await sleep(2_500);
+  if (signal?.aborted) return Object.assign([], { incomplete: true });
+  return (await inPage(page, `(k) => { (${FOLD})(k, (${(k) => {
+    const MOVES = /^(transform|translate|rotate|scale|left|top|right|bottom|margin|offsetDistance|backgroundPosition|objectPosition)/;
+    const busy = (el) => el.closest('[role=progressbar], [role=status], [aria-busy=true], video') || /skeleton|shimmer|load|spinner/i.test(`${el.getAttribute('class')} ${el.id}`);
+    const moving = document.getAnimations().filter((a) => {
+      const el = a.effect?.target, time = a.effect?.getComputedTiming();
+      if (!(el instanceof Element) || a.playState !== 'running' || a.timeline !== document.timeline || !(time.endTime > 5_000) || busy(el) || !k.shown(el)) return false;
+      const r = el.getBoundingClientRect(), frames = a.effect.getKeyframes();
+      return r.width >= 48 && r.height >= 16 && Object.keys(frames[0] ?? {}).some((p) => MOVES.test(p) && new Set(frames.map((f) => f[p])).size > 1);
+    }).map((a) => a.effect.target);
+    const films = k.$$('video[autoplay]').filter((v) => k.shown(v) && !v.paused && v.getBoundingClientRect().width >= 100 && (v.loop || v.duration > 5));
+    return [...new Set([...moving, ...films])].map((el) => ({ el, wcag: 'user settings', detail: 'keeps moving although the system asks for less motion, which makes some people dizzy or sick; stop it under @media (prefers-reduced-motion: reduce)' }));
+  }})(k)); return k.findings; }`)).map((f) => ({ rule: 'less-motion', ...f }));
+}
+
+export const rules = [
+  reading('target-44', '2.5.5', targets44),
+  reading('easy-reading', '1.4.8', easyReading),
+  { id: 'focus-walk', wcag: '2.4.12, 2.4.13', mutates: true, run: focusWalk }, // focus-clear and focus-strong
+  { id: 'less-motion', wcag: 'user settings', mutates: true, run: lessMotion },
+];

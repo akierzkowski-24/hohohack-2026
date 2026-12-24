@@ -16,6 +16,7 @@
     "check": "node app/check.mjs",
     "check:demo": "node app/check.mjs --demo",
     "audit": "node contrib/e2e-to-be-accessible/audit.mjs",
+    "journey": "node contrib/e2e-to-be-accessible/journey.mjs",
     "test": "npm --prefix app test",
     "test:core": "npm --prefix app run test:core",
     "test:proof": "npm --prefix app run test:proof",

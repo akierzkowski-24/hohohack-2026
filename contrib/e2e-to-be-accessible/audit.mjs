@@ -2,6 +2,7 @@
 //
 //   node contrib/e2e-to-be-accessible/audit.mjs <url> [more urls]   (npm run audit -- <url>)
 //   --deep        also use each page (keyboard, dialogs, forms, zoom, pixels; rules/*.mjs): 10-60 s more, and a list to check by hand
+//   --strict      also what the law does not ask: WCAG AAA, and the system's setting for less motion (rules/strict.mjs). Listed apart, not counted
 //   --benchmark   also show which engine found what, on screen and in the JSON
 //   --self-test   check the audit on a small page with known defects
 //   PHONE=1 for a 390x844 portrait viewport, JSON=out.json to save every finding.
@@ -92,6 +93,7 @@ const CRITERIA = {
   '2.4.6': 'Headings and labels', '2.4.7': 'Focus visible', '2.4.11': 'Focus not obscured', '2.5.2': 'Pointer cancellation', '2.5.3': 'Label in name', '2.5.7': 'Dragging movements', '2.5.8': 'Target size',
   '3.1.1': 'Language of page', '3.1.2': 'Language of parts', '3.2.1': 'On focus', '3.2.2': 'On input', '3.3.1': 'Error identification', '3.3.2': 'Labels or instructions', '3.3.3': 'Error suggestion',
   '3.3.7': 'Redundant entry', '3.3.8': 'Accessible authentication', '4.1.2': 'Name, role, value', '4.1.3': 'Status messages',
+  '1.4.6': 'Contrast, enhanced', '1.4.8': 'Easy reading', '2.4.9': 'Link purpose from the link alone', '2.4.12': 'Focus not covered at all', '2.4.13': 'Focus appearance', '2.5.5': 'Target size, enhanced', // AAA
 };
 const criterion = (f) => f.wcag.split(', ')[0];
 
@@ -187,6 +189,40 @@ async function deepAudit(url, known) {
   return { fails: fresh.filter((f) => f.certainty === 'fail'), review: fresh.filter((f) => f.certainty === 'review'), complete };
 }
 
+// What the law does not ask for: the rules in rules/strict.mjs and axe's own for level AAA. Advice, so it is kept apart from the findings.
+const AXE_AAA = ['color-contrast-enhanced', 'identical-links-same-purpose'];
+const WEAKER = { '1.4.6': '1.4.3', '2.4.12': '2.4.11', '2.4.13': '2.4.7', '2.5.5': '2.5.8' }; // the same question at level AA
+async function strictAudit(url, known) {
+  const { rules } = await import(new URL('rules/strict.mjs', import.meta.url));
+  const stronger = (f) => known.some((k) => k.selector === f.selector && k.wcag.split(', ').includes(WEAKER[f.wcag]));
+  const found = [];
+  let complete = true;
+  await Promise.all([rules.filter((rule) => !rule.mutates), ...rules.filter((rule) => rule.mutates).map((rule) => [rule])].map(async (group, i) => {
+    const context = await browser.newContext({ viewport, locale: 'en-GB', bypassCSP: true });
+    try {
+      const page = await context.newPage();
+      const response = await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
+      if (response?.status() >= 400) throw new Error(`HTTP ${response.status()}`);
+      await page.waitForTimeout(2_000);
+      for (const rule of group) {
+        const list = await rule.run(page, { signal: AbortSignal.timeout(60_000) });
+        if (list.incomplete) complete = false;
+        found.push(...list);
+      }
+      if (i > 0) return;
+      await page.evaluate(AXE);
+      const axe = await page.evaluate(`(${readAxe})(${readSemanticsFunction}, ${locateElement}, ${JSON.stringify({ tags: AXE_AAA, secureFieldSelector: SECURE_FIELD_SELECTOR, framed: false })})`);
+      // One pair of colours is one decision, however many texts are printed in it. What fails level AA already is left out first.
+      const pairs = Map.groupBy(axe.filter((f) => !stronger(f)), (f) => (f.rule === 'color-contrast-enhanced' ? /foreground color: \S+ background color: [^,]+/.exec(f.detail)?.[0] : f.selector) ?? f.selector);
+      for (const [first, ...more] of pairs.values()) {
+        const [, has, front, back, asks] = /contrast of ([\d.]+) \(foreground color: (\S+), background color: ([^,]+).*ratio of ([\d.]+)/.exec(first.detail) ?? [];
+        found.push({ ...first, detail: `${has ? `has a contrast of ${has}:1 (${front} on ${back}); ${asks}:1 is easier to read` : first.detail}${more.length ? ` (and ${more.length} more in the same colours)` : ''}` });
+      }
+    } catch { complete = false; } finally { await context.close(); }
+  }));
+  return { strict: found.filter((f) => !stronger(f)), complete };
+}
+
 const SELF_TEST = `<!doctype html><html lang=en><title>Self-test</title><style>button{padding:20px;margin:20px}</style><main><h1>A page with one defect of each kind</h1>
 <p>Some text so the page is not taken for an empty shell.</p><button></button><button></button><div onclick="0" style="cursor:pointer">Open</div><button aria-label="Submit order">Buy now</button><button aria-label="Gifts. See all">Gifts<br>See all</button><button aria-label="Help and contact">Help &amp; contact</button>
 <div><button aria-label="Mac menu" style="margin:0;padding:0;width:20px;height:20px;pointer-events:none"></button><button aria-label="iPad menu" style="margin:0;padding:0;width:20px;height:20px;pointer-events:none"></button></div>
@@ -196,8 +232,10 @@ const SELF_TEST = `<!doctype html><html lang=en><title>Self-test</title><style>b
 // A button for the mouse only: it takes focus, so only pressing its keys shows the defect.
 const DEEP_TEST = `<!doctype html><html lang=en><title>Opening hours</title><main><h1>Opening hours of the shop</h1><p>We are open on every working day of the week.</p>
 <div role=button tabindex=0 style="padding:20px;width:200px" onclick="document.querySelector('#more').hidden=false">Show holidays</div><p id=more hidden>Closed on 25 and 26 December.</p></main>`;
+// Fine for the law, not for level AAA: grey text at 5.7:1 and a 30 px button.
+const STRICT_TEST = `<!doctype html><html lang=en><title>Lamps</title><main><h1>Lamps for the desk</h1><p style="color:#666;background:#fff">Every lamp comes with a bulb and a two year warranty.</p><button aria-label="Add a lamp" style="width:30px;height:30px;margin:20px">+</button></main>`;
 const args = process.argv.slice(2);
-const selfTest = args.includes('--self-test'), benchmark = args.includes('--benchmark'), deep = args.includes('--deep') || selfTest;
+const selfTest = args.includes('--self-test'), benchmark = args.includes('--benchmark'), strictly = args.includes('--strict'), deep = args.includes('--deep') || selfTest;
 // A long error page, and one that turns the browser away once before it lets it in, as a bot check does.
 const errors = selfTest && createServer((req, res) => {
   // Reloads by itself as soon as the audit starts to read it (axe sets window.axe): once, or for ever.
@@ -209,6 +247,7 @@ const errors = selfTest && createServer((req, res) => {
   if (req.url === '/denied') return res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><html><title></title><body><h2>Access to the website has been denied due to security policy.</h2><p>Event ID: 1234567890. Your IP address: 192.0.2.1</p><button></button></body>');
   // DataDome's bot check, with enough text to pass for a page. The type keeps the self-test off the network.
   if (req.url === '/datadome') return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Tickets</title><p>${'Please wait while we look at your request. '.repeat(2)}</p><script type="text/plain" src="https://ct.captcha-delivery.com/c.js"></script>`);
+  if (req.url === '/strict') return res.writeHead(200, { 'content-type': 'text/html' }).end(STRICT_TEST);
   if (req.url === '/deep') return res.writeHead(200, { 'content-type': 'text/html' }).end(DEEP_TEST);
   const letIn = req.url === '/check' && req.headers.cookie;
   res.writeHead(letIn ? 200 : 403, { 'content-type': 'text/html', 'set-cookie': 'ok=1' });
@@ -216,8 +255,8 @@ const errors = selfTest && createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 if (errors) await new Promise((done) => { errors.on('listening', done); });
 const local = errors && `http://127.0.0.1:${errors.address().port}`;
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`] : args.filter((arg) => !arg.startsWith('--'));
-if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--benchmark] | --self-test'); process.exit(2); }
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/strict`] : args.filter((arg) => !arg.startsWith('--'));
+if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--strict] [--benchmark] | --self-test'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const browser = await chromium.launch();
 const results = [];
@@ -263,7 +302,9 @@ try {
       }
       console.log(`\n== ${selfTest ? 'self-test' : url} (${title})\n${report(findings, complete)}`);
       if (review?.length) console.log(`\n  To check by hand (${review.length}), not counted above:\n${review.slice(0, 10).map((f) => `    ${f.wcag} ${f.element} ${f.detail}\n      at ${f.selector}`).join('\n')}${review.length > 10 ? `\n    ... ${review.length - 10} more` : ''}`);
-      results.push({ url, title, viewport, complete, findings, ...(review && { review }) });
+      const advice = strictly || (selfTest && url.endsWith('/strict')) ? await strictAudit(url, findings) : undefined;
+      if (advice) console.log(`\n  Stricter than the law asks (${advice.strict.length}${advice.complete ? '' : ' so far'}), not counted above:${report(advice.strict, true).split('\n').slice(1).join('\n')}`);
+      results.push({ url, title, viewport, complete, findings, ...(review && { review }), ...(advice && { strict: advice.strict }) });
       if (selfTest) for (const f of findings) assert.equal(await (f.frame ? page.frameLocator(f.frame) : page).locator(f.selector).count(), 1, `${f.selector} finds one element`);
     } catch (err) {
       if (selfTest && url.startsWith('data:')) throw err;
@@ -285,6 +326,7 @@ if (selfTest) {
   assert.match(results[5].error ?? 'audited', /keeps navigating/, 'a page that never settles is not audited');
   assert.match(results[6].error ?? 'audited', /bot check/, 'a block page that answers 200 is not audited');
   assert.match(results[7].error ?? 'audited', /bot check/, 'a page with next to no text and a DataDome script is not audited');
+  assert.deepEqual([results[8].findings?.length, results[8].strict?.map((f) => f.rule).sort().join()], [0, 'color-contrast-enhanced,target-44'], 'stricter checks are listed, not counted');
   console.log('\nself-test OK');
   process.exit(0);
 }

@@ -1,0 +1,282 @@
+// Can someone finish this without a mouse? Walks through a task on a live page with real key presses only. Zero AI.
+//
+//   npm run journey -- https://shop.example 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'
+//   npm run journey -- https://shop.example steps.txt        one step a line, # starts a comment
+//
+//   press <words>          Tab to the control people see or hear by these words, then Enter (or Space, or arrow keys in a group)
+//   fill <field>=<value>   Tab to the field and type; in a list, type the option
+//   see <words>            the words must show on the page
+//
+// When the keyboard fails, the same step is tried with a mouse. If that works, the step is a barrier: it is reported, and the
+// journey goes on, so one run finds the later ones too. If the mouse fails as well, the step is wrong or the site is broken.
+// Exit code: 0 done by keyboard, 1 the keyboard got stuck, 2 the journey could not be finished at all.
+//
+// It really does what the steps say: do not end a journey on a live shop with "press Pay". Values are never printed.
+// shortcut: in Chromium only, and it does not know what a screen reader says between the steps; test that with people.
+import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { changed } from './rules/pixels.mjs';
+
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const words = (text) => (text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const says = (text, wanted) => (words(wanted) === '' ? (text ?? '').trim() === wanted.trim() : ` ${words(text)} `.includes(` ${words(wanted)} `));
+// The same comparison for Playwright's locators: whole words, whatever stands between them.
+const pattern = (wanted) => (words(wanted) === '' ? new RegExp(`^\\s*${wanted.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'u')
+  : new RegExp(`(?<![\\p{L}\\p{N}])${words(wanted).split(' ').join('[^\\p{L}\\p{N}]+')}(?![\\p{L}\\p{N}])`, 'iu'));
+const CONTROLS = ['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'treeitem', 'combobox'];
+const FIELDS = ['textbox', 'searchbox', 'combobox', 'spinbutton', 'listbox'];
+const ARROWS = { radio: 'ArrowDown', tab: 'ArrowRight', menuitem: 'ArrowDown', menuitemcheckbox: 'ArrowDown', menuitemradio: 'ArrowDown', option: 'ArrowDown', treeitem: 'ArrowDown' };
+const MAX_KEYS = 600;
+
+export function parseStep(line) {
+  const [, verb, rest] = /^(press|fill|see)\s+(.+)$/su.exec(line.trim()) ?? [];
+  const [, field, value] = verb === 'fill' ? /^([^=]+)=(.*)$/su.exec(rest) ?? [] : [];
+  if (!verb || (verb === 'fill' && !field)) throw new Error(`cannot read the step "${verb === 'fill' ? line.split('=')[0] : line}": use press <words>, fill <field>=<value> or see <words>`);
+  return { verb, wanted: (field ?? rest).trim(), value: value?.trim(), text: `${verb} ${(field ?? rest).trim()}` };
+}
+
+/** Where the keyboard is: the focused element, inside shadow roots and iframes too. Null when nothing has focus. */
+async function focused(page) {
+  let frame = page.mainFrame();
+  for (;;) {
+    const handle = (await frame.evaluateHandle(() => {
+      let el = document.activeElement;
+      while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+      return el === document.body || el === document.documentElement ? null : el;
+    })).asElement();
+    if (!handle) return frame === page.mainFrame() ? null : { frame, id: `frame ${page.frames().indexOf(frame)}`, name: '', shown: '' };
+    const inner = await handle.contentFrame();
+    if (inner) { frame = inner; continue; }
+    const about = await handle.evaluate((el) => {
+      window.__journey ??= { ids: new WeakMap(), next: 0 };
+      if (!window.__journey.ids.has(el)) window.__journey.ids.set(el, window.__journey.next += 1);
+      const holds = [...el.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].length > 0;
+      return { id: window.__journey.ids.get(el), tag: el.localName, type: el.type ?? '', holds, native: el.matches('a[href], button, input, select, textarea, summary'),
+        shown: el.matches('input[type=submit], input[type=button], input[type=reset]') ? el.value : el.matches('input, select, textarea') ? '' : (el.innerText ?? '').slice(0, 400) };
+    });
+    // The role and name a screen reader gets, as Playwright computes them for getByRole.
+    const aria = await frame.locator(':focus').last().ariaSnapshot({ timeout: 1_000 }).catch(() => '');
+    const [, role = '', name = ''] = /^- ['"]?([a-z]+)(?: "((?:[^"\\]|\\.)*)")?/u.exec(aria) ?? [];
+    // A box without a role has no line of its own there: the first line is then that of something inside it.
+    const own = role !== '' && role !== 'text' && await frame.getByRole(role).and(frame.locator(':focus')).count().catch(() => 0) > 0;
+    return { ...about, id: `${page.frames().indexOf(frame)}:${about.id}`, role: own ? role : '', name: !own ? '' : name.replace(/\\(.)/g, '$1').replaceAll("''", "'"), frame, handle };
+  }
+}
+
+const isIt = (stop, wanted, target) => {
+  if (!stop?.handle) return false;
+  if (target && stop.id === target.id) return true;
+  // A focusable box around half the page says everything in it; only a control, or a box with none inside, is meant by its words.
+  if (stop.holds && !CONTROLS.includes(stop.role)) return false;
+  return says(stop.name, wanted) || says(stop.shown, wanted);
+};
+
+/** What someone with a mouse would aim at. */
+async function locate(page, wanted, verb) {
+  const name = pattern(wanted);
+  for (const frame of page.frames()) {
+    const any = (list) => list.reduce((a, b) => a.or(b)).filter({ visible: true }).first();
+    const tries = verb === 'fill'
+      ? [any([...FIELDS.map((role) => frame.getByRole(role, { name })), frame.getByLabel(name).and(frame.locator('input, select, textarea, [contenteditable]')), frame.getByPlaceholder(name)]),
+        frame.getByText(name).locator('xpath=following::*[self::input or self::select or self::textarea][1]').filter({ visible: true }).first()] // text beside a field, tied to nothing
+      : [any(CONTROLS.map((role) => frame.getByRole(role, { name }))), any([frame.getByText(name), frame.getByAltText(name), frame.getByTitle(name)])];
+    for (const locator of tries) {
+      const handle = await locator.elementHandle({ timeout: 300 }).catch(() => null);
+      if (!handle) continue;
+      const id = await handle.evaluate((el) => {
+        window.__journey ??= { ids: new WeakMap(), next: 0 };
+        if (!window.__journey.ids.has(el)) window.__journey.ids.set(el, window.__journey.next += 1);
+        return window.__journey.ids.get(el);
+      });
+      const role = (await Promise.all(CONTROLS.map(async (r) => (await frame.getByRole(r, { name }).and(locator).count().catch(() => 0)) && r))).find(Boolean) ?? '';
+      return { id: `${page.frames().indexOf(frame)}:${id}`, handle, frame, role };
+    }
+  }
+  return null;
+}
+
+/** Presses Tab until the control has focus, and arrow keys inside a group that has it. */
+async function reach(page, wanted, target) {
+  const seen = new Map();
+  let keys = 0, tops = 0, last = await focused(page);
+  if (isIt(last, wanted, target)) return { stop: last, keys, seen: 1 };
+  const press = async (key) => { await page.keyboard.press(key); keys += 1; last = await focused(page); return isIt(last, wanted, target); };
+  while (keys < MAX_KEYS) {
+    if (await press('Tab')) return { stop: last, keys, seen: seen.size };
+    // Past the last control the focus leaves the page and comes back at the top: twice means every control had its turn.
+    if (!last) { if ((tops += 1) === 2) break; continue; }
+    const times = (seen.get(last.id) ?? 0) + 1;
+    seen.set(last.id, times);
+    if (times === 3) break;
+    if (target?.role && target.role === last.role && ARROWS[last.role] && times === 1) {
+      const start = last.id;
+      for (let i = 0; i < 30; i += 1) {
+        if (await press(ARROWS[target.role])) return { stop: last, keys, seen: seen.size };
+        if (!last || last.id === start) break;
+      }
+    }
+  }
+  return { stop: null, keys, seen: seen.size, trapped: tops === 0 };
+}
+
+/** Does something, and tells whether the page answered: a change in the page, a request, a new address or a new window. */
+async function answered(page, act) {
+  let asked = false;
+  const url = page.url(), onRequest = () => { asked = true; };
+  const watch = () => {
+    const target = window.__journeyTarget;
+    window.__journeyChanges = 0;
+    window.__journeyWatch = new MutationObserver((list) => {
+      // A pressed look on the control itself is no answer.
+      window.__journeyChanges += list.filter((m) => !(m.type === 'attributes' && /^(class|style)$/.test(m.attributeName) && target?.contains(m.target))).length;
+    });
+    window.__journeyWatch.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  };
+  await Promise.all(page.frames().map((frame) => frame.evaluate(watch).catch(() => {})));
+  page.on('request', onRequest);
+  try {
+    await act();
+    await sleep(250);
+    const changes = await Promise.all(page.frames().map((frame) => frame.evaluate(() => { window.__journeyWatch?.disconnect(); return window.__journeyChanges ?? 1; }).catch(() => 1)));
+    return asked || page.url() !== url || changes.some((n) => n > 0);
+  } finally { page.off('request', onRequest); }
+}
+const aim = (handle) => handle.evaluate((el) => { window.__journeyTarget = el; }).catch(() => {});
+
+async function settle(page) {
+  await page.waitForLoadState('load', { timeout: 15_000 }).catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 1_500 }).catch(() => {});
+  await sleep(200);
+}
+
+/** What a sighted keyboard user has at this stop: is the control in view, uncovered and marked as the focused one? */
+async function look(page, stop, again) {
+  const notes = [];
+  const points = await stop.handle.evaluate((el) => {
+    const r = el.getBoundingClientRect(), root = el.getRootNode();
+    const at = [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]].map(([x, y]) => [r.left + r.width * x, r.top + r.height * y]).filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight);
+    const own = (n) => n && (el.contains(n) || n.contains(el) || [...(el.labels ?? [])].some((l) => l.contains(n)));
+    // A field that is drawn by its label, as styled tick boxes are, has no size of its own.
+    return { small: r.width < 4 || r.height < 4 || getComputedStyle(el).opacity === '0', inView: at.length, free: at.filter(([x, y]) => own(root.elementFromPoint(x, y))).length };
+  });
+  if (!points.small && points.inView > 0 && points.free === 0) notes.push(['2.4.11', 'has focus but lies hidden under something else']);
+  // The same place without focus: one step back, a picture, one step on. A caret marks a text field, and in a group the arrows would choose.
+  const plain = stop.frame === page.mainFrame() && !points.small && points.free > 0 && !ARROWS[stop.role] && !FIELDS.includes(stop.role);
+  if (!plain) return notes;
+  const box = async () => {
+    const b = await stop.handle.boundingBox(), view = page.viewportSize();
+    if (!b) return null;
+    const x = Math.max(0, Math.floor(b.x - 8)), y = Math.max(0, Math.floor(b.y - 8));
+    return { x, y, width: Math.min(view.width, Math.ceil(b.x + b.width + 8)) - x, height: Math.min(view.height, Math.ceil(b.y + b.height + 8)) - y };
+  };
+  const clip = await box();
+  if (!clip || clip.width <= 0 || clip.height <= 0) return notes;
+  await sleep(150); // a ring may fade in
+  const withFocus = await page.screenshot({ clip });
+  await page.keyboard.press('Shift+Tab');
+  await sleep(150);
+  const same = JSON.stringify(await box()) === JSON.stringify(clip);
+  const without = same && await page.screenshot({ clip });
+  await page.keyboard.press('Tab');
+  if ((await focused(page))?.id !== stop.id) await again();
+  else if (without && changed(without, withFocus)?.any < 8) notes.push(['2.4.7', 'looks the same with and without focus, so nobody sees where they are']);
+  return notes;
+}
+
+const value = (handle) => handle.evaluate((el) => (el.localName === 'select' ? el.selectedOptions[0]?.label : el.value ?? el.innerText) ?? '');
+const holds = async (handle, wanted) => { const now = await value(handle).catch(() => ''); return now === wanted || (words(wanted) !== '' && words(now).replaceAll(' ', '') === words(wanted).replaceAll(' ', '')); }; // a mask may add spaces
+
+/**
+ * Walks the steps on a Playwright page. Returns { steps: [{ step, state: 'ok' | 'stuck' | 'failed', keys, notes: [[wcag, text]] }], state }.
+ * 'stuck' is a barrier: the mouse could, the keyboard could not. 'failed' ends the journey.
+ */
+export async function journey(page, lines) {
+  const plan = lines.map((line) => (typeof line === 'string' ? parseStep(line) : line)), steps = [];
+  for (const { verb, wanted, value: typed, text } of plan) {
+    const done = { step: text, state: 'ok', keys: 0, notes: [] };
+    steps.push(done);
+    const fail = (why) => { done.state = 'failed'; done.notes.push(['', why]); };
+    if (verb === 'see') {
+      let shown = false;
+      for (const until = Date.now() + 6_000; !shown && Date.now() < until; shown || await sleep(200)) {
+        for (const frame of page.frames()) shown ||= await frame.getByText(pattern(wanted)).filter({ visible: true }).count().catch(() => 0) > 0;
+      }
+      if (!shown) { fail('these words never showed on the page'); break; }
+      continue;
+    }
+    let target = null;
+    for (const until = Date.now() + 5_000; !target && Date.now() < until; target || await sleep(250)) target = await locate(page, wanted, verb);
+    const popup = [], onPopup = (p) => popup.push(p);
+    page.context().on('page', onPopup);
+    try {
+      const { stop, keys, seen, trapped } = await reach(page, wanted, target);
+      done.keys = keys;
+      let works = false;
+      if (stop) {
+        done.notes.push(...await look(page, stop, async () => { done.keys += (await reach(page, wanted, target)).keys; }));
+        if (!stop.name) done.notes.push(['4.1.2', 'has no name, so a screen reader cannot say what it is']);
+        else if (verb === 'press' && !says(stop.name, wanted)) done.notes.push(['2.5.3', `is announced as ${JSON.stringify(stop.name.slice(0, 80))}, not by the words it shows`]);
+        if (verb === 'press' && !CONTROLS.includes(stop.role)) done.notes.push(['4.1.2', 'is not announced as a button or link']);
+        await aim(stop.handle);
+        if (verb === 'fill') {
+          if (stop.tag !== 'select') await page.keyboard.press('ControlOrMeta+A');
+          await page.keyboard.type(typed);
+          works = await holds(stop.handle, typed);
+          if (!works) done.notes.push(['2.1.1', 'does not take what is typed']);
+        } else {
+          const ticks = /^(checkbox|radio|switch|menuitemcheckbox|menuitemradio)$/.test(stop.role);
+          const chosen = stop.type === 'radio' && await stop.handle.evaluate((el) => el.checked); // the arrow keys have chosen it
+          // The browser itself turns these keys into a click on its own controls; anything else has to listen for them.
+          works = chosen;
+          for (const key of chosen ? [] : ticks ? ['Space'] : ['Enter', 'Space']) {
+            works = await answered(page, () => page.keyboard.press(key)) || stop.native;
+            if (works) break;
+          }
+          if (!works) done.notes.push(['2.1.1', 'has focus, but Enter and Space do nothing']);
+        }
+      } else if (target) done.notes.push(trapped ? ['2.1.2', `is out of reach: Tab goes round ${seen} other control${seen === 1 ? '' : 's'} and never gets out`] : ['2.1.1', `cannot be reached: Tab went through all ${seen} controls`]);
+      if (!works) {
+        if (!target) { fail(stop ? 'the keyboard did nothing here' : `nothing on the page goes by these words, for the eye or for the keyboard (${seen} controls tried)`); break; }
+        await aim(target.handle);
+        const mouse = verb === 'fill'
+          ? await target.handle.evaluate((el) => el.localName).then((tag) => (tag === 'select' ? target.handle.selectOption({ label: typed }, { timeout: 3_000 }) : target.handle.fill(typed, { timeout: 3_000 }))).then(() => holds(target.handle, typed), () => false)
+          : await target.handle.hover({ timeout: 3_000 }).then(() => sleep(100)).then(() => answered(page, () => target.handle.click({ timeout: 3_000 })), () => false);
+        if (!mouse) { fail('a mouse gets nowhere here either, so this is not a keyboard barrier'); break; }
+        done.state = 'stuck';
+      }
+      await settle(page);
+      if (popup.length) { page = popup.at(-1); await settle(page); } // the journey goes on in the new window
+    } catch (err) { fail(err.message.split('\n')[0]); break; } finally { page.context().off('page', onPopup); }
+  }
+  return { steps, state: steps.at(-1)?.state === 'failed' ? 'failed' : steps.some((s) => s.state === 'stuck') ? 'stuck' : 'ok' };
+}
+
+export function report({ steps, state }, total) {
+  const lines = steps.map((s, i) => `${String(i + 1).padStart(3)}  ${{ ok: 'ok   ', stuck: 'STUCK', failed: 'FAILED' }[s.state].padEnd(6)} ${s.step}${s.keys ? `  (${s.keys} key${s.keys === 1 ? '' : 's'} to get there)` : ''}${s.notes.map(([wcag, text]) => `\n              ${wcag ? `${wcag} ` : ''}${text}`).join('')}`);
+  const stuck = steps.filter((s) => s.state === 'stuck').length, first = steps.findIndex((s) => s.state === 'stuck') + 1, noted = steps.filter((s) => s.state === 'ok' && s.notes.length).length;
+  const also = noted ? ` ${noted} step${noted === 1 ? '' : 's'} worked but ${noted === 1 ? 'has' : 'have'} a barrier noted.` : '';
+  lines.push('', state === 'ok' ? `Done by keyboard alone, all ${total} steps.${also}`
+    : `${stuck ? `Without a mouse, people get stuck at step ${first} of ${total}. ${stuck} step${stuck === 1 ? '' : 's'} worked only with a mouse.${also}` : ''}${state === 'failed' ? `${stuck ? '\n' : ''}The journey ended at step ${steps.length} of ${total}, so what comes after it was not tried.` : ''}`);
+  return lines.join('\n');
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [url, ...rest] = process.argv.slice(2);
+  const lines = rest.length === 1 && existsSync(rest[0]) ? readFileSync(rest[0], 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : rest;
+  if (!url || !lines.length) { console.error("usage: node journey.mjs <url> 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'   (or a file with one step a line)"); process.exit(2); }
+  let plan;
+  try { plan = lines.map(parseStep); } catch (err) { console.error(err.message); process.exit(2); }
+  const { chromium } = createRequire(new URL('../../package.json', import.meta.url))('playwright-core');
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 }, locale: 'en-GB' });
+    const page = await context.newPage();
+    const response = await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
+    if (response?.status() >= 400) throw new Error(`not tried: the page answered HTTP ${response.status()}`);
+    await page.waitForTimeout(2_000); // late scripts and banners
+    const result = await journey(page, plan);
+    console.log(`\n== ${url}, keyboard only\n${report(result, plan.length)}`);
+    process.exitCode = { ok: 0, stuck: 1, failed: 2 }[result.state];
+  } catch (err) { console.error(err.message.split('\n')[0]); process.exitCode = 2; } finally { await browser.close(); }
+}

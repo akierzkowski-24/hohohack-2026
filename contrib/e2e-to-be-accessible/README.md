@@ -14,6 +14,10 @@ npm run audit -- https://www.gov.uk https://www.example.com   # ~10-60 s a site,
 
 [`audit.mjs`](audit.mjs) prints one report per site, grouped by WCAG criterion with a CSS selector for every finding, and audits the iframes people can see as well as the page. Underneath it runs axe-core with the rules straight from the patch on top, counts an element both flag once, and leaves out label-in-name findings where only punctuation or spacing differs. The report does not say which engine found what; `--benchmark` does. `--self-test` checks it on a small built-in page. axe-core is part of this script only: the matcher itself still adds no dependency. `--deep` also uses the page (keyboard, dialogs, forms, zoom, contrast from pixels; [`rules/`](rules/)) and adds a list to check by hand; it takes 20-35 s a site. `PHONE=1` audits a 390×844 portrait viewport, `JSON=out.json` saves every finding. A bot check, an error page or an empty page is reported as not audited, never as clean.
 
+[`--strict`](rules/strict.mjs) adds advice beyond level AA, in a list of its own that is not counted and never fails the audit: controls under 44×44 px (2.5.5), focus that is partly covered (2.4.12) or weakly marked (2.4.13), long or tight lines (1.4.8), contrast under 7:1 (1.4.6, axe-core's rule), one link text for several places (2.4.9, axe-core's), and movement that ignores `prefers-reduced-motion`. A component that repeats is one finding.
+
+[`journey.mjs`](journey.mjs) walks through a task with the keyboard only: `npm run journey -- <url> 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'`. It needs a Playwright page, so it does not run inside an e2e test yet. It knows controls by their words, takes the first match in Tab order, and does not know what a screen reader says between the steps.
+
 ## Rules
 
 | Rule | WCAG | Catches in the shop (`demo-app/BUGS.md`) |

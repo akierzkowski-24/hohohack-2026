@@ -16,6 +16,7 @@ npm install
 npm start          # shop at http://127.0.0.1:3000
 npm test           # e2e: 14 tests (the runner starts the shop on :3100 itself)
 cd .. && npm run audit -- http://127.0.0.1:3000   # the audit on the open shop; npm run contrib:demo runs every page, broken and fixed
+npm run journey -- http://127.0.0.1:3000 demo-app/journey.txt   # a purchase by keyboard alone (from the repo root): stuck at "Place order"
 ```
 
 ## Result (12.12.2026)

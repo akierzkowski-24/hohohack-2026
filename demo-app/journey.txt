@@ -1,0 +1,17 @@
+# A whole purchase by keyboard: npm start here, then from the repo root npm run journey -- http://127.0.0.1:3000 demo-app/journey.txt
+press Add to cart
+press Go to checkout
+fill Full name=Ada Nowak
+fill Email=ada@example.com
+fill Street and number=Prosta 1
+fill City=Warszawa
+fill Postal code=00-001
+fill Billing name=Ada Nowak
+fill Billing street and number=Prosta 1
+fill Billing city=Warszawa
+fill Billing postal code=00-001
+fill Card number=4242424242424242
+fill MM/YY=12/28
+fill CVC=123
+press Place order
+see Order placed

@@ -17,9 +17,10 @@ You get one report a site, sorted by [WCAG 2.2](https://www.w3.org/TR/WCAG22/) c
     at body > main > div
 ```
 
-## Two ways to use it
+## Three ways to use it
 
 - **On any page:** `npm run audit -- <url>`. It runs axe-core plus 25 rules of our own and looks inside iframes too. A bot check or an error page is reported as "not audited", never as clean.
+- **For a whole task:** `npm run journey -- <url> <steps>`. Can someone finish it without a mouse? See below.
 - **In your tests:** a [patch](contrib/e2e-to-be-accessible/README.md) that adds one line to the [e2e](https://github.com/e2e-inc/e2e) framework. It is a proposal and not part of e2e yet.
 
   ```ts
@@ -29,9 +30,28 @@ You get one report a site, sorted by [WCAG 2.2](https://www.w3.org/TR/WCAG22/) c
 | Option | What it does |
 |---|---|
 | `--deep` | Also uses the page: opens dialogs, fills forms, zooms, measures contrast from pixels. Slower and newer, so expect more false alarms |
+| `--strict` | Adds what the law does not ask for: WCAG level AAA (44 px targets, stronger contrast and focus marks, easy reading) and the system's setting for less motion. Listed apart, never counted |
 | `PHONE=1` | Audits a phone-sized window |
 | `JSON=out.json` | Saves every finding |
 | `--self-test` | Checks the audit itself on small pages with known defects |
+
+## Can someone finish it without a mouse?
+
+Blind shoppers in Poland [told the Ombudsman](https://bip.brpo.gov.pl/pl/content/rpo-internet-sklepy-niepelnosprawnosc-wzroku-potrzeby-ige) where online shops lose them: they can't sign in, fill the basket or pay with the keyboard. A page-by-page check doesn't answer that. A journey does:
+
+```bash
+npm run journey -- https://www.intercity.pl 'press Deny' 'press A A A'
+```
+
+```
+  1  ok     press Deny  (5 keys to get there)
+  2  STUCK  press A A A  (91 keys to get there)
+              2.1.1 cannot be reached: Tab went through all 70 controls
+```
+
+The steps are `press <words>`, `fill <field>=<value>` and `see <words>`, or a file with one a line. When the keyboard fails, the same step is tried with a mouse. If that works, it is a barrier, and the journey goes on to find the next one. On our broken demo shop a keyboard user can fill in the whole checkout and then can't press "Place order"; on the fixed copy the purchase goes through.
+
+It really does what the steps say, so don't end one on a live shop with "press Pay".
 
 ## What it finds on real sites
 
