@@ -66,5 +66,5 @@ const pad = (s, n) => String(s).padEnd(n);
 console.log(pad('test', 62) + pad('broken shop', 13) + 'fixed shop');
 for (const n of names) console.log(pad(n, 62) + pad(rows[n].broken ?? '-', 13) + (rows[n].fixed ?? '-'));
 const rules = new Set([...out.matchAll(/^\s+[\d., ]+ ([a-z-]+): /gm)].map((m) => m[1]));
-console.log(`\nOn the broken shop ${rules.size} of the 24 rules fire. "plain e2e" is what a normal e2e suite checks: it is green on the broken shop, so stock e2e ships the 29 accessibility bugs. toBeAccessible() turns them red and stays green on the fixed shop.`);
+console.log(`\nOn the broken shop ${rules.size} of the 25 rules fire. "plain e2e" is what a normal e2e suite checks: it is green on the broken shop, so stock e2e ships the 29 accessibility bugs. toBeAccessible() turns them red and stays green on the fixed shop.`);
 JS

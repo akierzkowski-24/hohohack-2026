@@ -1,10 +1,10 @@
 # Contribution to e2e: `expect(context).toBeAccessible()`
 
-A patch to the e2e framework itself (package `@e2e-dev/web`) that audits the live page against 24 WCAG 2.2 rules with zero model calls and no new dependencies. It follows e2e's own AGENTS.md / CONTRIBUTING.md: a matcher next to `toHaveURL` / `toHaveTitle` / `toHaveClass`, the same `poll` / `step`, the same accessible-name reader as `getByRole`, integration tests in their style, docs (guide + reference), the `skills/e2e` skill, and a changeset. 10 files, +1777 lines.
+A patch to the e2e framework itself (package `@e2e-dev/web`) that audits the live page against 25 WCAG 2.2 rules with zero model calls and no new dependencies. It follows e2e's own AGENTS.md / CONTRIBUTING.md: a matcher next to `toHaveURL` / `toHaveTitle` / `toHaveClass`, the same `poll` / `step`, the same accessible-name reader as `getByRole`, integration tests in their style, docs (guide + reference), the `skills/e2e` skill, and a changeset. 11 files, +3450 lines.
 
 On the Santa demo shop (`demo-app/`) it catches all 29 planted bugs, fails every page of the broken shop, and passes all 16 tests on the fixed one. Run against our own `app/` (26 pages, safe and all-off builds), it fails the pages built with defects (16 to 47 findings each) and found one real gap on `/shop/clean` and `/shop/bank`: the agent's reply was not in a live region (WCAG 4.1.3). We fixed it in the app and both pages are now green. That run also exposed three false alarms in the rules (hidden icons, event delegation, a logo read as a heading); they are fixed and covered by an integration test, and the demo-shop verdicts did not change.
 
-Proof: [`proof/APP.md`](proof/APP.md) for `app/`, [`proof/run-summary.txt`](proof/run-summary.txt) for the demo shop, [`docs/real-world.md`](../../docs/real-world.md) for 16 real sites. `npm run contrib:demo` re-runs the demo shop from a clean clone.
+Proof: [`proof/APP.md`](proof/APP.md) for `app/`, [`proof/run-summary.txt`](proof/run-summary.txt) for the demo shop, [`docs/real-world.md`](../../docs/real-world.md) for real sites (16 home pages and 51 more pages). `npm run contrib:demo` re-runs the demo shop from a clean clone.
 
 ## Try it on any site, no build
 
@@ -21,16 +21,17 @@ npm run audit -- https://www.gov.uk https://www.example.com   # ~10-60 s a site,
 | `document` | 3.1.1, 2.4.2, 1.4.4 | no `lang`, no title, zoom blocked (A11Y-9) |
 | `landmarks` | 1.3.1, 2.4.1 | no `<main>`, no headings, divs posing as headings (A11Y-19) |
 | `name` | 1.1.1, 1.3.1, 2.4.6, 3.3.2, 4.1.2 | images without alt (A11Y-10), placeholder-only fields (A11Y-3), "−" "+" "✕" buttons (A11Y-6) |
+| `label-in-name` | 2.5.3 | none planted; a button that shows "Buy now" but is named "Submit order", so voice control cannot find it |
 | `images-of-text` | 1.4.5 | text inside an SVG image (A11Y-24) |
 | `link-purpose` | 2.4.4 | "click here", "More" (A11Y-22) |
-| `structure` | 1.3.1 | table without `<th>` (A11Y-27) |
-| `state` | 4.1.2 | `aria-expanded` disagrees with what is shown (A11Y-23) |
+| `structure` | 1.3.1 | table without `<th>` (A11Y-27); a list with children a list cannot have |
+| `state` | 4.1.2 | `aria-expanded` disagrees with what is shown (A11Y-23); a role without the state it must have, such as a combobox with no `aria-expanded` |
 | `status-messages` | 4.1.3 | cart, totals, discount code, "added to cart" without a live region (A11Y-7) |
 | `contrast` | 1.4.3 | grey text at ~2:1 (A11Y-4) |
 | `errors` | 1.4.1, 3.3.1 | field error shown only by a red border (A11Y-1) |
 | `input-purpose` | 1.3.5 | `autocomplete="off"` on personal and card data (A11Y-18) |
 | `redundant-entry` | 3.3.7 | billing address typed a second time (A11Y-16) |
-| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | clickable `<div>`/`<span>` (A11Y-2), hover-only tooltip (A11Y-25), drag-only slider (A11Y-17) |
+| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | clickable `<div>`/`<span>` (A11Y-2), hover-only tooltip (A11Y-25), drag-only slider (A11Y-17), a scroll area with nothing to focus, a keyboard trap (2.1.2) |
 | `character-keys` | 2.1.4 | a bare "c" key opens checkout (A11Y-26) |
 | `on-input` | 3.2.2 | picking a country opens checkout by itself (A11Y-21) |
 | `focus-order` | 2.4.3 | positive `tabindex` on card fields (A11Y-20) |
@@ -46,17 +47,21 @@ npm run audit -- https://www.gov.uk https://www.example.com   # ~10-60 s a site,
 
 ## Results (shop commit 6de907e, A11Y-1..29)
 
-- 24 rules; integration tests 23/23; lint and typecheck pass (re-run after the real-site tuning).
+- 25 rules; integration tests 53/53, idle and beside two busy processes; unit tests, lint and typecheck pass (23.12.2026, Chromium only).
 - Real `e2e run`, 8 tests on 4 targets (broken/fixed, desktop/phone 390×844):
   - a plain purchase test is green on both the broken and the fixed shop (on a portrait phone the broken shop can't be clicked, because the "rotate" screen covers it);
   - `toBeAccessible` and the clock test are red on the broken shop and green 16/16 on the fixed one (0 false alarms).
-- Coverage of A11Y-1..29: **all 29**. `toBeAccessible` catches 28; A11Y-8 is caught by the `context.clock` test (a timeout is invisible in the DOM until it fires).
+- Coverage of A11Y-1..29: **all 29**. `toBeAccessible` catches 28; A11Y-8 is caught by the `context.clock` test (a timeout is invisible in the DOM until it fires). Checked bug by bug on 23.12.2026; the fixed shop had 0 findings in 7 states. A11Y-22 was changed that day so that it really fails 2.4.4 (see [`BUGS.md`](../../demo-app/BUGS.md)); on the old page the matcher rightly passes it.
 - Fixed copy of the shop: [`demo-shop-fixed.diff`](demo-shop-fixed.diff). Results: [`proof/run-summary.txt`](proof/run-summary.txt).
 
 ## How it works, and its limits
 
 - `status-messages`, `motion` (JS) and `orientation` read the page's history: a startup script (like e2e's existing reader scripts) records text changed within 3 s of a click or key press, and `setInterval` timers. So call the assertion after the test's actions.
-- `on-input` and `character-keys` are probes: they change a select and change it back, and send keys to the body. If they find something, the page stays changed (for example a dialog is open), but then the test is red anyway.
+- `on-input` and `character-keys` are probes, run once per assertion: they change each select and change it back, and press every letter and digit until one does something. In an app where a bare key deletes or sends, that key will do so; leave the two out with `rules`. If they find something, the page stays changed, but then the test is red anyway.
+- Open shadow roots are read by every rule, nested roots and slots included; a finding there has a selector of the form `host >> button`. Closed roots cannot be read, and the matcher does not look inside iframes (`audit.mjs` does).
+- `focus-visible` passes an editable text field whose caret shows: W3C gives the caret as an example of a visible indicator.
+- `focus-obscured` counts a control as hidden only if nothing of it shows through: a see-through layer is no cover. The Tab walk starts inside a dialog that holds focus and has no limit but the time; a walk cut short never passes.
+- Kept as known limits: carousel arrows for the mouse beside dots or slides that work by keyboard are reported; text of a dimmed tile with no control in it is reported; `reflow` trusts a stylesheet that lowers `min-width` on narrow screens; `motion` does not see a canvas; 20,000 small packed targets take `target-size` 35-65 s.
 - `images-of-text` reads SVG `<text>` only; raster images would need OCR.
 - CAPTCHA and "same as" are recognised by keywords (English and Polish), like the existing `link-purpose` rule.
 - Fixed along the way: a second audit in a row could start Tab from the end of the page and pass falsely. Every walk now starts from the top with its own id.

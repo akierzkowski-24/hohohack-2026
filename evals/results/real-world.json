@@ -1,6 +1,6 @@
 {
   "date": "2026-12-23",
-  "note": "npm run audit --benchmark on 16 home pages, 1280x800, en-GB, first visit, one load each. axe-core (WCAG 2.0-2.2 A/AA) as the base and the 24 toBeAccessible() rules on top, one merged list, visible iframes included. by: ours = only our rule flagged the element, axe = only axe-core did, both = the same element and criterion in both. axe label-in-name findings where only punctuation or spacing differs are left out. See docs/real-world.md.",
+  "note": "npm run audit --benchmark on 16 home pages, 1280x800, en-GB, first visit, one load each, evening of 23.12.2026 with the 25 rules after both fix rounds. by: ours = only our rule flagged the element, axe = only axe-core did, both = both did. verdict, where present, comes from the hand check of the earlier run (evals/results/checks/home-pages.json); a finding without one was not in that run. See docs/real-world.md.",
   "findingsBeforeTuning": {
     "https://www.gov.uk": 1,
     "https://www.bbc.co.uk": 13,
@@ -41,24 +41,7 @@
         "height": 800
       },
       "complete": true,
-      "findings": [
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Yes, I agree\"",
-          "detail": "is 195x16 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#bbccookies-continue-button",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "link \"No, take me to settings\"",
-          "detail": "is 195x17 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#bbccookies-settings > a",
-          "by": "ours"
-        }
-      ]
+      "findings": []
     },
     {
       "url": "https://github.com",
@@ -71,26 +54,173 @@
       "findings": [
         {
           "rule": "link-purpose",
-          "wcag": "2.4.4, 2.4.9",
+          "wcag": "2.4.4",
           "element": "link \"Learn more\"",
-          "detail": "says nothing of where it goes; name the destination in the link",
+          "detail": "says nothing of where it goes, and neither does the text around it; name the destination in the link",
           "selector": "body > div:nth-of-type(1) > div:nth-of-type(5) > main > react-app > div > div > div > div > div > div:nth-of-type(4) > div:nth-of-type(2) > div > div > div > section > div > div > div:nth-of-type(2) > div > div > a:nth-of-type(2)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "link-purpose",
-          "wcag": "2.4.4, 2.4.9",
+          "wcag": "2.4.4",
           "element": "link \"Learn more\"",
-          "detail": "says nothing of where it goes; name the destination in the link",
+          "detail": "says nothing of where it goes, and neither does the text around it; name the destination in the link",
           "selector": "body > div:nth-of-type(1) > div:nth-of-type(5) > main > react-app > div > div > div > div > div > div:nth-of-type(5) > section:nth-of-type(1) > div:nth-of-type(2) > div > div > section:nth-of-type(1) > div > div:nth-of-type(2) > div > a:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "link-purpose",
-          "wcag": "2.4.4, 2.4.9",
+          "wcag": "2.4.4",
           "element": "link \"Learn more\"",
-          "detail": "says nothing of where it goes; name the destination in the link",
+          "detail": "says nothing of where it goes, and neither does the text around it; name the destination in the link",
           "selector": "body > div:nth-of-type(1) > div:nth-of-type(5) > main > react-app > div > div > div > div > div > div:nth-of-type(5) > section:nth-of-type(1) > div:nth-of-type(2) > div > div > section:nth-of-type(2) > div > div:nth-of-type(2) > div > a:nth-of-type(1)",
+          "by": "ours",
+          "verdict": "real"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Get started for free\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > react-app > div > div > div > div > div > div:nth-of-type(4) > div:nth-of-type(2) > div > div > div > section > div > div > div:nth-of-type(2) > div > div > a:nth-of-type(1)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Learn more\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > react-app > div > div > div > div > div > div:nth-of-type(4) > div:nth-of-type(2) > div > div > div > section > div > div > div:nth-of-type(2) > div > div > a:nth-of-type(2)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Go to GitHub homepage\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(1) > div > section > a:nth-of-type(1)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Codespaces\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(1) > div > div > nav:nth-of-type(1) > ul > li:nth-of-type(5) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Code Security\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(1) > div > div > nav:nth-of-type(1) > ul > li:nth-of-type(6) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Secret Protection\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(1) > div > div > nav:nth-of-type(1) > ul > li:nth-of-type(7) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Terms\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > nav > ul > li:nth-of-type(2) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Privacy\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > nav > ul > li:nth-of-type(3) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Manage cookies\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > nav > ul > li:nth-of-type(4) > cookie-consent-link > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Do not share my personal information\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > nav > ul > li:nth-of-type(5) > cookie-consent-link > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"GitHub on LinkedIn\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > div > nav > ul > li:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"GitHub on Instagram\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > div > nav > ul > li:nth-of-type(2) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"GitHub on YouTube\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > div > nav > ul > li:nth-of-type(3) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"GitHub on X\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > div > nav > ul > li:nth-of-type(4) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"GitHub on TikTok\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > div > nav > ul > li:nth-of-type(5) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"GitHub on Twitch\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > div > nav > ul > li:nth-of-type(6) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"GitHub’s organization on GitHub\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > div > nav > ul > li:nth-of-type(7) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"English - Select language\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(1) > div:nth-of-type(6) > react-partial > div > div > footer > div:nth-of-type(2) > div > div > div > button",
           "by": "ours"
         },
         {
@@ -149,11 +279,52 @@
       "complete": true,
       "findings": [
         {
-          "rule": "link-purpose",
-          "wcag": "2.4.4, 2.4.9",
-          "element": "link \"Link\"",
-          "detail": "says nothing of where it goes; name the destination in the link",
-          "selector": "#__NAUTILUS_ROOT__ > div:nth-of-type(1) > footer > div > div:nth-of-type(1) > div:nth-of-type(1) > div > a:nth-of-type(18)",
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Read Hertz's story\"",
+          "detail": "shows \"Read the story\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#customer-Hertz > div:nth-of-type(1) > div:nth-of-type(2) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Read URBN's story\"",
+          "detail": "shows \"Read the story\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#customer-URBN > div:nth-of-type(1) > div:nth-of-type(2) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Read Instacart's story\"",
+          "detail": "shows \"Read the story\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#customer-Instacart > div:nth-of-type(1) > div:nth-of-type(2) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Read LeMonde's story\"",
+          "detail": "shows \"Read the story\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#customer-LeMonde > div:nth-of-type(1) > div:nth-of-type(2) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Get the Tidemark SaaS benchmark data\"",
+          "detail": "shows \"Get the data\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > section:nth-of-type(7) > div > div > section > div:nth-of-type(1) > div > div:nth-of-type(3) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Watch Tobi Lütke and John Collison conversation\"",
+          "detail": "shows \"Watch video\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > section:nth-of-type(7) > div > div > section > div:nth-of-type(1) > div > div:nth-of-type(4) > a",
           "by": "ours"
         },
         {
@@ -178,88 +349,91 @@
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "<span> \"in payments volume processed in 2025\"",
-          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))",
+          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on a gradient, at best rgb(255, 255, 255))",
           "selector": "#stat-payments-volume-description",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "<span> \"historical uptime for Stripe services\"",
-          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))",
+          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on a gradient, at best rgb(255, 255, 255))",
           "selector": "#stat-historical-uptime-description",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "<span> \"active subscriptions managed on Stripe Billing\"",
-          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on rgb(255, 255, 255))",
+          "detail": "has contrast 3.44:1, under 4.5:1 (rgb(125, 139, 164) on a gradient, at best rgb(255, 255, 255))",
           "selector": "#stat-active-subscriptions-description",
+          "by": "ours",
+          "verdict": "real"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Google\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div > ul > li:nth-of-type(6) > a",
           "by": "ours"
         },
         {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<div>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Shopify\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div > ul > li:nth-of-type(7) > a",
           "by": "ours"
         },
         {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "button \"135+\"",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "#main-content > section:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > button",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Mindbody\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div > ul > li:nth-of-type(8) > a",
           "by": "ours"
         },
         {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "button \"US$1.9tn\"",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "#main-content > section:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(2) > button",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Figma\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div > ul > li:nth-of-type(12) > a",
           "by": "ours"
         },
         {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "button \"99.999%\"",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "#main-content > section:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(3) > button",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"WooCommerce\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div > ul > li:nth-of-type(13) > a",
           "by": "ours"
         },
         {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "button \"200m+\"",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "#main-content > section:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > button",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Vercel\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div > ul > li:nth-of-type(14) > a",
           "by": "ours"
         },
         {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "button \"URBN consolidates $5 billion in online and in-store revenue \"",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "#customer-URBN > div:nth-of-type(1) > button",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Brightwheel\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div > ul > li:nth-of-type(17) > a",
           "by": "ours"
         },
         {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "button \"Instacart powers online grocery delivery with Stripe.\"",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "#customer-Instacart > div:nth-of-type(1) > button",
-          "by": "ours"
-        },
-        {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "button \"Le Monde improves local and international payments with Stri\"",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "#customer-LeMonde > div:nth-of-type(1) > button",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Cursor\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#main-content > section:nth-of-type(1) > div:nth-of-type(3) > div > div > ul > li:nth-of-type(18) > a",
           "by": "ours"
         },
         {
@@ -268,7 +442,8 @@
           "element": "button \"Next customer story\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#main-content > section:nth-of-type(5) > div > div:nth-of-type(2) > section:nth-of-type(2) > section > div:nth-of-type(1) > button:nth-of-type(2)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -276,7 +451,8 @@
           "element": "button \"Previous slide\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#main-content > section:nth-of-type(7) > div > div > section > header > div:nth-of-type(2) > button:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -284,7 +460,8 @@
           "element": "button \"Next slide\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#main-content > section:nth-of-type(7) > div > div > section > header > div:nth-of-type(2) > button:nth-of-type(2)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -292,13 +469,14 @@
           "element": "link \"Sign in⁠⁠\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#__NAUTILUS_ROOT__ > div:nth-of-type(1) > footer > div > div:nth-of-type(1) > div:nth-of-type(4) > div:nth-of-type(3) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Accept and optimise payments globally – online, in person an\"",
-          "detail": "shows \"Accept and optimise payments globally – online, in person and through agents Pay\", which its spoken name does not contain",
+          "detail": "shows \"Accept and optimise payments globally – online, in person and through agents Pay\", which its spoken name does not contain; start the name with the words shown",
           "selector": "#main-content > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div > div > button:nth-of-type(1)",
           "by": "axe"
         },
@@ -306,7 +484,7 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Enable any billing model\"",
-          "detail": "shows \"Enable any billing model Pro Plan Billed monthly Tokens PLN 0.04 per 1,000 units\", which its spoken name does not contain",
+          "detail": "shows \"Enable any billing model Pro Plan Billed monthly Tokens PLN 0.04 per 1,000 units\", which its spoken name does not contain; start the name with the words shown",
           "selector": "#main-content > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div > div > button:nth-of-type(2)",
           "by": "axe"
         },
@@ -314,16 +492,8 @@
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Stop fraud without stopping growth\"",
-          "detail": "shows \"Stop fraud without stopping growth Cardholder information Jane Smith Card number\", which its spoken name does not contain",
+          "detail": "shows \"Stop fraud without stopping growth Cardholder information Jane Smith Card number\", which its spoken name does not contain; start the name with the words shown",
           "selector": "#main-content > section:nth-of-type(2) > div:nth-of-type(2) > div:nth-of-type(2) > div > div > button:nth-of-type(3)",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Read Hertz's story\"",
-          "detail": "shows \"Read the story\", which its spoken name does not contain",
-          "selector": "#customer-Hertz > div:nth-of-type(1) > div:nth-of-type(2) > a",
           "by": "axe"
         }
       ]
@@ -343,7 +513,8 @@
           "element": "link \"Learn more, MacBook Neo 13-inch\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "body > main > section:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2) > a:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -351,106 +522,8 @@
           "element": "link \"Buy, MacBook Neo 13-inch\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "body > main > section:nth-of-type(3) > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(2) > a:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Store menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-store",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Mac menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-mac",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"iPad menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-ipad",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"iPhone menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-iphone",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Watch menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-watch",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Vision menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-vision",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"AirPods menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-airpods",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Home menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-tv-home",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Entertainment menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-entertainment",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Accessories menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-accessories",
-          "by": "both",
-          "axeRule": "target-size"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Support menu\"",
-          "detail": "is 22x44 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#globalnav-menubutton-link-support",
-          "by": "both",
-          "axeRule": "target-size"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "aria-required-children",
@@ -473,15 +546,23 @@
           "wcag": "1.4.3",
           "element": "<div> \"Listen now\"",
           "detail": "Elements must meet minimum color contrast ratio thresholds: Element has insufficient color contrast of 2.37 (foreground color: #7c8489, background color: #c2ced6, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
-          "selector": "#media-gallery-item-5 > div:nth-of-type(2) > div:nth-of-type(2) > div",
+          "selector": "#media-gallery-item-4 > div:nth-of-type(2) > div:nth-of-type(2) > div",
           "by": "axe"
         },
         {
           "rule": "label-content-name-mismatch",
           "wcag": "2.5.3",
           "element": "button \"Shopping Bag\"",
-          "detail": "shows \"0 +\", which its spoken name does not contain",
+          "detail": "shows \"0 +\", which its spoken name does not contain; start the name with the words shown",
           "selector": "#globalnav-menubutton-link-bag",
+          "by": "axe"
+        },
+        {
+          "rule": "label-content-name-mismatch",
+          "wcag": "2.5.3",
+          "element": "link \"Listen now, Bruno Mars: The Zane Lowe Interview\"",
+          "detail": "shows \"Bruno Mars: The Zane Lowe Interview Listen now\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#media-gallery-item-1",
           "by": "axe"
         }
       ]
@@ -494,144 +575,7 @@
         "height": 800
       },
       "complete": true,
-      "findings": [
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"Find your next staySearch low prices on hotels, homes and mu\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#Launchpad > div > div > div > div > div > div > div > div:nth-of-type(1) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<span>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#SearchBoxDesktop > div > form > div > div:nth-of-type(3) > div > span:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<span> \"Select occupancy\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#searchbox-horizontal-occupancy-label",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<span>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#SearchBoxDesktop > div > form > div > div:nth-of-type(3) > div > span:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"Why Booking.com?Book now, pay at the propertyFREE cancellati\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#UserMustSeenHeroPromotionalPickUpWhereYouLeftOffSecondaryPromotionalQueenMabTertiaryPromotionalSeoInterlinkingBusinessRequirements > div > div > div > div:nth-of-type(2) > div > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"Why Booking.com?Book now, pay at the propertyFREE cancellati\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#UserMustSeenHeroPromotionalPickUpWhereYouLeftOffSecondaryPromotionalQueenMabTertiaryPromotionalSeoInterlinkingBusinessRequirements > div > div > div > div:nth-of-type(2) > div > div > div > div > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#UserMustSeenHeroPromotionalPickUpWhereYouLeftOffSecondaryPromotionalQueenMabTertiaryPromotionalSeoInterlinkingBusinessRequirements > div > div > div > div:nth-of-type(4) > div > div > div > div:nth-of-type(3) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"More\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#TripTypesCarousel > div > div > div > nav > div:nth-of-type(1) > div > div > ul > div > div:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#UserMustSeenHeroPromotionalPickUpWhereYouLeftOffSecondaryPromotionalQueenMabTertiaryPromotionalSeoInterlinkingBusinessRequirements > div > div > div > div:nth-of-type(5) > div > div > div > div:nth-of-type(11) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "combobox \"Search in your own words\"",
-          "detail": "is 323x19 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#searchbox-horizontal-destination-input",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "<span> \"Select occupancy\"",
-          "detail": "is 213x14 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#searchbox-horizontal-occupancy-label",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Number of travellers and rooms. Currently selected: 2 adults\"",
-          "detail": "is 213x20 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#SearchBoxDesktop > div > form > div > div:nth-of-type(3) > div > div > div > button",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "<label> \"I'm travelling for work\"",
-          "detail": "is 167x20 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#SearchBoxDesktop > div > form > fieldset > div > label",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Manage settings\"",
-          "detail": "is 125x16 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#onetrust-pc-btn-handler",
-          "by": "ours"
-        },
-        {
-          "rule": "text-spacing",
-          "wcag": "1.4.12",
-          "element": "heading \"Tasteful Apartment in Warsaw City Center by Heyrent\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow",
-          "selector": "#DealsCarousel > div > div > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1) > a > div > div:nth-of-type(2) > div > div:nth-of-type(1) > div:nth-of-type(2) > h3",
-          "by": "ours"
-        },
-        {
-          "rule": "text-spacing",
-          "wcag": "1.4.12",
-          "element": "heading \"Repubblica Firenze Luxury Apartments | UNA Esperienze\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow",
-          "selector": "#HomesGuestsLoveCarousel > div > div > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(7) > a > div > div:nth-of-type(2) > div > div:nth-of-type(1) > div:nth-of-type(1) > h3",
-          "by": "ours"
-        },
-        {
-          "rule": "text-spacing",
-          "wcag": "1.4.12",
-          "element": "heading \"Stirling Highland Hotel- Part of the Cairn Collection\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow",
-          "selector": "#UniqueStaysPropertiesGenAI > div > div > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(9) > a > div > div:nth-of-type(2) > div > div:nth-of-type(1) > div:nth-of-type(2) > h3",
-          "by": "ours"
-        }
-      ]
+      "findings": []
     },
     {
       "url": "https://www.ikea.com/gb/en/",
@@ -643,243 +587,611 @@
       "complete": true,
       "findings": [
         {
-          "rule": "landmarks",
-          "wcag": "1.3.1",
-          "element": "<span> \"A home spa for under £25\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it",
-          "selector": "#hri-carousel__track-hri-style-sets-carousel > li:nth-of-type(1) > div > div:nth-of-type(3) > span:nth-of-type(1)",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Skip listing\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-deals > div:nth-of-type(4) > div > div:nth-of-type(1) > div > div > div:nth-of-type(2) > div > div > a",
           "by": "ours"
         },
         {
-          "rule": "landmarks",
-          "wcag": "1.3.1",
-          "element": "<span> \"Home chef hamper for £53\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it",
-          "selector": "#hri-carousel__track-hri-style-sets-carousel > li:nth-of-type(2) > div > div:nth-of-type(3) > span:nth-of-type(1)",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Save \\\"KALLAX Shelving unit\\\" to shopping list\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
           "by": "ours"
         },
         {
-          "rule": "landmarks",
-          "wcag": "1.3.1",
-          "element": "<span> \"Little artist's bundle for £18\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it",
-          "selector": "#hri-carousel__track-hri-style-sets-carousel > li:nth-of-type(3) > div > div:nth-of-type(3) > span:nth-of-type(1)",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"KALLAX, Shelving unit, white stained oak effect, 77x147 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(1) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
           "by": "ours"
         },
         {
-          "rule": "landmarks",
-          "wcag": "1.3.1",
-          "element": "<span> \"Gift ideas for the gamer\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it",
-          "selector": "#hri-carousel__track-hri-style-sets-carousel > li:nth-of-type(4) > div > div:nth-of-type(3) > span:nth-of-type(1)",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Add \\\"KALLAX Shelving unit\\\" to cart\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(1) > div > div:nth-of-type(2) > div:nth-of-type(2) > button",
           "by": "ours"
         },
         {
-          "rule": "landmarks",
-          "wcag": "1.3.1",
-          "element": "<span> \"Gift ideas for the \\\"mini-me\\\"\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it",
-          "selector": "#hri-carousel__track-hri-style-sets-carousel > li:nth-of-type(5) > div > div:nth-of-type(3) > span:nth-of-type(1)",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Review: 4.7 out of 5 stars. Total reviews: (8405)\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(1) > div > button",
           "by": "ours"
         },
         {
-          "rule": "landmarks",
-          "wcag": "1.3.1",
-          "element": "<span> \"Something for the plant lover\"",
-          "detail": "looks like a heading but is not one, so heading navigation skips it",
-          "selector": "#hri-carousel__track-hri-style-sets-carousel > li:nth-of-type(6) > div > div:nth-of-type(3) > span:nth-of-type(1)",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: KALLAX, Shelving unit, white stained oak effect, 77x\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-variant-00324518-00324518-9476be-P0-0",
           "by": "ours"
         },
         {
-          "rule": "link-purpose",
-          "wcag": "2.4.4, 2.4.9",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"UPPDATERA, Box, white, 24x17 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(2) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: UPPDATERA, Box, white, 24x17 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-variant-20546467-20546467-9476be-P0-1",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Save \\\"KALLAX Shelving unit\\\" to shopping list\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(3) > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"KALLAX, Shelving unit, white stained oak effect, 77x112 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Add \\\"KALLAX Shelving unit\\\" to cart\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(3) > div > div:nth-of-type(2) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Review: 4.4 out of 5 stars. Total reviews: (375)\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(3) > div > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: KALLAX, Shelving unit, white stained oak effect, 77x\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-variant-50522417-50522417-9476be-P0-2",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Save \\\"STORKLINTA Chest of 6 drawers\\\" to shopping list\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(5) > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"STORKLINTA, Chest of 6 drawers, white, 140x50x75 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(5) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Add \\\"STORKLINTA Chest of 6 drawers\\\" to cart\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(5) > div > div:nth-of-type(2) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Review: 3.6 out of 5 stars. Total reviews: (274)\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(5) > div > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Save \\\"KALLAX Shelving unit\\\" to shopping list\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(7) > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"KALLAX, Shelving unit, white stained oak effect, 77x77 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(7) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Add \\\"KALLAX Shelving unit\\\" to cart\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(7) > div > div:nth-of-type(2) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Review: 4.7 out of 5 stars. Total reviews: (5827)\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(7) > div > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: KALLAX, Shelving unit, white stained oak effect, 77x\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-variant-60324520-60324520-9476be-P0-6",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Save \\\"IKEA 365+ Mug\\\" to shopping list\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(9) > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"IKEA 365+, Mug, clear glass, 36 cl\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(9) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Add \\\"IKEA 365+ Mug\\\" to cart\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(9) > div > div:nth-of-type(2) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Review: 4.7 out of 5 stars. Total reviews: (2536)\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(9) > div > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: 36 cl\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-text-variant-90279724-90279724-9476be-P0-8",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Save \\\"KALLAX Shelving unit\\\" to shopping list\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(11) > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"KALLAX, Shelving unit, white stained oak effect, 42x147 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(11) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Add \\\"KALLAX Shelving unit\\\" to cart\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(11) > div > div:nth-of-type(2) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Review: 4.7 out of 5 stars. Total reviews: (3458)\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(11) > div > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: KALLAX, Shelving unit, white stained oak effect, 42x\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-variant-40324516-40324516-9476be-P0-9",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Save \\\"STORKLINTA Chest of 4 drawers\\\" to shopping list\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(13) > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"STORKLINTA, Chest of 4 drawers, white, 70x50x98 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(13) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Add \\\"STORKLINTA Chest of 4 drawers\\\" to cart\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(13) > div > div:nth-of-type(2) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Review: 3.6 out of 5 stars. Total reviews: (226)\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(13) > div > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: STORKLINTA, Chest of 4 drawers, white, 70x50x98 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-variant-40627537-40627537-9476be-P0-11",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"+2 more options are available.\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(13) > div > fieldset > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"FLISAT, Wall storage, light white stained pine, 70x9x16 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-carousel__product-carousel-9476be > div:nth-of-type(15) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: FLISAT, Wall storage, light white stained pine, 70x9\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#listing-variant-00290778-00290778-9476be-P0-13",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Browse all New lower price products\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(6) > div > div > div > div > div > div:nth-of-type(2) > section > div:nth-of-type(1) > ul > li:nth-of-type(1) > div > div > div:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"TikTok trending: STRÅLA star lamps\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(9) > div > div > div > div > div > div:nth-of-type(2) > section > div:nth-of-type(1) > ul > li:nth-of-type(1) > div > div > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Skip listing\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Save \\\"BREDÅSEN Hallway furniture, set of 2\\\" to shopping list\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(1) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"BREDÅSEN, Hallway furniture, set of 2, brown walnut effect/b\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "button \"Add \\\"BREDÅSEN Hallway furniture, set of 2\\\" to cart\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(1) > div > div:nth-of-type(2) > div:nth-of-type(2) > button",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"ARENBOK, Duvet cover and pillowcase, dark blue/floral patter\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(2) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"KRONBUSKE, Duvet cover and 2 pillowcases, light beige/floral\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(5) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"BIRGITTARÖNN, Duvet cover and 2 pillowcases, white, 200x200/\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(8) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"FÅGELFJÄLLET, Wardrobe with 2 doors, off-white, 82x60x194 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(11) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: FÅGELFJÄLLET, Wardrobe with 2 doors, off-white, 82x6\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(11) > div > fieldset > label:nth-of-type(1) > input",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"RÅSKOG, Trolley, red-brown, 28x38x61 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(14) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "radio \"Option: RÅSKOG, Trolley, red-brown, 28x38x61 cm\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(14) > div > fieldset > label:nth-of-type(1) > input",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"ÄNGSLILJA, Duvet cover and 2 pillowcases, dark blue, 200x200\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(17) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"DUBBELKISEL, Driver for wireless control, smart white, 30 W\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > div:nth-of-type(20) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > div:nth-of-type(1) > h3 > span:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Skip listing\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-popular-rooms > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Bedroom\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-carousel__track-hri-popular-rooms > li:nth-of-type(1) > div > div > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"All gifts ideas\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-carousel__track-hri-gift-ideas-shelf > li:nth-of-type(1) > div > div > div:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Awkward no more: That space under the stairs\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-carousel__track-hri-trending-articles > li:nth-of-type(1) > div > div > div:nth-of-type(1) > div:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Skip listing\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#compact-feed-vugc > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Skip listing\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-services-carousel > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Contact us\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "#hri-carousel__track-hri-services-carousel > li:nth-of-type(1) > div > div > div:nth-of-type(1) > a",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "tab \"All\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(19) > div > div > div > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > button:nth-of-type(1)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "tab \"Bedroom\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(19) > div > div > div > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > button:nth-of-type(2)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "tab \"Living Room\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(19) > div > div > div > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > button:nth-of-type(3)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "tab \"Kitchen\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(19) > div > div > div > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(2) > div:nth-of-type(1) > div > div > button:nth-of-type(4)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"bathroom\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(20) > div > div > div > p:nth-of-type(4) > a:nth-of-type(4)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"bedroom\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(20) > div > div > div > p:nth-of-type(4) > a:nth-of-type(5)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"outdoor furniture\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > main > article > div > div > div > section:nth-of-type(20) > div > div > div > p:nth-of-type(4) > a:nth-of-type(6)",
+          "by": "ours"
+        },
+        {
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
           "element": "link \"Learn more\"",
-          "detail": "says nothing of where it goes; name the destination in the link",
+          "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "body > div:nth-of-type(2) > footer > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > p > a",
           "by": "ours"
         },
         {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#hri-deals > div:nth-of-type(4) > div > div:nth-of-type(1) > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(2) > div",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Sign up for free\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(2) > footer > div > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > a",
           "by": "ours"
         },
         {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#hri-deals > div:nth-of-type(4) > div > div:nth-of-type(1) > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(2) > div > span > span",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Follow IKEA on Facebook\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(2) > footer > div > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(1) > a",
           "by": "ours"
         },
         {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "body > main > article > div > div > div > section:nth-of-type(6) > div > div > div > div > div > div:nth-of-type(2) > section > div:nth-of-type(3)",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Follow IKEA on X\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(2) > footer > div > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(2) > a",
           "by": "ours"
         },
         {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "body > main > article > div > div > div > section:nth-of-type(6) > div > div > div > div > div > div:nth-of-type(2) > section > div:nth-of-type(3) > span",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Follow IKEA on Pinterest\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(2) > footer > div > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(3) > a",
           "by": "ours"
         },
         {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#hri-style-sets-carousel > div:nth-of-type(3)",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Follow IKEA on Instagram\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(2) > footer > div > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(4) > a",
           "by": "ours"
         },
         {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#hri-style-sets-carousel > div:nth-of-type(3) > span",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "body > main > article > div > div > div > section:nth-of-type(9) > div > div > div > div > div > div:nth-of-type(2) > section > div:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "body > main > article > div > div > div > section:nth-of-type(9) > div > div > div > div > div > div:nth-of-type(2) > section > div:nth-of-type(3) > span",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(2) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#hri-product-shelf > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > div > div > div:nth-of-type(2) > div > span > span",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#hri-popular-rooms > div:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#hri-popular-rooms > div:nth-of-type(3) > span",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#compact-feed-imc-all-default > div:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#compact-feed-imc-all-default > div:nth-of-type(3) > span",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#hri-gift-ideas-shelf > div:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#hri-gift-ideas-shelf > div:nth-of-type(3) > span",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#hri-trending-articles > div:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#hri-trending-articles > div:nth-of-type(3) > span",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#compact-feed-vugc > div:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#compact-feed-vugc > div:nth-of-type(3) > span",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#hri-services-carousel > div:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1, 2.5.7",
-          "element": "<span>",
-          "detail": "works only by dragging; give it keys and a single-click alternative",
-          "selector": "#hri-services-carousel > div:nth-of-type(3) > span",
-          "by": "ours"
-        },
-        {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "<ikea-cookie-consent>",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "body > ikea-cookie-consent",
+          "rule": "focus-obscured",
+          "wcag": "2.4.11",
+          "element": "link \"Follow IKEA on Youtube\"",
+          "detail": "is covered whole by other content while it has keyboard focus",
+          "selector": "body > div:nth-of-type(2) > footer > div > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > ul:nth-of-type(1) > li:nth-of-type(5) > a",
           "by": "ours"
         }
       ]
@@ -894,12 +1206,157 @@
       "complete": true,
       "findings": [
         {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Discover Kujawsko-Pomorskie\"",
+          "detail": "shows \"Discover Kujawsko-Pomorskie Find Out More\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(1) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Your very own Croatia story awaits.\"",
+          "detail": "shows \"Your very own Croatia story awaits. Follow John\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(2) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Fly to Rzeszow, start the adventure!\"",
+          "detail": "shows \"Fly to Rzeszow, start the adventure! Discover Podkarpackie\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(3) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Zagreb\"",
+          "detail": "shows \"Zagreb Europe’s coziest Christmas\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(4) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Visit Gdansk\"",
+          "detail": "shows \"Visit Gdansk Let yourself be charmed!\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(5) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Béziers Méditerranée, experience its many sides\"",
+          "detail": "shows \"Béziers Méditerranée, experience its many sides Discover more\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(6) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"One night is never enough\"",
+          "detail": "shows \"One night is never enough Stay longer\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(7) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Toulouse in Southwest France\"",
+          "detail": "shows \"Toulouse in Southwest France Discover\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(8) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Meet Wrocław’s tiny dwarfs\"",
+          "detail": "shows \"Meet Wrocław’s tiny dwarfs Fly today\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(9) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Unveil the beauty of the Adriatic pearl\"",
+          "detail": "shows \"Unveil the beauty of the Adriatic pearl Explore Dubrovnik Now!\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(10) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Discover Nimes and its Roman history\"",
+          "detail": "shows \"Discover Nimes and its Roman history Welcome to Nimes\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(11) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Fall in love with Cologne\"",
+          "detail": "shows \"Fall in love with Cologne VisitKöln\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(12) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Milan and Bergamo\"",
+          "detail": "shows \"Milan and Bergamo One step away from BGY\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(13) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Discover Bergamo and more\"",
+          "detail": "shows \"Discover Bergamo and more Find out more\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(14) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Explore Bergamo’s Città Alta\"",
+          "detail": "shows \"Explore Bergamo’s Città Alta Plan your visit now\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(15) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Helsinki: welcome to your happy place\"",
+          "detail": "shows \"Helsinki: welcome to your happy place Plan your visit\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(16) > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
           "rule": "link-purpose",
-          "wcag": "2.4.4, 2.4.9",
+          "wcag": "2.4.4",
           "element": "link \"Read more\"",
-          "detail": "says nothing of where it goes; name the destination in the link",
+          "detail": "says nothing of where it goes, and neither does the text around it; name the destination in the link",
           "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > hp-lazy-redline > hp-app-redline > hp-red-line-items-container > hp-red-line-items-carousel > div > div > div > div > div > div > div > div > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "input-purpose",
@@ -907,175 +1364,8 @@
           "element": "textbox \"Email address\"",
           "detail": "collects email but its autocomplete is not set; set autocomplete=\"email\"",
           "selector": "#ry-input-d-0",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"one more trip?\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(2) > hp-deals-sheet-container > hp-deals-sheet-list > hp-deals-sheet-item:nth-of-type(1) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"Festive Fares\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(2) > hp-deals-sheet-container > hp-deals-sheet-list > hp-deals-sheet-item:nth-of-type(2) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"SKI TRIPS\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(2) > hp-deals-sheet-container > hp-deals-sheet-list > hp-deals-sheet-item:nth-of-type(3) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"CAR HIRE\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(2) > hp-deals-sheet-container > hp-deals-sheet-list > hp-deals-sheet-item:nth-of-type(4) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div> \"HOTELS\"",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(2) > hp-deals-sheet-container > hp-deals-sheet-list > hp-deals-sheet-item:nth-of-type(5) > div",
-          "by": "ours"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Discover Kujawsko-Pomorskie\"",
-          "detail": "shows \"Discover Kujawsko-Pomorskie Find Out More\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(1) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Your very own Croatia story awaits.\"",
-          "detail": "shows \"Your very own Croatia story awaits. Follow John\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(2) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Fly to Rzeszow, start the adventure!\"",
-          "detail": "shows \"Fly to Rzeszow, start the adventure! Discover Podkarpackie\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(3) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Zagreb\"",
-          "detail": "shows \"Zagreb Europe’s coziest Christmas\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(4) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Visit Gdansk\"",
-          "detail": "shows \"Visit Gdansk Let yourself be charmed!\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(5) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Béziers Méditerranée, experience its many sides\"",
-          "detail": "shows \"Béziers Méditerranée, experience its many sides Discover more\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(6) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"One night is never enough\"",
-          "detail": "shows \"One night is never enough Stay longer\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(7) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Toulouse in Southwest France\"",
-          "detail": "shows \"Toulouse in Southwest France Discover\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(8) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Meet Wrocław’s tiny dwarfs\"",
-          "detail": "shows \"Meet Wrocław’s tiny dwarfs Fly today\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(9) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Unveil the beauty of the Adriatic pearl\"",
-          "detail": "shows \"Unveil the beauty of the Adriatic pearl Explore Dubrovnik Now!\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(10) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Discover Nimes and its Roman history\"",
-          "detail": "shows \"Discover Nimes and its Roman history Welcome to Nimes\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(11) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Fall in love with Cologne\"",
-          "detail": "shows \"Fall in love with Cologne VisitKöln\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(12) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Milan and Bergamo\"",
-          "detail": "shows \"Milan and Bergamo One step away from BGY\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(13) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Discover Bergamo and more\"",
-          "detail": "shows \"Discover Bergamo and more Find out more\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(14) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Explore Bergamo’s Città Alta\"",
-          "detail": "shows \"Explore Bergamo’s Città Alta Plan your visit now\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(15) > a",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Helsinki: welcome to your happy place\"",
-          "detail": "shows \"Helsinki: welcome to your happy place Plan your visit\", which its spoken name does not contain",
-          "selector": "#main-content > ry-spinner > div:nth-of-type(2) > hp-lazy-content > hp-content-container > hp-content > section:nth-of-type(6) > hp-discover-destination-promo-container > hp-carousel > div > div > div > hp-discover-destination-promo-card:nth-of-type(16) > a",
-          "by": "axe"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "link-in-text-block",
@@ -1118,7 +1408,8 @@
           "element": "<span> \"Produkty\"",
           "detail": "looks like a heading but is not one, so heading navigation skips it",
           "selector": "#\\31 0331329 > div > div > div:nth-of-type(1) > div > div:nth-of-type(1) > span:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "name",
@@ -1126,7 +1417,8 @@
           "element": "combobox \"Szukaj\"",
           "detail": "has no label; a placeholder is not one",
           "selector": "#s-search-input-field",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "name",
@@ -1138,307 +1430,11 @@
           "axeRule": "image-alt"
         },
         {
-          "rule": "link-purpose",
-          "wcag": "2.4.4, 2.4.9",
-          "element": "link \"tutaj\"",
-          "detail": "says nothing of where it goes; name the destination in the link",
-          "selector": "#onetrust-policy-text > a:nth-of-type(8)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(1) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(1) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(2) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(2) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(2) > section > div > div:nth-of-type(2) > section:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(2) > section > div > div:nth-of-type(2) > section:nth-of-type(4)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(3) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(3) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(4) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(4) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(4) > section > div > div:nth-of-type(2) > section:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(4) > section > div > div:nth-of-type(2) > section:nth-of-type(4)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(4) > section > div > div:nth-of-type(2) > section:nth-of-type(5)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(4) > section > div > div:nth-of-type(2) > section:nth-of-type(6)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(5) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(5) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(6) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(6) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(6) > section > div > div:nth-of-type(2) > section:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(7) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(7) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(8) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(8) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(8) > section > div > div:nth-of-type(2) > section:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(9) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(9) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(9) > section > div > div:nth-of-type(2) > section:nth-of-type(3)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(9) > section > div > div:nth-of-type(2) > section:nth-of-type(4)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(9) > section > div > div:nth-of-type(2) > section:nth-of-type(5)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(10) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(10) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(11) > section > div > div:nth-of-type(2) > section:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<section>",
-          "detail": "takes a click but cannot take keyboard focus",
-          "selector": "#__ODS_UID_3_carousel > li:nth-of-type(11) > section > div > div:nth-of-type(2) > section:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "link \"Pełna oferta\"",
-          "detail": "is 88x20 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#\\31 0331329 > div > div > div:nth-of-type(1) > div > div:nth-of-type(2) > a",
-          "by": "ours"
-        },
-        {
-          "rule": "text-spacing",
-          "wcag": "1.4.12",
-          "element": "<span> \"Kuchnia i gospodarstwo domowe\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow",
-          "selector": "#\\31 0331326 > div > section > div > ul > li:nth-of-type(3) > a > div > span",
-          "by": "ours"
-        },
-        {
-          "rule": "text-spacing",
-          "wcag": "1.4.12",
-          "element": "<span> \"Niemowlę, dziecko i zabawki\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow",
-          "selector": "#\\31 0331326 > div > section > div > ul > li:nth-of-type(6) > a > div > span",
-          "by": "ours"
-        },
-        {
-          "rule": "text-spacing",
-          "wcag": "1.4.12",
-          "element": "<span> \"Kuchnia i gospodarstwo domowe\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow",
-          "selector": "#\\31 0109515 > a > div:nth-of-type(3) > div > span",
+          "rule": "focus-visible",
+          "wcag": "2.4.7",
+          "element": "button \"Lista partnerów (dostawców)\"",
+          "detail": "looks the same with and without keyboard focus",
+          "selector": "#onetrust-policy > div:nth-of-type(3) > div > p > button",
           "by": "ours"
         },
         {
@@ -1447,7 +1443,8 @@
           "element": "<span> \"Dom i wyposażenie wnętrz\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#\\31 3747342 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(4) > div > span > a:nth-of-type(2) > span > span:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "text-spacing",
@@ -1455,7 +1452,8 @@
           "element": "<span> \"Niemowlę, dziecko i zabawki\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#\\31 3747342 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(5) > div > span > a:nth-of-type(2) > span > span:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "false-alarm"
         },
         {
           "rule": "text-spacing",
@@ -1463,7 +1461,8 @@
           "element": "<span> \"Zabawki drewniane na lata\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#\\31 3742095 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(2) > div > span > a:nth-of-type(2) > span > span:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "text-spacing",
@@ -1471,7 +1470,8 @@
           "element": "<span> \"Świąteczne gotowanie i wypieki\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#\\31 3742095 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(8) > div > span > a:nth-of-type(2) > span > span:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "text-spacing",
@@ -1479,7 +1479,8 @@
           "element": "<span> \"Sprzęt i narzędzia ogrodowe\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#\\31 3680693 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(3) > div > span > a:nth-of-type(2) > span > span:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "text-spacing",
@@ -1487,7 +1488,8 @@
           "element": "<span> \"Gronowe i mocne, min. 2 szt. -15%\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#__exploreRoot > div:nth-of-type(2) > div > main > section > div > div > div > section:nth-of-type(19) > div > div > div > a:nth-of-type(2) > span > span",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "text-spacing",
@@ -1495,7 +1497,8 @@
           "element": "<span> \"Chrupiąca fasolka szparagowa\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#\\31 3652166 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(1) > span > a:nth-of-type(2) > span > span:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "text-spacing",
@@ -1503,7 +1506,8 @@
           "element": "<span> \"Stek z polędwicy wołowej\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#\\31 3652166 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(3) > span > a:nth-of-type(2) > span > span:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "text-spacing",
@@ -1511,15 +1515,8 @@
           "element": "<span> \"Subskrybuj KUCHNIĘ LIDLA!\"",
           "detail": "cuts its text off once text spacing is widened; let the box grow",
           "selector": "#\\31 3652166 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(4) > span > a:nth-of-type(2) > span > span:nth-of-type(1)",
-          "by": "ours"
-        },
-        {
-          "rule": "text-spacing",
-          "wcag": "1.4.12",
-          "element": "<span> \"Wybrane produkty zawsze 10% taniej!\"",
-          "detail": "cuts its text off once text spacing is widened; let the box grow",
-          "selector": "#\\31 3652168 > div > section:nth-of-type(2) > div > ul > li:nth-of-type(4) > span > a:nth-of-type(2) > span > span:nth-of-type(2)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "image-alt",
@@ -1556,22 +1553,6 @@
           "selector": "html > head > meta:nth-of-type(3)",
           "by": "both",
           "axeRule": "meta-viewport"
-        },
-        {
-          "rule": "name",
-          "wcag": "4.1.2",
-          "element": "<div role=combobox>",
-          "detail": "has no accessible name",
-          "selector": "#searchTrainForm > div:nth-of-type(1) > div:nth-of-type(1) > div > div",
-          "by": "ours"
-        },
-        {
-          "rule": "name",
-          "wcag": "4.1.2",
-          "element": "<div role=combobox>",
-          "detail": "has no accessible name",
-          "selector": "#searchTrainForm > div:nth-of-type(1) > div:nth-of-type(3) > div > div",
-          "by": "ours"
         },
         {
           "rule": "name",
@@ -1637,6 +1618,49 @@
           "axeRule": "image-alt"
         },
         {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "button \"Wybierz sposób logowania\"",
+          "detail": "shows \"logowanie i rejestracja\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#login-selector",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Bilet tygodniowy, miesięczny, kwartalny\"",
+          "detail": "shows \"Kup bilet okresowy\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#carousel > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div > div > div > h3 > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Global Pass, One Country Pass\"",
+          "detail": "shows \"Kup bilet Interrail\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#carousel > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(5) > div > div > div > div > h3 > a",
+          "by": "ours"
+        },
+        {
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Rezerwacje do biletów\"",
+          "detail": "shows \"Interrail/Eurail/NRT/EWT/FIP/OSŻD\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#carousel > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(6) > div > div > div > div > h3 > a",
+          "by": "ours"
+        },
+        {
+          "rule": "state",
+          "wcag": "4.1.2",
+          "element": "combobox \"icsearch_aria_godzina\"",
+          "detail": "has role=\"combobox\" but no aria-expanded, so a screen reader cannot tell its state",
+          "selector": "#ic-seek-time",
+          "by": "both",
+          "axeRule": "aria-required-attr"
+        },
+        {
           "rule": "contrast",
           "wcag": "1.4.3",
           "element": "button \"Allow all\"",
@@ -1660,23 +1684,8 @@
           "element": "<div> \"A A A\"",
           "detail": "takes a click but cannot take keyboard focus",
           "selector": "#navbarSupportedContent > div > div:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div role=combobox>",
-          "detail": "has a widget role but cannot take keyboard focus",
-          "selector": "#searchTrainForm > div:nth-of-type(1) > div:nth-of-type(1) > div > div",
-          "by": "ours"
-        },
-        {
-          "rule": "keyboard",
-          "wcag": "2.1.1",
-          "element": "<div role=combobox>",
-          "detail": "has a widget role but cannot take keyboard focus",
-          "selector": "#searchTrainForm > div:nth-of-type(1) > div:nth-of-type(3) > div > div",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "keyboard",
@@ -1684,7 +1693,8 @@
           "element": "<div>",
           "detail": "takes a click but cannot take keyboard focus",
           "selector": "#carousel > div > div > div > div:nth-of-type(2) > div:nth-of-type(1)",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "false-alarm"
         },
         {
           "rule": "keyboard",
@@ -1692,47 +1702,8 @@
           "element": "<div>",
           "detail": "takes a click but cannot take keyboard focus",
           "selector": "#carousel > div > div > div > div:nth-of-type(2) > div:nth-of-type(2)",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "button \"Kalendarz\"",
-          "detail": "is 18x36 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#date_picker_trigger",
-          "by": "ours"
-        },
-        {
-          "rule": "target-size",
-          "wcag": "2.5.8",
-          "element": "link \"Bilet tygodniowy, miesięczny, kwartalny\"",
-          "detail": "is 131x18 px, under 24x24 and closer than 24 px to another target",
-          "selector": "#carousel > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div > div > div > h3 > a",
-          "by": "ours"
-        },
-        {
-          "rule": "aria-required-attr",
-          "wcag": "4.1.2",
-          "element": "combobox \"icsearch_aria_godzina\"",
-          "detail": "Required ARIA attributes must be provided: Required ARIA attributes not present: aria-expanded, aria-controls",
-          "selector": "#ic-seek-time",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "button \"Wybierz sposób logowania\"",
-          "detail": "shows \"logowanie i rejestracja\", which its spoken name does not contain",
-          "selector": "#login-selector",
-          "by": "axe"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Bilet tygodniowy, miesięczny, kwartalny\"",
-          "detail": "shows \"Kup bilet okresowy\", which its spoken name does not contain",
-          "selector": "#carousel > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div > div > div > h3 > a",
-          "by": "axe"
+          "by": "ours",
+          "verdict": "false-alarm"
         }
       ]
     },
@@ -1746,12 +1717,13 @@
       "complete": true,
       "findings": [
         {
-          "rule": "focus-visible",
-          "wcag": "2.4.7",
-          "element": "tab \"Promocje i oferty specjalne\"",
-          "detail": "looks the same with and without keyboard focus",
-          "selector": "#tab-1405436564-0",
-          "by": "ours"
+          "rule": "label-in-name",
+          "wcag": "2.5.3",
+          "element": "link \"Przeczytaj o sposobach oszustów\"",
+          "detail": "shows \"Poznaj ich sposoby\", which its spoken name does not contain; start the name with the words shown",
+          "selector": "#generic_block_1_18122025 > div > div:nth-of-type(2) > div > a",
+          "by": "both",
+          "axeRule": "label-content-name-mismatch"
         },
         {
           "rule": "focus-obscured",
@@ -1759,7 +1731,8 @@
           "element": "link \"Odbierz życzenia\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#hero_banner_upp_1_24062026 > div > div:nth-of-type(1) > div > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1767,23 +1740,8 @@
           "element": "tab \"Promocje i oferty specjalne\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#tab-1405436564-0",
-          "by": "ours"
-        },
-        {
-          "rule": "focus-obscured",
-          "wcag": "2.4.11",
-          "element": "link \"800 zł Do 800 zł i Onet Premium za aktywne bankowanie Zakład\"",
-          "detail": "is covered whole by other content while it has keyboard focus",
-          "selector": "#small_teaser_tiles_2_05112026 > div > ul > li:nth-of-type(1) > a",
-          "by": "ours"
-        },
-        {
-          "rule": "focus-obscured",
-          "wcag": "2.4.11",
-          "element": "link \"Kredyt hipoteczny 0% prowizji w ofercie Zima na swoim. Spraw\"",
-          "detail": "is covered whole by other content while it has keyboard focus",
-          "selector": "#small_teaser_tiles_2_05112026 > div > ul > li:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1791,7 +1749,8 @@
           "element": "link \"Poznaj Lokatę z Funduszem\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#promo_banner_upp_1_09122026 > div > div:nth-of-type(1) > div > div > div:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1799,7 +1758,8 @@
           "element": "link \"Więcej o apce\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#component_wrapper_1405436561 > div > div > div:nth-of-type(2) > div > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1807,7 +1767,8 @@
           "element": "link \"Wesołych Świąt!\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#news_small_list_1_17062025 > div > ul > li:nth-of-type(1) > div:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1815,7 +1776,8 @@
           "element": "link \"Nowa oferta oszczędnościowa od 16 grudnia\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#news_small_list_1_17062025 > div > ul > li:nth-of-type(2) > div:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1823,7 +1785,8 @@
           "element": "link \"Jak pracujemy w czasie Świąt Bożego Narodzenia i Nowego Roku\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#news_small_list_1_17062025 > div > ul > li:nth-of-type(3) > div:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1831,7 +1794,8 @@
           "element": "link \"Zobacz wszystkie aktualności\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#news_small_list_1_17062025 > div > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1839,7 +1803,8 @@
           "element": "link \"O nas\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn1 > cms-menu > ul > li:nth-of-type(1) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1847,7 +1812,8 @@
           "element": "link \"Kariera\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn1 > cms-menu > ul > li:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1855,7 +1821,8 @@
           "element": "link \"Relacje inwestorskie\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn1 > cms-menu > ul > li:nth-of-type(3) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1863,7 +1830,8 @@
           "element": "link \"ESG i zrównoważony rozwój\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn1 > cms-menu > ul > li:nth-of-type(4) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1871,7 +1839,8 @@
           "element": "link \"Biuro prasowe\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn1 > cms-menu > ul > li:nth-of-type(5) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1879,7 +1848,8 @@
           "element": "link \"Serwis ekonomiczny\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn1 > cms-menu > ul > li:nth-of-type(6) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1887,7 +1857,8 @@
           "element": "link \"KYC, FATCA/CRS, MIFID, MDR\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn1 > cms-menu > ul > li:nth-of-type(7) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1895,7 +1866,8 @@
           "element": "link \"Tabela Opłat i Prowizji\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn3 > cms-menu > ul > li:nth-of-type(1) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1903,7 +1875,8 @@
           "element": "link \"Oprocentowanie\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn3 > cms-menu > ul > li:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1911,7 +1884,8 @@
           "element": "link \"Regulaminy\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#footerColumn3 > cms-menu > ul > li:nth-of-type(3) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1919,7 +1893,8 @@
           "element": "link \"ING dla niesłyszących\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(1) > nav > ul > li:nth-of-type(1) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1927,7 +1902,8 @@
           "element": "link \"Bank bez barier\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(1) > nav > ul > li:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1935,7 +1911,8 @@
           "element": "link \"Regulamin serwisu\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(1) > nav > ul > li:nth-of-type(3) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1943,7 +1920,8 @@
           "element": "link \"Ochrona danych osobowych\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(1) > nav > ul > li:nth-of-type(4) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1951,7 +1929,8 @@
           "element": "link \"Facebook\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(2) > div:nth-of-type(2) > cms-user-component > div > ul > li:nth-of-type(1) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1959,7 +1938,8 @@
           "element": "link \"X serwis\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(2) > div:nth-of-type(2) > cms-user-component > div > ul > li:nth-of-type(2) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1967,7 +1947,8 @@
           "element": "link \"Youtube\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(2) > div:nth-of-type(2) > cms-user-component > div > ul > li:nth-of-type(3) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1975,7 +1956,8 @@
           "element": "link \"Instagram\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(2) > div:nth-of-type(2) > cms-user-component > div > ul > li:nth-of-type(4) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1983,7 +1965,8 @@
           "element": "link \"Linkedin\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(2) > div:nth-of-type(2) > cms-user-component > div > ul > li:nth-of-type(5) > a",
-          "by": "ours"
+          "by": "ours",
+          "verdict": "real"
         },
         {
           "rule": "focus-obscured",
@@ -1991,15 +1974,8 @@
           "element": "link \"Trustpilot\"",
           "detail": "is covered whole by other content while it has keyboard focus",
           "selector": "#outlet-footer > div > div > div > div > div > div > div > div > div:nth-of-type(2) > div:nth-of-type(2) > cms-user-component > div > ul > li:nth-of-type(6) > a",
-          "by": "ours"
-        },
-        {
-          "rule": "label-content-name-mismatch",
-          "wcag": "2.5.3",
-          "element": "link \"Przeczytaj o sposobach oszustów\"",
-          "detail": "shows \"Poznaj ich sposoby\", which its spoken name does not contain",
-          "selector": "#generic_block_1_18122025 > div > div:nth-of-type(2) > div > a",
-          "by": "axe"
+          "by": "ours",
+          "verdict": "real"
         }
       ]
     },

@@ -6,7 +6,7 @@
 //   --self-test   check the audit on a small page with known defects
 //   PHONE=1 for a 390x844 portrait viewport, JSON=out.json to save every finding.
 //
-// Underneath: axe-core, and on top the 24 toBeAccessible() rules (keyboard, focus, layout) taken straight from the patch,
+// Underneath: axe-core, and on top the 25 toBeAccessible() rules (keyboard, focus, layout) taken straight from the patch,
 // so this runs exactly the code the PR ships with no e2e fork to build. An element both flag for the same criterion is
 // reported once. Iframes people can see are audited too.
 // A bot check, an error page or an empty shell is reported as not audited rather than clean.
@@ -51,17 +51,20 @@ async function readAxe(read, locate, { tags, secureFieldSelector, framed }) {
     return text === '' ? tag : `${tag} ${JSON.stringify(text)}`;
   };
   // axe compares label and name with punctuation, so "Rower Sprawdź" named "Rower. Sprawdź" fails; a speech user says words, not dots.
-  const words = (text) => (text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  // The same words() as in the patch: "&" and "+" between words are said "and".
+  const words = (text) => (text ?? '').toLowerCase().replace(/(?<=[\p{L}\p{N}])(\s*&\s*|\s+\+\s+)(?=\p{L})|(?<![\p{L}\p{N}])(and|und|oraz|i)(?![\p{L}\p{N}])/gu, ' and ').replace(/[^\p{L}\p{N}]+/gu, '');
   const saysItsLabel = ({ element }) => words(read(element, { testIdAttribute: '', secureFieldSelector, mode: { kind: 'node' } })?.name).includes(words(element.innerText));
   const { violations } = await window.axe.run(document, {
     runOnly: tags, resultTypes: ['violations'], elementRef: true, iframes: false, // each frame is audited on its own
     rules: framed ? Object.fromEntries(['document-title', 'bypass', 'meta-viewport'].map((id) => [id, { enabled: false }])) : {},
   });
-  return violations.flatMap((v) => v.nodes.filter((n) => v.id !== 'label-content-name-mismatch' || !saysItsLabel(n)).map((n) => ({
+  return violations.flatMap((v) => v.nodes.filter((n) => (v.id !== 'label-content-name-mismatch' || !saysItsLabel(n))
+    // A keyboard-only button (pointer-events: none, as in Apple's menu) is no pointer target.
+    && (v.id !== 'target-size' || getComputedStyle(n.element).pointerEvents !== 'none')).map((n) => ({
     rule: v.id,
     wcag: v.tags.filter((t) => /^wcag\d{3,}$/.test(t)).map((t) => t.replace(/^wcag(\d)(\d)(\d+)$/, '$1.$2.$3')).join(', '),
     element: describe(n.element),
-    detail: v.id === 'label-content-name-mismatch' ? `shows ${JSON.stringify(n.element.innerText.replace(/\s+/g, ' ').trim().slice(0, 80))}, which its spoken name does not contain` : `${v.help}: ${[...n.any, ...n.all, ...n.none][0]?.message ?? ''}`.replace(/\s+/g, ' '),
+    detail: v.id === 'label-content-name-mismatch' ? `shows ${JSON.stringify(n.element.innerText.replace(/\s+/g, ' ').trim().slice(0, 80))}, which its spoken name does not contain; start the name with the words shown` : `${v.help}: ${[...n.any, ...n.all, ...n.none][0]?.message ?? ''}`.replace(/\s+/g, ' '),
     selector: locate(n.element),
   })));
 }
@@ -103,8 +106,9 @@ function report(findings, complete) {
   return lines.join('\n');
 }
 
-// Rules about the page as a whole, or that press Tab through it, do not apply to a frame on its own.
-const FRAME_RULES = accessibilityRules('audit', undefined).filter((rule) => !['document', 'landmarks', 'reflow', 'orientation', 'focus-visible', 'focus-obscured'].includes(rule));
+// Rules about the page as a whole, or that press Tab through it, do not apply to a frame on its own. Nor does character-keys:
+// a key that works only while the frame has focus, as in a video player, is what 2.1.4 allows.
+const FRAME_RULES = accessibilityRules('audit', undefined).filter((rule) => !['document', 'landmarks', 'reflow', 'orientation', 'character-keys', 'focus-visible', 'focus-obscured'].includes(rule));
 
 // The iframes a person can see: not trackers, not hidden widgets.
 async function shownFrames(page) {
@@ -112,7 +116,13 @@ async function shownFrames(page) {
   for (const frame of page.frames()) {
     if (frame === page.mainFrame()) continue;
     const element = await frame.frameElement().catch(() => null); // gone since
-    const box = element && await element.isVisible() ? await element.boundingBox() : null;
+    // Hidden from everyone, or cut off by a host of no size, as a script's own iframe that measures fonts is.
+    // An empty host alone says nothing: a chat widget often hangs its fixed iframe in one.
+    const unseen = element && await element.evaluate((node) => {
+      const host = node.parentElement ?? node.getRootNode().host;
+      return node.closest('[aria-hidden=true]') !== null || (host.clientWidth === 0 && host.clientHeight === 0 && /hidden|clip/.test(getComputedStyle(host).overflow) && !/absolute|fixed/.test(getComputedStyle(node).position));
+    }).catch(() => true);
+    const box = element && !unseen && await element.isVisible() ? await element.boundingBox() : null;
     if (box && box.width >= 24 && box.height >= 24) frames.push({ frame, at: await element.evaluate(locateElement) });
   }
   return frames;
@@ -178,8 +188,11 @@ async function deepAudit(url, known) {
 }
 
 const SELF_TEST = `<!doctype html><html lang=en><title>Self-test</title><style>button{padding:20px;margin:20px}</style><main><h1>A page with one defect of each kind</h1>
-<p>Some text so the page is not taken for an empty shell.</p><button></button><button></button><div onclick="0" style="cursor:pointer">Open</div><button aria-label="Submit order">Buy now</button><button aria-label="Gifts. See all">Gifts<br>See all</button>
-<iframe title="Cookies" srcdoc="<!doctype html><html lang=en><button style='padding:20px'></button>"></iframe></main>`;
+<p>Some text so the page is not taken for an empty shell.</p><button></button><button></button><div onclick="0" style="cursor:pointer">Open</div><button aria-label="Submit order">Buy now</button><button aria-label="Gifts. See all">Gifts<br>See all</button><button aria-label="Help and contact">Help &amp; contact</button>
+<div><button aria-label="Mac menu" style="margin:0;padding:0;width:20px;height:20px;pointer-events:none"></button><button aria-label="iPad menu" style="margin:0;padding:0;width:20px;height:20px;pointer-events:none"></button></div>
+<x-cart style="display:block;margin:40px"><template shadowrootmode=open><button></button></template></x-cart>
+<iframe title="Cookies" srcdoc="<!doctype html><html lang=en><body onkeydown='if (event.key === String.fromCharCode(100)) document.body.append(1)'><button style='padding:20px'></button>"></iframe>
+<div style="width:0;height:0;overflow:hidden"><iframe title="Font" srcdoc="<button></button>"></iframe></div><div aria-hidden=true><iframe title="Meter" srcdoc="<button></button>"></iframe></div></main>`;
 // A button for the mouse only: it takes focus, so only pressing its keys shows the defect.
 const DEEP_TEST = `<!doctype html><html lang=en><title>Opening hours</title><main><h1>Opening hours of the shop</h1><p>We are open on every working day of the week.</p>
 <div role=button tabindex=0 style="padding:20px;width:200px" onclick="document.querySelector('#more').hidden=false">Show holidays</div><p id=more hidden>Closed on 25 and 26 December.</p></main>`;
@@ -187,6 +200,15 @@ const args = process.argv.slice(2);
 const selfTest = args.includes('--self-test'), benchmark = args.includes('--benchmark'), deep = args.includes('--deep') || selfTest;
 // A long error page, and one that turns the browser away once before it lets it in, as a bot check does.
 const errors = selfTest && createServer((req, res) => {
+  // Reloads by itself as soon as the audit starts to read it (axe sets window.axe): once, or for ever.
+  if (req.url === '/moves' || req.url === '/restless') {
+    const settled = req.url === '/moves' && req.headers.cookie;
+    return res.writeHead(200, { 'content-type': 'text/html', 'set-cookie': 'moved=1' }).end(`<!doctype html><html lang=en><title>Shop</title><main><h1>Shop</h1><p>${'Fresh bread every morning. '.repeat(10)}</p>${settled ? '<button></button>' : '<script>Object.defineProperty(window, "axe", { set() { location.reload(); } })</script>'}</main>`);
+  }
+  // A block page that answers 200 with no title, as lot.com's does.
+  if (req.url === '/denied') return res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><html><title></title><body><h2>Access to the website has been denied due to security policy.</h2><p>Event ID: 1234567890. Your IP address: 192.0.2.1</p><button></button></body>');
+  // DataDome's bot check, with enough text to pass for a page. The type keeps the self-test off the network.
+  if (req.url === '/datadome') return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Tickets</title><p>${'Please wait while we look at your request. '.repeat(2)}</p><script type="text/plain" src="https://ct.captcha-delivery.com/c.js"></script>`);
   if (req.url === '/deep') return res.writeHead(200, { 'content-type': 'text/html' }).end(DEEP_TEST);
   const letIn = req.url === '/check' && req.headers.cookie;
   res.writeHead(letIn ? 200 : 403, { 'content-type': 'text/html', 'set-cookie': 'ok=1' });
@@ -194,7 +216,7 @@ const errors = selfTest && createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 if (errors) await new Promise((done) => { errors.on('listening', done); });
 const local = errors && `http://127.0.0.1:${errors.address().port}`;
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`] : args.filter((arg) => !arg.startsWith('--'));
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`] : args.filter((arg) => !arg.startsWith('--'));
 if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--benchmark] | --self-test'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const browser = await chromium.launch();
@@ -205,17 +227,35 @@ try {
     await context.addInitScript(ACCESSIBILITY_HISTORY_INIT_SCRIPT);
     const page = await context.newPage();
     try {
+      let loads = 0; // documents the page has shown
+      page.on('domcontentloaded', () => { loads += 1; });
       let status = 0; // of the last page load: a bot check may answer 403 first and then let the browser in
       page.on('response', (r) => { if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) status = r.status(); });
       await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
-      await page.waitForTimeout(2_000); // late scripts, banners, carousels
-      // A bot check or an error page is not the site: say so rather than report it clean.
-      const text = await page.evaluate(() => document.body?.innerText.trim() ?? '');
-      const blocked = text.length < 1000 && /security check|just a moment|captcha|robot|access denied|can.t be reached|unusual traffic|verify you are/i.test(`${await page.title()} ${text}`);
-      if (status >= 400 || text.length < 50 || blocked) throw new Error(`the page is a bot check, an error page or empty (HTTP ${status}, ${text.length} characters: ${JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 60))})`);
-      const title = await page.title();
-      let { findings, complete } = await auditPage(page), review;
-      if (deep && !url.startsWith('data:')) {
+      let findings, complete, title, review;
+      // A page may redirect or reload by itself while it is read. Two pages in one report would be wrong: start again on the new one.
+      for (let tries = 0; findings === undefined; tries += 1) {
+        if (tries === 3) throw new Error('the page keeps navigating by itself, so no audit of it could finish');
+        await page.waitForLoadState('load', { timeout: 45_000 });
+        const seen = loads;
+        try {
+          await page.waitForTimeout(2_000); // late scripts, banners, carousels
+          // A bot check or an error page is not the site: say so rather than report it clean.
+          const text = await page.evaluate(() => document.body?.innerText.trim() ?? '');
+          const blocked = text.length < 1000 && /security check|just a moment|captcha|robot|access denied|access to (?:the|this) (?:web)?(?:site|page) (?:has been|is|was) (?:denied|blocked)|can.t be reached|unusual traffic|verify you are/i.test(`${await page.title()} ${text}`);
+          // DataDome answers 200 with next to no text, and its check in an iframe or script of its own.
+          const checked = text.length < 200 && await page.evaluate(() => [...document.querySelectorAll('iframe[src], script[src]')].some((node) => /^https?:\/\/([\w-]+\.)*captcha-delivery\.com\//.test(node.src)));
+          if (status >= 400 || text.length < 50 || blocked || checked) throw new Error(`the page is a bot check, an error page or empty (HTTP ${status}, ${text.length} characters: ${JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 60))})`);
+          title = await page.title();
+          const audited = await auditPage(page);
+          // Our own probe moved the page: that is a finding, and the next load would only repeat it.
+          const probed = audited.findings.some((f) => f.rule === 'on-input' || f.rule === 'character-keys');
+          if (loads === seen || probed) ({ findings, complete } = audited);
+        } catch (err) {
+          if (loads === seen && !/context was destroyed|because of a navigation/i.test(err.message)) throw err;
+        }
+      }
+      if (deep && (!selfTest || url.endsWith('/deep'))) {
         const more = await deepAudit(url, findings);
         findings = [...findings, ...more.fails];
         review = more.review;
@@ -235,10 +275,16 @@ try {
 
 if (selfTest) {
   const got = (results[0].findings ?? []).map((f) => `${f.by} ${f.rule}${f.frame ? ' in iframe' : ''}`).sort().join(', ');
-  assert.equal(got, 'axe label-content-name-mismatch, both name, both name, both name in iframe, ours keyboard', results[0].error);
+  assert.equal(results[0].error, undefined);
+  assert.equal(got, 'both label-in-name, both name, both name, both name, both name in iframe, ours keyboard');
+  assert.ok(results[0].findings.some((f) => f.selector === 'body > main > x-cart >> button'), 'a finding in a shadow root is reported once, by a selector that enters it');
   assert.match(results[1].error ?? 'audited', /HTTP 403/, 'an error page is not audited');
   assert.equal(results[2].error, undefined, 'a page behind a passed bot check is audited');
   assert.ok(results[3].findings?.some((f) => f.wcag.includes('2.1.1')), 'the deep audit finds a button that ignores the keyboard');
+  assert.deepEqual(results[4].findings?.map((f) => f.rule), ['name'], `a page that reloads once is audited after it: ${results[4].error}`);
+  assert.match(results[5].error ?? 'audited', /keeps navigating/, 'a page that never settles is not audited');
+  assert.match(results[6].error ?? 'audited', /bot check/, 'a block page that answers 200 is not audited');
+  assert.match(results[7].error ?? 'audited', /bot check/, 'a page with next to no text and a DataDome script is not audited');
   console.log('\nself-test OK');
   process.exit(0);
 }

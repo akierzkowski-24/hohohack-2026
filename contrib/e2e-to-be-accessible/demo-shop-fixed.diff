@@ -281,8 +281,8 @@ diff -ruN -x node_modules hh/demo-app/public/index.html shop-fixed/public/index.
      </div>
      <div class="foot-col">
        <!-- A11Y-22: link text says nothing about where it goes -->
--      <p>Gift cards never expire. For the terms <a href="#terms" id="terms-link">click here</a>.</p>
--      <p>Questions about your order? <a href="#help">More</a></p>
+-      <p>Gift cards never expire.</p> <a href="#terms" id="terms-link">click here</a>
+-      <p>Questions about your order?</p> <a href="#help">More</a>
 +      <p>Gift cards never expire. <a href="#terms" id="terms-link">Gift card terms</a>.</p>
 +      <p>Questions about your order? <a href="#help">Order help and contact</a></p>
      </div>
