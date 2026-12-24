@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hochland Filterkaffee | Rösterei Ahorn</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; color: #2b1a12; background: #fff8ee; font-family: "Gill Sans", Calibri, sans-serif; font-size: 1.1rem; line-height: 1.5; }
+a { color: #7a2e0e; }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #2b1a12; outline-offset: 3px; }
+.shop-head { display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: baseline; padding: 1rem 5vw; border-bottom: 2px solid #2b1a12; }
+.shop-head .logo { font-size: 1.5rem; font-weight: 700; text-decoration: none; color: #2b1a12; }
+.shop-head nav a { display: inline-block; padding: .3rem 0; margin-right: 1.2rem; }
+main { padding: 1.5rem 5vw 3rem; max-width: 66rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin-top: 0; }
+.produkt { display: flex; flex-wrap: wrap; gap: 2rem; }
+.produkt > * { flex: 1 1 260px; min-width: 0; }
+.produkt img { max-width: 100%; height: auto; }
+.preis { font-size: 1.4rem; font-weight: 700; }
+select { font: inherit; padding: .5rem; border: 2px solid #6b5144; background: #fff; color: inherit; }
+.kauf { font: inherit; font-weight: 700; padding: .7rem 1.4rem; border: 0; border-radius: 8px; background: #7a2e0e; color: #fff; }
+footer { padding: 1rem 5vw; background: #2b1a12; color: #fff8ee; }
+.menge { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+.menge label { display: block; font-weight: 700; }
+#meldung { min-height: 1.5em; font-weight: 700; color: #1d5a26; }
+</style>
+</head>
+<body>
+<header class="shop-head">
+  <a class="logo" href="/">Rösterei Ahorn</a>
+  <nav aria-label="Shop">
+    <a href="/kaffee">Kaffee</a>
+    <a href="/espresso">Espresso</a>
+    <a href="/zubehoer">Zubehör</a>
+  </nav>
+</header>
+<main>
+<h1>Hochland Filterkaffee</h1>
+  <div class="produkt">
+    <div>
+      <p>Milde Röstung mit Noten von Kakao und Orange. Die Bohnen kommen von drei Höfen, die gemeinsam ernten.</p>
+      <ul>
+        <li>250 Gramm, ganze Bohne</li>
+        <li>Für Filter und Stempelkanne</li>
+        <li>Geröstet am 3. Juni</li>
+      </ul>
+    </div>
+    <div>
+      <p class="preis">9,80 €</p>
+      <div class="menge">
+        <div>
+          <label for="anzahl">Anzahl</label>
+          <select id="anzahl"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        </div>
+        <button type="button" class="kauf" id="kaufen">In den Warenkorb</button>
+      </div>
+      <p id="meldung"></p>
+    </div>
+  </div>
+  <h2>Zubereitung</h2>
+  <p>60 Gramm auf einen Liter Wasser, 94 Grad, drei Minuten ziehen lassen. Mehr dazu in der <a href="/anleitung/filter">Anleitung für Filterkaffee</a>.</p>
+</main>
+<footer><p>Wir rösten jeden Mittwoch. Versand innerhalb von zwei Werktagen.</p></footer>
+<script>
+let imKorb = 0;
+document.getElementById('kaufen').addEventListener('click', () => {
+  imKorb += Number(document.getElementById('anzahl').value);
+  document.getElementById('meldung').textContent = 'Hinzugefügt. Im Warenkorb: ' + imKorb + ' × Hochland';
+});
+</script>
+</body>
+</html>

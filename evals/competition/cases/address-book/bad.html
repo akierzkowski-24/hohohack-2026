@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Address book — Voltaro</title>
+<style>
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:Helvetica,Arial,sans-serif;line-height:1.5;color:#16161d;background:#fff}
+[hidden]{display:none!important}
+a{color:#3730a3}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3730a3;outline-offset:2px}
+.hd{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:center;padding:14px 32px;background:#16161d;color:#fff}
+.hd a{color:#fff;display:inline-block;padding:4px 0;margin-right:20px}
+.hd a:focus-visible{outline-color:#ffd43b}
+.hd-name{font-weight:800;font-size:20px;letter-spacing:.04em}
+.pg{padding:20px 32px 48px;max-width:1040px;margin:0 auto}
+.pg h1{font-size:28px;line-height:1.25}
+.pg h2{font-size:20px}
+.f{margin:0 0 16px;max-width:380px}
+.f label{display:block;font-weight:700;margin-bottom:4px}
+.f input{width:100%;padding:10px;border:1px solid #6b6b7b;border-radius:4px;font:inherit}
+.go{display:inline-block;padding:11px 24px;border:0;border-radius:4px;background:#3730a3;color:#fff;font:inherit;font-weight:700}
+.ft{padding:20px 32px;background:#ececf3}
+.card{border:1px solid #6b6b7b;border-radius:8px;padding:16px 20px;max-width:420px}
+.card h2{margin:0 0 4px}
+.card address{font-style:normal}
+#home-tools{display:flex;margin-top:12px}
+#home-tools button{width:16px;height:16px;padding:0;border:0;background:none;color:#16161d}
+#home-tools svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2}
+</style>
+</head>
+<body>
+<div class="hd" role="banner">
+  <div class="hd-name">Voltaro</div>
+  <div role="navigation" aria-label="Departments">
+    <a href="/audio">Audio</a><a href="/computers">Computers</a><a href="/phones">Phones</a><a href="/account">Your account</a>
+  </div>
+</div>
+<div class="pg" role="main">
+<h1>Address book</h1>
+  <p>We use these details for deliveries and repairs.</p>
+  <section class="card" aria-labelledby="home-name">
+    <h2 id="home-name">Home</h2>
+    <address>7 Kiln Court<br>Second floor<br>Milford</address>
+    <div id="home-tools">
+      <button type="button" aria-label="Edit home address"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15l1-4 8-8 3 3-8 8z"/></svg></button>
+      <button type="button" aria-label="Copy home address"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 6h9v9H6zM3 12V3h9"/></svg></button>
+      <button type="button" aria-label="Delete home address"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10"/></svg></button>
+    </div>
+  </section>
+  <p role="status" id="msg"></p>
+  <p><a class="go" href="/account/addresses/new">Add an address</a></p>
+  <h2>Delivery notes</h2>
+  <p>Couriers ring the bell once and wait two minutes. If nobody is home, the parcel goes to the nearest pick-up shop.</p>
+</div>
+
+<div class="ft" role="contentinfo">Voltaro Electronics. Free returns within 30 days.</div>
+<script>
+document.getElementById('home-tools').addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (button) document.getElementById('msg').textContent = button.getAttribute('aria-label') + ': please confirm in the e-mail we have sent you.';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group visits | Kestrel Museum</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Palatino, "Book Antiqua", serif; font-size: 1.1rem; line-height: 1.6; color: #22201c; background: #fdfbf7; }
+[hidden] { display: none !important; }
+a { color: #7b341e; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #22201c; outline-offset: 3px; background-color: #ffe9a8; color: #22201c; }
+.site { padding: 1.5rem 7%; text-align: center; border-bottom: 1px solid #8c8578; }
+.site-title { margin: 0; font-size: 1.7rem; letter-spacing: .06em; }
+.site nav a { display: inline-block; margin: .3rem .8rem; }
+main { padding: 1rem 7% 3rem; max-width: 74rem; margin: 0 auto; }
+h1 { font-weight: 500; font-size: 2.1rem; line-height: 1.2; }
+h2 { font-weight: 500; font-size: 1.5rem; line-height: 1.3; }
+button { font: inherit; padding: .5rem 1.2rem; border: 2px solid #22201c; background: #22201c; color: #fdfbf7; }
+input, select { font: inherit; padding: .5rem; width: 100%; border: 1px solid #5f584b; background: #fff; color: #22201c; }
+.colophon { padding: 1.2rem 7%; border-top: 1px solid #8c8578; }
+.forms { display: flex; flex-wrap: wrap; gap: 2rem; }
+.forms form { flex: 1 1 18rem; min-width: 0; padding: 1.2rem 1.5rem; border: 1px solid #8c8578; background: #fff; }
+.forms h2 { margin-top: 0; }
+.forms label { display: block; margin-top: .8rem; }
+.forms button { margin-top: 1.2rem; }
+</style>
+</head>
+<body>
+<div id="page">
+<header class="site">
+  <p class="site-title">Kestrel Museum</p>
+  <nav aria-label="Museum">
+    <a href="/visit">Visit</a>
+    <a href="/exhibitions">Exhibitions</a>
+    <a href="/collection">Collection</a>
+  </nav>
+</header>
+<main>
+<h1>Group visits</h1>
+  <p>Groups of 8 to 25 people get their own guide. Please write to us at least two weeks before you come.</p>
+  <p id="where">Schools can visit for free with the form on the left. All other groups use the form on the right.</p>
+  <div class="forms">
+    <form aria-labelledby="a-title">
+      <h2 id="a-title">School classes</h2>
+      <label for="a-name">School</label>
+      <input id="a-name" name="school" autocomplete="off">
+      <label for="a-size">Number of pupils</label>
+      <input id="a-size" name="size" inputmode="numeric" autocomplete="off">
+      <button type="submit">Request a school visit</button>
+      <p role="status"></p>
+    </form>
+    <form aria-labelledby="b-title">
+      <h2 id="b-title">Private groups</h2>
+      <label for="b-name">Name of the group</label>
+      <input id="b-name" name="group" autocomplete="off">
+      <label for="b-size">Number of people</label>
+      <input id="b-size" name="size" inputmode="numeric" autocomplete="off">
+      <button type="submit">Request a private visit</button>
+      <p role="status"></p>
+    </form>
+  </div>
+  <h2>Lunch</h2>
+  <p>Groups can eat in the courtyard. In bad weather we open the old cart shed.</p>
+</main>
+<footer class="colophon"><p>Open Tuesday to Sunday, 10 am to 6 pm. Closed on Mondays.</p></footer>
+</div>
+<script>
+document.querySelectorAll('.forms form').forEach((form) => {
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const empty = [...form.querySelectorAll('input')].filter((input) => !input.value.trim());
+    form.querySelector('[role=status]').textContent = empty.length
+      ? 'Please fill in: ' + empty.map((input) => input.labels[0].textContent).join(', ') + '.'
+      : 'Thank you. We will answer within three days.';
+  });
+});
+</script>
+</body>
+</html>

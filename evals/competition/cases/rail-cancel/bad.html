@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking OR-7043 · Overland Rail</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:1rem;line-height:1.5;color:#101820;background:#f7f7f4}
+[hidden]{display:none!important}
+a{color:#0b4f8a}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px dashed #101820;outline-offset:3px}
+.masthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;padding:1rem 2rem;background:#ffcf33}
+.masthead b{font-size:1.3rem}
+.masthead ul{display:flex;flex-wrap:wrap;gap:0 1.5rem;list-style:none;margin:0;padding:0}
+.masthead a{display:block;padding:.25rem 0;color:#101820}
+main{padding:1.5rem 2rem;max-width:70rem;margin:auto}
+h1{font-size:1.8rem;line-height:1.2;margin:.5rem 0 1rem}
+button{font:inherit;padding:.6rem 1.2rem;background:#101820;color:#fff;border:2px solid #101820;border-radius:2rem}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:700;padding:.5rem 0}
+th,td{text-align:left;padding:.5rem .6rem .5rem 0;border-bottom:1px solid #b9b9ad}
+footer{padding:1rem 2rem;border-top:1px solid #b9b9ad;max-width:70rem;margin:auto}
+.ticket{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;background:#fff;border:2px solid #101820;border-radius:.75rem;padding:1.25rem}
+.ticket p{margin:0}
+.ticket b{display:block}
+.end{margin-top:2rem}
+#cancel{background:#a3161a;border-color:#a3161a}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <b>Overland Rail</b>
+  <nav aria-label="Site"><ul>
+    <li><a href="/departures">Departures</a></li>
+    <li><a href="/tickets">Tickets</a></li>
+    <li><a href="/help">Help</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Booking OR-7043</h1>
+  <div class="ticket">
+    <p><b>From</b> Milford, 17:40</p>
+    <p><b>To</b> Harrow Cross, 19:05</p>
+    <p><b>Date</b> Sunday 21 June 2026</p>
+    <p><b>Travellers</b> 2 adults, 1 child</p>
+    <p><b>Status</b> <span id="booking-state">Confirmed</span></p>
+    <p><b>Paid</b> €58.00</p>
+  </div>
+  <section class="end">
+    <h2>Cancel</h2>
+    <p>Until 24 hours before departure we give the full price back. The seats are released straight away and cannot be held for you again.</p>
+    <button type="button" id="cancel">Cancel this booking</button>
+    <p role="status" id="result"></p>
+  </section>
+</main>
+<footer><p>Overland Rail runs trains between 48 towns. Times are local.</p></footer>
+<script>
+const cancel = document.getElementById('cancel');
+function cancelBooking() {
+  document.getElementById('booking-state').textContent = 'Cancelled';
+  document.getElementById('result').textContent = 'Your booking is cancelled. €58.00 will be back on your card in 3 days.';
+}
+cancel.addEventListener('mousedown', cancelBooking);
+cancel.addEventListener('click', (e) => { if (e.detail === 0) cancelBooking(); });
+</script>
+</body>
+</html>

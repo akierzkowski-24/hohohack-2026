@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery day | Fernhill Garden Supplies</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.55 Georgia, serif; color: #23301f; background: #fbfaf5; }
+a { color: #1f5a2a; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid #1d4f91; outline-offset: 2px; }
+.skip { position: absolute; left: -999px; top: 8px; padding: 8px 14px; background: #fff; }
+.skip:focus { left: 8px; }
+.top { padding: 1rem 1.5rem; border-bottom: 4px solid #2f6b2f; background: #fff; }
+.top .brand { margin: 0 0 .5rem; font-size: 1.4rem; font-weight: bold; }
+.top ul { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; padding: 0; list-style: none; }
+.top li a { display: inline-block; padding: .35rem 0; }
+main { max-width: 62rem; margin: 0 auto; padding: 1.5rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; }
+.btn { padding: .6rem 1.1rem; border: 2px solid #1f5a2a; border-radius: 4px; background: #1f5a2a; color: #fff; font: inherit; }
+footer { padding: 1.25rem 1.5rem; background: #23301f; color: #f3f1e6; }
+footer a { color: #f3f1e6; }
+footer a:focus-visible { outline-color: #ffd866; }
+.f { max-width: 24rem; margin-bottom: 1.25rem; }
+.f label { display: block; font-weight: bold; }
+.f p { margin: 0 0 .25rem; }
+.f input { width: 100%; font: inherit; padding: .5rem; border: 1px solid #5c6650; background: #fff; color: inherit; }
+#date-error { color: #9c1c1c; font-weight: bold; }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <p class="brand">Fernhill Garden Supplies</p>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="/plants">Plants</a></li>
+      <li><a href="/tools">Tools</a></li>
+      <li><a href="/soil">Soil and compost</a></li>
+      <li><a href="/basket">Basket</a></li>
+    </ul>
+  </nav>
+</header>
+<main id="content" tabindex="-1">
+<h1>Delivery day</h1>
+  <p>Your order: 6 lavender plants and one bag of compost. We drive the plants to your door in our own van.</p>
+  <form id="delivery" novalidate>
+    <div class="f">
+      <label for="date">Delivery date</label>
+      <p id="date-hint">Day, month and year, like this: DD/MM/YYYY</p>
+      <input id="date" name="date" inputmode="numeric" aria-describedby="date-hint date-error">
+      <p id="date-error" role="alert"></p>
+    </div>
+    <div class="f">
+      <label for="place">Where can we leave the plants? (optional)</label>
+      <input id="place" name="place">
+    </div>
+    <button type="submit" class="btn">Save delivery day</button>
+    <p role="status" id="saved"></p>
+  </form>
+  <h2>If you are not at home</h2>
+  <p>We put the plants in a shady place and water them. You get a text message with a photo.</p>
+</main>
+<footer>
+  <p>Fernhill Nursery, Mill Lane. Open every day from 9 am to 5 pm.</p>
+  <p><a href="/delivery">Delivery and returns</a></p>
+</footer>
+<script>
+const date = document.getElementById('date');
+const error = document.getElementById('date-error');
+const saved = document.getElementById('saved');
+document.getElementById('delivery').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const parts = date.value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const day = parts && new Date(parts[3], parts[2] - 1, parts[1]);
+  let text = '';
+  if (!parts || day.getDate() !== Number(parts[1])) {
+    text = 'Enter the delivery date as DD/MM/YYYY, for example 04/08/2026.';
+  } else if (![2, 5].includes(day.getDay())) {
+    text = 'We deliver plants only on Tuesdays and Fridays. Choose one of these days, for example Tuesday 14/07/2026 or Friday 17/07/2026.';
+  }
+  error.textContent = text;
+  date.removeAttribute('aria-invalid');
+  if (text) date.setAttribute('aria-invalid', 'true');
+  saved.textContent = text ? '' : 'Saved. We will bring your plants on ' + date.value.trim() + '.';
+  if (text) date.focus();
+});
+</script>
+</body>
+</html>

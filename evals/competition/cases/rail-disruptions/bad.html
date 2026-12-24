@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trains this evening · Overland Rail</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:1rem;line-height:1.5;color:#101820;background:#f7f7f4}
+[hidden]{display:none!important}
+a{color:#0b4f8a}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px dashed #101820;outline-offset:3px}
+.masthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;padding:1rem 2rem;background:#ffcf33}
+.masthead b{font-size:1.3rem}
+.masthead ul{display:flex;flex-wrap:wrap;gap:0 1.5rem;list-style:none;margin:0;padding:0}
+.masthead a{display:block;padding:.25rem 0;color:#101820}
+main{padding:1.5rem 2rem;max-width:70rem;margin:auto}
+h1{font-size:1.8rem;line-height:1.2;margin:.5rem 0 1rem}
+button{font:inherit;padding:.6rem 1.2rem;background:#101820;color:#fff;border:2px solid #101820;border-radius:2rem}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:700;padding:.5rem 0}
+th,td{text-align:left;padding:.5rem .6rem .5rem 0;border-bottom:1px solid #b9b9ad}
+footer{padding:1rem 2rem;border-top:1px solid #b9b9ad;max-width:70rem;margin:auto}
+.off td{color:#b01217}
+.box{background:#fff;padding:1rem 1.5rem;border-left:8px solid #ffcf33}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <b>Overland Rail</b>
+  <nav aria-label="Site"><ul>
+    <li><a href="/departures">Departures</a></li>
+    <li><a href="/tickets">Tickets</a></li>
+    <li><a href="/help">Help</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Trains this evening</h1>
+  <p class="box">Because of a storm, some trains do not run tonight. Trains shown in red are cancelled. Your ticket is valid on any other train.</p>
+  <table id="today">
+    <caption>From Harrow Cross, Tuesday 9 June</caption>
+    <thead><tr><th scope="col">Leaves</th><th scope="col">To</th><th scope="col">Platform</th></tr></thead>
+    <tbody>
+      <tr><td>17:10</td><td>Milford</td><td>1</td></tr>
+      <tr class="off"><td>17:25</td><td>Port Selby</td><td>4</td></tr>
+      <tr><td>17:40</td><td>Milford</td><td>1</td></tr>
+      <tr><td>17:52</td><td>Linden Hill</td><td>3</td></tr>
+      <tr class="off"><td>18:05</td><td>Easton Bay</td><td>2</td></tr>
+      <tr><td>18:10</td><td>Milford</td><td>1</td></tr>
+      <tr><td>18:35</td><td>Port Selby</td><td>4</td></tr>
+    </tbody>
+  </table>
+  <h2>Stuck at the station?</h2>
+  <p>Our staff in yellow vests hand out water and find you a bed if the last train has gone. <a href="/help/compensation">Get money back for a delay</a></p>
+  <h2>Tomorrow</h2>
+  <p>We expect normal service from 6 am. Repairs near Port Selby may cause delays of up to ten minutes until noon.</p>
+</main>
+<footer><p>Overland Rail runs trains between 48 towns. Times are local.</p></footer>
+</body>
+</html>

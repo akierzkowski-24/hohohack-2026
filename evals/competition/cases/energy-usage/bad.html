@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usage · Brightgrid Energy</title>
+<style>
+* { box-sizing: border-box; }
+:root { --ink: #14213d; --brand: #0a6b62; --line: #5e6b85; }
+body { margin: 0; font: 16px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #f3f6fa; }
+[hidden] { display: none !important; }
+a { color: var(--brand); }
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid #a61b5b; outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; }
+.side { background: #fff; padding: 20px; border-right: 1px solid #c4ccd9; }
+.side strong { display: block; margin-bottom: 14px; font-size: 1.15rem; }
+.side a { display: block; padding: 8px 0; }
+.main { padding: 20px 28px 48px; }
+h1 { margin: 0 0 16px; font-size: 1.6rem; line-height: 1.25; }
+h2 { font-size: 1.15rem; }
+.panel { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; max-width: 760px; }
+button { font: inherit; padding: 9px 18px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand); color: #fff; }
+@media (max-width: 640px) { .app { display: block; } .side { border: 0; } .main { padding: 16px; } }
+#usage-chart { max-width: 100%; height: auto; }
+.tips { padding-left: 20px; }
+.tips li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="side">
+    <strong>Brightgrid</strong>
+    <nav aria-label="Account">
+      <a href="/overview">Overview</a>
+      <a href="/usage">Usage</a>
+      <a href="/messages">Messages</a>
+      <a href="/plans">Plans</a>
+    </nav>
+  </header>
+  <main class="main">
+<h1>Usage</h1>
+    <section class="panel">
+      <h2>Your electricity this year, in kWh</h2>
+      <img id="usage-chart" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22620%22 height=%22300%22 viewBox=%220 0 620 300%22 font-family=%22Arial%22 font-size=%2218%22%3E%3Crect width=%22620%22 height=%22300%22 fill=%22%23fff%22/%3E %3Crect x=%2240%22 y=%2248.5%22 width=%2260%22 height=%22201.5%22 fill=%22%230a6b62%22/%3E%3Ctext x=%2270%22 y=%2240.5%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3E310%3C/text%3E%3Ctext x=%2270%22 y=%22275%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3EJan%3C/text%3E%3Crect x=%22135%22 y=%2258.25%22 width=%2260%22 height=%22191.75%22 fill=%22%230a6b62%22/%3E%3Ctext x=%22165%22 y=%2250.25%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3E295%3C/text%3E%3Ctext x=%22165%22 y=%22275%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3EFeb%3C/text%3E%3Crect x=%22230%22 y=%2294%22 width=%2260%22 height=%22156%22 fill=%22%230a6b62%22/%3E%3Ctext x=%22260%22 y=%2286%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3E240%3C/text%3E%3Ctext x=%22260%22 y=%22275%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3EMar%3C/text%3E%3Crect x=%22325%22 y=%22126.5%22 width=%2260%22 height=%22123.5%22 fill=%22%230a6b62%22/%3E%3Ctext x=%22355%22 y=%22118.5%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3E190%3C/text%3E%3Ctext x=%22355%22 y=%22275%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3EApr%3C/text%3E%3Crect x=%22420%22 y=%22152.5%22 width=%2260%22 height=%2297.5%22 fill=%22%230a6b62%22/%3E%3Ctext x=%22450%22 y=%22144.5%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3E150%3C/text%3E%3Ctext x=%22450%22 y=%22275%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3EMay%3C/text%3E%3Crect x=%22515%22 y=%22165.5%22 width=%2260%22 height=%2284.5%22 fill=%22%230a6b62%22/%3E%3Ctext x=%22545%22 y=%22157.5%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3E130%3C/text%3E%3Ctext x=%22545%22 y=%22275%22 text-anchor=%22middle%22 fill=%22%2314213d%22%3EJun%3C/text%3E %3Cpath d=%22M20 250 H600%22 stroke=%22%2314213d%22 stroke-width=%222%22/%3E%3C/svg%3E" width="620" height="300" alt="Bar chart of electricity used in 2026">
+      <p>We read your meter on the last day of each month.</p>
+    </section>
+    <section class="panel">
+      <h2>Use less</h2>
+      <ul class="tips">
+        <li>Wash at 30 degrees. Most of the energy goes into heating the water.</li>
+        <li>Defrost the freezer when the ice is thicker than a finger.</li>
+        <li>Switch off the router when you go on holiday.</li>
+      </ul>
+      <p><a href="/usage/advice">Book a free advice call</a></p>
+    </section>
+    <section class="panel">
+      <h2>Something looks wrong?</h2>
+      <p>Send us a photo of your meter. We check it within three days and correct the bill if needed.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

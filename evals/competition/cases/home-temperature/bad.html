@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heating · Brightgrid Energy</title>
+<style>
+* { box-sizing: border-box; }
+:root { --ink: #14213d; --brand: #0a6b62; --line: #5e6b85; }
+body { margin: 0; font: 16px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #f3f6fa; }
+[hidden] { display: none !important; }
+a { color: var(--brand); }
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid #a61b5b; outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; }
+.side { background: #fff; padding: 20px; border-right: 1px solid #c4ccd9; }
+.side strong { display: block; margin-bottom: 14px; font-size: 1.15rem; }
+.side a { display: block; padding: 8px 0; }
+.main { padding: 20px 28px 48px; }
+h1 { margin: 0 0 16px; font-size: 1.6rem; line-height: 1.25; }
+h2 { font-size: 1.15rem; }
+.panel { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; max-width: 760px; }
+button { font: inherit; padding: 9px 18px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand); color: #fff; }
+@media (max-width: 640px) { .app { display: block; } .side { border: 0; } .main { padding: 16px; } }
+#track { position: relative; height: 48px; width: 100%; max-width: 420px; margin: 8px 0; }
+#track::before { content: ""; position: absolute; left: 0; right: 0; top: 20px; height: 8px; border-radius: 4px; background: var(--line); }
+#knob { position: absolute; top: 8px; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; background: var(--brand); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--brand); touch-action: none; }
+.ends { display: flex; justify-content: space-between; max-width: 420px; margin: 0; }
+.big { font-size: 2rem; margin: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="side">
+    <strong>Brightgrid</strong>
+    <nav aria-label="Account">
+      <a href="/overview">Overview</a>
+      <a href="/usage">Usage</a>
+      <a href="/messages">Messages</a>
+      <a href="/plans">Plans</a>
+    </nav>
+  </header>
+  <main class="main">
+<h1>Heating</h1>
+    <section class="panel">
+      <h2 id="room">Living room temperature</h2>
+      <p class="big"><span id="deg">19</span> °C</p>
+      <div id="track">
+        <div id="knob" role="slider" tabindex="0" aria-labelledby="room" aria-valuemin="12" aria-valuemax="26" aria-valuenow="19" aria-valuetext="19 degrees"></div>
+      </div>
+      <p class="ends"><span>12 °C</span> <span>26 °C</span></p>
+    </section>
+    <section class="panel">
+      <h2>Tip</h2>
+      <p>One degree less saves about six percent on heating. <a href="/usage/heating">See your heating costs</a></p>
+    </section>
+  </main>
+</div>
+<script>
+const track = document.getElementById('track');
+const knob = document.getElementById('knob');
+const min = 12, max = 26;
+let value = 19;
+function set(next) {
+  value = Math.min(max, Math.max(min, Math.round(next)));
+  knob.style.left = (value - min) / (max - min) * 100 + '%';
+  knob.setAttribute('aria-valuenow', value);
+  knob.setAttribute('aria-valuetext', value + ' degrees');
+  document.getElementById('deg').textContent = value;
+}
+function fromPointer(e) {
+  const box = track.getBoundingClientRect();
+  return min + (e.clientX - box.left) / box.width * (max - min);
+}
+knob.addEventListener('pointerdown', (e) => knob.setPointerCapture(e.pointerId));
+knob.addEventListener('pointermove', (e) => { if (knob.hasPointerCapture(e.pointerId)) set(fromPointer(e)); });
+knob.addEventListener('keydown', (e) => {
+  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  const jump = { Home: min, End: max }[e.key];
+  if (!step && jump === undefined) return;
+  e.preventDefault();
+  set(jump ?? value + step);
+});
+set(value);
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Willkommen – Stadtbücherei Neuwalde</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; display: flex; flex-direction: column; min-height: 100vh; font: 1rem/1.6 Cambria, "Times New Roman", serif; color: #1e1e28; background: #fffdf8 }
+a { color: #6a2c10 }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #1f3f8f; outline-offset: 2px }
+.kopf { background: #1e1e28; color: #fffdf8; padding: 1.2rem 2rem }
+.kopf p { margin: 0; font-size: 1.5rem }
+.nav { padding: .5rem 2rem; border-bottom: 1px solid #a39b8b }
+.nav ol { display: flex; flex-wrap: wrap; gap: 0 2rem; margin: 0; padding: 0; list-style: none }
+.nav a { display: inline-block; padding: .4rem 0 }
+main { flex: 1; width: 100%; max-width: 56rem; margin: 0 auto; padding: 1.5rem 2rem }
+h1 { font-size: 2rem; line-height: 1.2; font-weight: 600 }
+h2 { font-size: 1.35rem }
+input { font: inherit; padding: .55rem; border: 1px solid #5d564a; background: #fff; color: inherit }
+button { font: inherit; border: 1px solid #1e1e28; background: #1e1e28; color: #fffdf8; padding: .55rem 1rem }
+footer { padding: 1rem 2rem; border-top: 1px solid #a39b8b }
+.sprachen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem }
+.sprachen section { padding: 1rem 1.2rem; background: #f4eee1 }
+.sprachen h2 { margin: 0 }
+.sprachen p { margin: .5rem 0 0 }
+</style>
+</head>
+<body>
+<header class="kopf"><p>Stadtbücherei Neuwalde</p></header>
+<nav class="nav" aria-label="Hauptmenü">
+  <ol>
+    <li><a href="/katalog">Katalog</a></li>
+    <li><a href="/veranstaltungen">Veranstaltungen</a></li>
+    <li><a href="/service">Service</a></li>
+  </ol>
+</nav>
+<main>
+<h1>Willkommen in der Bücherei</h1>
+  <p>Bei uns lesen Menschen aus vielen Ländern. Der Ausweis ist im ersten Jahr kostenlos, und Sie brauchen nur einen Pass oder ein anderes Dokument mit Foto.</p>
+  <div class="sprachen">
+    <section id="gruss-1" lang="en">
+      <h2>Welcome</h2>
+      <p>We have books in twelve languages. Ask us if you need help, we are happy to show you around.</p>
+    </section>
+    <section id="gruss-2" lang="it">
+      <h2>Zapraszamy</h2>
+      <p>Mamy książki w dwunastu językach. Jeśli potrzebujesz pomocy, zapytaj, a chętnie Cię oprowadzimy.</p>
+    </section>
+    <section id="gruss-3" lang="fr">
+      <h2>Bienvenue</h2>
+      <p>Nous avons des livres en douze langues. Demandez-nous de l’aide, nous vous ferons visiter avec plaisir.</p>
+    </section>
+  </div>
+  <h2>Sprachcafé</h2>
+  <p>Jeden Donnerstag um 16 Uhr üben wir zusammen Deutsch. Kaffee und Kuchen gibt es dazu.</p>
+  <p><a href="/veranstaltungen/sprachcafe">Alles über das Sprachcafé</a></p>
+</main>
+<footer><p>Lindenplatz 3, geöffnet Dienstag bis Samstag von 10 bis 18 Uhr.</p></footer>
+</body>
+</html>

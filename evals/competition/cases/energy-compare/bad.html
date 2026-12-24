@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You and your street · Brightgrid Energy</title>
+<style>
+* { box-sizing: border-box; }
+:root { --ink: #14213d; --brand: #0a6b62; --line: #5e6b85; }
+body { margin: 0; font: 16px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #f3f6fa; }
+[hidden] { display: none !important; }
+a { color: var(--brand); }
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid #a61b5b; outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; }
+.side { background: #fff; padding: 20px; border-right: 1px solid #c4ccd9; }
+.side strong { display: block; margin-bottom: 14px; font-size: 1.15rem; }
+.side a { display: block; padding: 8px 0; }
+.main { padding: 20px 28px 48px; }
+h1 { margin: 0 0 16px; font-size: 1.6rem; line-height: 1.25; }
+h2 { font-size: 1.15rem; }
+.panel { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; max-width: 760px; }
+button { font: inherit; padding: 9px 18px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand); color: #fff; }
+@media (max-width: 640px) { .app { display: block; } .side { border: 0; } .main { padding: 16px; } }
+#lines { display: block; width: 100%; max-width: 560px; height: auto; font: 15px Arial, sans-serif; fill: var(--ink); }
+.key { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0; list-style: none; }
+.key li::before { content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px; background: #0a6b62; }
+.key li + li::before { background: #a3401b; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="side">
+    <strong>Brightgrid</strong>
+    <nav aria-label="Account">
+      <a href="/overview">Overview</a>
+      <a href="/usage">Usage</a>
+      <a href="/messages">Messages</a>
+      <a href="/plans">Plans</a>
+    </nav>
+  </header>
+  <main class="main">
+<h1>You and your street</h1>
+    <section class="panel">
+      <h2>Electricity from January to May, in kWh</h2>
+      <ul class="key"><li>Your home</li><li>Average home in your street</li></ul>
+      <svg id="lines" viewBox="0 0 560 240" role="img" aria-label="Line chart. Your home: 310, 295, 240, 190, 150. Average home in your street: 255, 262, 225, 218, 200.">
+        <path d="M40 20 V210 H500" stroke="#5e6b85" stroke-width="2" fill="none"/>
+        <path d="M40 60 L150 72 L260 110 L370 150 L480 176" stroke="#0a6b62" stroke-width="4" fill="none"/>
+        <path d="M40 100 L150 95 L260 122 L370 128 L480 140" stroke="#a3401b" stroke-width="4" fill="none"/>
+        <text x="28" y="232">Jan</text><text x="137" y="232">Feb</text><text x="246" y="232">Mar</text><text x="356" y="232">Apr</text><text x="466" y="232">May</text>
+        <text x="2" y="64">310</text><text x="2" y="180">150</text>
+      </svg>
+    </section>
+    <section class="panel">
+      <h2>What the numbers mean</h2>
+      <p>We compare you with 38 homes of a similar size nearby. Nobody else can see your figures.</p>
+      <p><a href="/usage/share">Leave the comparison</a></p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your debit card - Harbour Mutual</title>
+<style>
+*, *::before, *::after { box-sizing: border-box }
+html { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #1c2733; background: #eef2f6 }
+body { margin: 0; line-height: 1.5 }
+[hidden] { display: none !important }
+:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #b3400e }
+.bar { background: #12304f; color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center }
+.bar strong { font-size: 1.25rem }
+.bar a { color: #fff; padding: 6px 2px }
+.wrap { max-width: 720px; margin: 28px auto; padding: 24px; background: #fff; border-radius: 10px }
+h1 { margin-top: 0; font-size: 1.7rem }
+label { display: block; margin: 16px 0 4px; font-weight: 600 }
+input { width: 100%; max-width: 360px; padding: 10px; border: 1px solid #5c6b7a; border-radius: 6px; font: inherit; color: inherit; background: #fff }
+button { padding: 10px 20px; border: 0; border-radius: 6px; background: #12508c; color: #fff; font: inherit; font-weight: 600 }
+button.quiet { background: #fff; color: #12508c; border: 1px solid #12508c }
+.foot { max-width: 720px; margin: 0 auto 32px; padding: 0 24px; font-size: .95rem }
+.foot a { color: #12508c }
+.card-face { width: 100%; max-width: 320px; padding: 20px; border-radius: 14px; background: #12304f; color: #fff }
+.card-face p { margin: 0 0 12px }
+.limits { padding-left: 20px }
+.ask { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(18, 32, 48, .65); padding: 16px }
+.ask > div { background: #fff; padding: 24px; border-radius: 10px; max-width: 420px }
+.ask h2 { margin-top: 0 }
+.ask button { margin: 0 8px 8px 0 }
+</style>
+</head>
+<body>
+<div id="site">
+<header class="bar">
+  <strong>Harbour Mutual</strong>
+  <nav aria-label="Online banking">
+    <a href="/accounts">Accounts</a>
+    <a href="/payments">Payments</a>
+    <a href="/cards">Cards</a>
+  </nav>
+</header>
+<main class="wrap">
+<h1>Your debit card</h1>
+  <div class="card-face"><p>Harbour Mutual debit</p><p>Card ending 0000</p><p>Valid to 09/29</p></div>
+  <h2>Limits</h2>
+  <ul class="limits">
+    <li>Cash: €500 a day</li>
+    <li>Shops: €2,000 a day</li>
+    <li>Online: €1,000 a day</li>
+  </ul>
+  <p><a href="/cards/limits">Change limits</a></p>
+  <h2>Lost your card?</h2>
+  <p>Freeze it now. You can unfreeze it at any time if it turns up.</p>
+  <button type="button" id="freeze">Freeze card</button>
+  <p role="status" id="state"></p>
+</main>
+<footer class="foot">
+  <p>Harbour Mutual is a member-owned savings bank. <a href="/security">How we protect your account</a></p>
+</footer>
+</div>
+<div class="ask" id="ask" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="ask-title">
+    <h2 id="ask-title">Freeze this card?</h2>
+    <p>Payments and cash withdrawals will stop straight away.</p>
+    <button type="button" id="yes">Yes, freeze it</button>
+    <button type="button" id="no" class="quiet">Not now</button>
+  </div>
+</div>
+<script>
+const site = document.getElementById('site');
+const ask = document.getElementById('ask');
+const freeze = document.getElementById('freeze');
+const state = document.getElementById('state');
+let frozen = false;
+function closeAsk() {
+  ask.hidden = true;
+  site.inert = false;
+}
+freeze.addEventListener('click', () => {
+  if (frozen) {
+    frozen = false;
+    freeze.textContent = 'Freeze card';
+    state.textContent = 'Your card works again.';
+    return;
+  }
+  ask.hidden = false;
+  site.inert = true;
+  document.getElementById('no').focus();
+});
+document.getElementById('no').addEventListener('click', closeAsk);
+document.getElementById('yes').addEventListener('click', () => {
+  frozen = true;
+  freeze.textContent = 'Unfreeze card';
+  closeAsk();
+  state.textContent = 'Your card is frozen.';
+});
+ask.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAsk(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potwierdzenie zameldowania | Miasto Brzezina</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:1.0625rem/1.6 "Noto Sans",Tahoma,sans-serif;color:#222;background:#fff}
+a{color:#8a1520}
+:focus-visible{outline:3px solid #14406b;outline-offset:2px}
+.pomin{position:absolute;left:0;top:0;padding:.5rem 1rem;background:#fff;clip-path:inset(50%)}
+.pomin:focus{clip-path:none;outline-offset:-4px}
+.gora{padding:1.2rem 4%;border-bottom:6px solid #8a1520}
+.gora p{margin:0;font-weight:700;font-size:1.3rem}
+.menu{background:#f2ecec;padding:.4rem 4%}
+.menu a{display:inline-block;padding:.35rem 0;margin-right:1.5rem}
+main{max-width:58rem;padding:1rem 4% 3rem}
+h1{line-height:1.25;font-size:1.8rem}
+h2{font-size:1.3rem}
+label{display:block;font-weight:700}
+input{font:inherit;padding:.5rem;border:2px solid #555;width:100%;max-width:22rem}
+button{font:inherit;padding:.6rem 1.3rem;border:0;background:#8a1520;color:#fff}
+footer{padding:1rem 4%;background:#222;color:#fff}
+.pole{margin-bottom:1.3rem}
+.pole p{margin:0 0 .3rem}
+#odp{font-weight:700}
+</style>
+</head>
+<body>
+<a class="pomin" href="#tresc">Przejdź do treści</a>
+<header class="gora"><p>Miasto Brzezina</p></header>
+<nav class="menu" aria-label="Główne">
+  <a href="/sprawy">Załatw sprawę</a>
+  <a href="/urzad">Urząd</a>
+  <a href="/aktualnosci">Aktualności</a>
+</nav>
+<main id="tresc" tabindex="-1">
+<h1>Potwierdzenie zameldowania</h1>
+  <p>Zaświadczenie wyślemy pocztą w ciągu siedmiu dni. Jest bezpłatne, jeśli potrzebujesz go w sprawie szkoły lub pracy.</p>
+  <form id="wniosek" novalidate>
+    <div class="pole">
+      <label for="imie">Imię i nazwisko</label>
+      <input id="imie" name="imie" autocomplete="name">
+    </div>
+    <div class="pole">
+      <label for="numer">Numer PESEL</label>
+      <p id="numer-info">11 cyfr, zaczyna się od daty urodzenia. Znajdziesz go w dowodzie osobistym.</p>
+      <input id="numer" name="numer" inputmode="numeric" aria-describedby="numer-info">
+    </div>
+    <div class="pole">
+      <label for="ulica">Ulica i numer domu</label>
+      <input id="ulica" name="ulica" autocomplete="address-line1">
+    </div>
+    <button type="submit">Wyślij wniosek</button>
+    <p role="status" id="odp"></p>
+  </form>
+  <h2>Sprawa w imieniu innej osoby</h2>
+  <p>Potrzebne jest pełnomocnictwo. <a href="/sprawy/pelnomocnictwo">Pobierz wzór pełnomocnictwa</a></p>
+</main>
+<footer><p>Urząd Miasta Brzezina, Rynek 1. Czynne w dni robocze od 8.00 do 16.00.</p></footer>
+<script>
+document.getElementById('wniosek').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const odp = document.getElementById('odp');
+  const braki = [];
+  if (!document.getElementById('imie').value.trim()) braki.push('Wpisz imię i nazwisko.');
+  if (!/^\d{11}$/.test(document.getElementById('numer').value)) braki.push('W polu „' + document.querySelector('[for=numer]').textContent + '” wpisz 11 cyfr z dowodu osobistego.');
+  if (!document.getElementById('ulica').value.trim()) braki.push('Wpisz ulicę i numer domu.');
+  odp.textContent = braki.length ? braki.join(' ') : 'Dziękujemy. Wniosek został wysłany.';
+});
+</script>
+</body>
+</html>

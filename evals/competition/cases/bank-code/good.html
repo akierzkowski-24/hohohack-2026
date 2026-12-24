@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enter your sign-in code - Harbour Mutual</title>
+<style>
+*, *::before, *::after { box-sizing: border-box }
+html { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #1c2733; background: #eef2f6 }
+body { margin: 0; line-height: 1.5 }
+[hidden] { display: none !important }
+:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #b3400e }
+.bar { background: #12304f; color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center }
+.bar strong { font-size: 1.25rem }
+.bar a { color: #fff; padding: 6px 2px }
+.wrap { max-width: 720px; margin: 28px auto; padding: 24px; background: #fff; border-radius: 10px }
+h1 { margin-top: 0; font-size: 1.7rem }
+label { display: block; margin: 16px 0 4px; font-weight: 600 }
+input { width: 100%; max-width: 360px; padding: 10px; border: 1px solid #5c6b7a; border-radius: 6px; font: inherit; color: inherit; background: #fff }
+button { padding: 10px 20px; border: 0; border-radius: 6px; background: #12508c; color: #fff; font: inherit; font-weight: 600 }
+button.quiet { background: #fff; color: #12508c; border: 1px solid #12508c }
+.foot { max-width: 720px; margin: 0 auto 32px; padding: 0 24px; font-size: .95rem }
+.foot a { color: #12508c }
+#code { font-family: Consolas, monospace; font-size: 1.3rem; letter-spacing: .15em }
+.note { margin: 0 0 6px }
+#code + div { margin-top: 18px }
+#reply { font-weight: 600 }
+</style>
+</head>
+<body>
+<div id="site">
+<header class="bar">
+  <strong>Harbour Mutual</strong>
+  <nav aria-label="Online banking">
+    <a href="/accounts">Accounts</a>
+    <a href="/payments">Payments</a>
+    <a href="/cards">Cards</a>
+  </nav>
+</header>
+<main class="wrap">
+<h1>Enter your sign-in code</h1>
+  <p>We have sent an e-mail with a code of 8 letters and numbers to the address we have for you. The code works until you ask for a new one.</p>
+  <form id="signin" novalidate>
+    <label for="code">Sign-in code</label>
+    <p class="note" id="code-note">8 characters, for example K7RT-2MQX</p>
+    <input id="code" name="code" type="text" spellcheck="false" autocapitalize="characters" aria-describedby="code-note">
+    <div>
+      <button type="submit">Sign in</button>
+      <button type="button" class="quiet" id="again">Send a new code</button>
+    </div>
+    <p id="reply" role="status"></p>
+  </form>
+  <h2>No e-mail?</h2>
+  <p>Look in your spam folder first. If you have changed your address, <a href="/help/address">tell us the new one</a>.</p>
+</main>
+<footer class="foot">
+  <p>Harbour Mutual is a member-owned savings bank. <a href="/security">How we protect your account</a></p>
+</footer>
+</div>
+<script>
+const code = document.getElementById('code');
+const reply = document.getElementById('reply');
+document.getElementById('again').addEventListener('click', () => {
+  reply.textContent = 'We have sent you a new code.';
+});
+document.getElementById('signin').addEventListener('submit', (e) => {
+  e.preventDefault();
+  reply.textContent = code.value.replace(/[^a-z0-9]/gi, '').length === 8
+    ? 'Checking your code. This takes a few seconds.'
+    : 'The sign-in code must have 8 letters and numbers, for example K7RT-2MQX.';
+});
+</script>
+</body>
+</html>

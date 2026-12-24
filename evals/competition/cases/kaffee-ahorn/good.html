@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hausmischung Ahorn | Rösterei Ahorn</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; color: #2b1a12; background: #fff8ee; font-family: "Gill Sans", Calibri, sans-serif; font-size: 1.1rem; line-height: 1.5; }
+a { color: #7a2e0e; }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #2b1a12; outline-offset: 3px; }
+.shop-head { display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: baseline; padding: 1rem 5vw; border-bottom: 2px solid #2b1a12; }
+.shop-head .logo { font-size: 1.5rem; font-weight: 700; text-decoration: none; color: #2b1a12; }
+.shop-head nav a { display: inline-block; padding: .3rem 0; margin-right: 1.2rem; }
+main { padding: 1.5rem 5vw 3rem; max-width: 66rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin-top: 0; }
+.produkt { display: flex; flex-wrap: wrap; gap: 2rem; }
+.produkt > * { flex: 1 1 260px; min-width: 0; }
+.produkt img { max-width: 100%; height: auto; }
+.preis { font-size: 1.4rem; font-weight: 700; }
+select { font: inherit; padding: .5rem; border: 2px solid #6b5144; background: #fff; color: inherit; }
+.kauf { font: inherit; font-weight: 700; padding: .7rem 1.4rem; border: 0; border-radius: 8px; background: #7a2e0e; color: #fff; }
+footer { padding: 1rem 5vw; background: #2b1a12; color: #fff8ee; }
+.angaben { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.5rem; }
+.angaben dt { font-weight: 700; }
+.angaben dd { margin: 0; }
+</style>
+</head>
+<body>
+<header class="shop-head">
+  <a class="logo" href="/">Rösterei Ahorn</a>
+  <nav aria-label="Shop">
+    <a href="/kaffee">Kaffee</a>
+    <a href="/espresso">Espresso</a>
+    <a href="/zubehoer">Zubehör</a>
+  </nav>
+</header>
+<main>
+<h1>Hausmischung Ahorn</h1>
+  <div class="produkt">
+    <div><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22360%22 viewBox=%220 0 300 360%22%3E%3Crect width=%22300%22 height=%22360%22 fill=%22%23f1e2cc%22/%3E %3Cpath d=%22M70 70 H230 L245 330 H55Z%22 fill=%22%236b4226%22/%3E%3Cpath d=%22M70 70 L80 40 H220 L230 70Z%22 fill=%22%238a5a36%22/%3E%3Crect x=%2295%22 y=%22140%22 width=%22110%22 height=%22120%22 fill=%22%23fff8ee%22/%3E %3Cpath d=%22M150 155 L160 180 L182 172 L172 195 L190 206 L163 212 L166 232 L150 222 L134 232 L137 212 L110 206 L128 195 L118 172 L140 180Z%22 fill=%22%232f6b2f%22/%3E%3Crect x=%22148%22 y=%22222%22 width=%224%22 height=%2226%22 fill=%22%232f6b2f%22/%3E%3C/svg%3E" width="300" height="360" alt="Braune Kaffeetüte, auf dem weißen Etikett ein grünes Ahornblatt"></div>
+    <div>
+      <p>Unsere älteste Mischung: kräftig, wenig Säure, mit einem Hauch Karamell. Sie passt zu Milch und schmeckt auch kalt.</p>
+      <dl class="angaben">
+        <dt>Inhalt</dt><dd>500 Gramm</dd>
+        <dt>Bohnen</dt><dd>70 % Arabica, 30 % Robusta</dd>
+        <dt>Röstung</dt><dd>dunkel</dd>
+      </dl>
+      <p class="preis">16,40 €</p>
+      <button type="button" class="kauf" id="kaufen">In den Warenkorb</button>
+      <p role="status" id="info"></p>
+    </div>
+  </div>
+  <h2>Lagerung</h2>
+  <p>Kühl, trocken und gut verschlossen. Bitte nicht in den Kühlschrank stellen.</p>
+</main>
+<footer><p>Wir rösten jeden Mittwoch. Versand innerhalb von zwei Werktagen.</p></footer>
+<script>
+document.getElementById('kaufen').addEventListener('click', () => {
+  document.getElementById('info').textContent = 'Hausmischung Ahorn liegt im Warenkorb.';
+});
+</script>
+</body>
+</html>

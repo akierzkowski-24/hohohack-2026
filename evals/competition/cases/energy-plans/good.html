@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans · Brightgrid Energy</title>
+<style>
+* { box-sizing: border-box; }
+:root { --ink: #14213d; --brand: #0a6b62; --line: #5e6b85; }
+body { margin: 0; font: 16px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #f3f6fa; }
+[hidden] { display: none !important; }
+a { color: var(--brand); }
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid #a61b5b; outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; }
+.side { background: #fff; padding: 20px; border-right: 1px solid #c4ccd9; }
+.side strong { display: block; margin-bottom: 14px; font-size: 1.15rem; }
+.side a { display: block; padding: 8px 0; }
+.main { padding: 20px 28px 48px; }
+h1 { margin: 0 0 16px; font-size: 1.6rem; line-height: 1.25; }
+h2 { font-size: 1.15rem; }
+.panel { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; max-width: 760px; }
+button { font: inherit; padding: 9px 18px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand); color: #fff; }
+@media (max-width: 640px) { .app { display: block; } .side { border: 0; } .main { padding: 16px; } }
+#plan-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--line); }
+#plan-tabs button { background: #fff; color: var(--ink); border: 0; border-bottom: 5px solid #fff; border-radius: 0; }
+#plan-tabs button.on { border-bottom-color: var(--brand); font-weight: 700; }
+.plan { padding-top: 12px; }
+.plan strong { font-size: 1.4rem; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="side">
+    <strong>Brightgrid</strong>
+    <nav aria-label="Account">
+      <a href="/overview">Overview</a>
+      <a href="/usage">Usage</a>
+      <a href="/messages">Messages</a>
+      <a href="/plans">Plans</a>
+    </nav>
+  </header>
+  <main class="main">
+<h1>Plans</h1>
+    <div class="panel">
+      <div id="plan-tabs" role="tablist" aria-label="Electricity plans">
+        <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true" class="on">Fixed</button>
+        <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Night</button>
+        <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Solar</button>
+      </div>
+      <div class="plan" role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0">
+        <p><strong>14.2¢ per kWh</strong></p><p>The same price all day for 24 months. Best for steady use.</p>
+      </div>
+      <div class="plan" role="tabpanel" id="p2" aria-labelledby="t2" tabindex="0" hidden>
+        <p><strong>8.9¢ per kWh at night</strong></p><p>Between 10 pm and 6 am. During the day you pay 17.5¢.</p>
+      </div>
+      <div class="plan" role="tabpanel" id="p3" aria-labelledby="t3" tabindex="0" hidden>
+        <p><strong>6¢ back for each kWh</strong></p><p>Sell what your roof makes and buy the rest at 15.1¢.</p>
+      </div>
+    </div>
+    <p>Not sure? <a href="/plans/advice">Compare the plans with your own use</a>.</p>
+  </main>
+</div>
+<script>
+const tabs = [...document.querySelectorAll('#plan-tabs button')];
+function choose(next) {
+  tabs.forEach((tab) => {
+    const on = tab === next;
+    tab.setAttribute('aria-selected', String(on));
+    tab.classList.toggle('on', on);
+    tab.tabIndex = on ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+  });
+}
+tabs.forEach((tab, i) => {
+  tab.addEventListener('click', () => choose(tab));
+  tab.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = tabs[(i + step + tabs.length) % tabs.length];
+    choose(next);
+    next.focus();
+  });
+});
+</script>
+</body>
+</html>

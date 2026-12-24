@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katalog – Stadtbücherei Neuwalde</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; display: flex; flex-direction: column; min-height: 100vh; font: 1rem/1.6 Cambria, "Times New Roman", serif; color: #1e1e28; background: #fffdf8 }
+a { color: #6a2c10 }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #1f3f8f; outline-offset: 2px }
+.kopf { background: #1e1e28; color: #fffdf8; padding: 1.2rem 2rem }
+.kopf p { margin: 0; font-size: 1.5rem }
+.nav { padding: .5rem 2rem; border-bottom: 1px solid #a39b8b }
+.nav ol { display: flex; flex-wrap: wrap; gap: 0 2rem; margin: 0; padding: 0; list-style: none }
+.nav a { display: inline-block; padding: .4rem 0 }
+main { flex: 1; width: 100%; max-width: 56rem; margin: 0 auto; padding: 1.5rem 2rem }
+h1 { font-size: 2rem; line-height: 1.2; font-weight: 600 }
+h2 { font-size: 1.35rem }
+input { font: inherit; padding: .55rem; border: 1px solid #5d564a; background: #fff; color: inherit }
+button { font: inherit; border: 1px solid #1e1e28; background: #1e1e28; color: #fffdf8; padding: .55rem 1rem }
+footer { padding: 1rem 2rem; border-top: 1px solid #a39b8b }
+#suche { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end }
+#suche label { display: block; font-weight: 700 }
+#suche div { flex: 0 1 22rem; min-width: 0 }
+#suche input { width: 100% }
+#suche button { padding: .5rem .8rem; line-height: 0 }
+#suche svg { width: 26px; height: 26px; fill: none; stroke: #fffdf8; stroke-width: 2.5 }
+.neu li { margin-bottom: .6rem }
+</style>
+</head>
+<body>
+<header class="kopf"><p>Stadtbücherei Neuwalde</p></header>
+<nav class="nav" aria-label="Hauptmenü">
+  <ol>
+    <li><a href="/katalog">Katalog</a></li>
+    <li><a href="/veranstaltungen">Veranstaltungen</a></li>
+    <li><a href="/service">Service</a></li>
+  </ol>
+</nav>
+<main>
+<h1>Katalog</h1>
+  <form id="suche" role="search">
+    <div>
+      <label for="wort">Titel, Autorin oder Thema</label>
+      <input id="wort" name="wort" type="text">
+    </div>
+    <button type="submit" aria-label="Suchen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></button>
+  </form>
+  <p role="status" id="treffer"></p>
+  <h2>Neu im Regal</h2>
+  <ul class="neu">
+    <li><cite>Das Haus am Deich</cite>, Roman, 312 Seiten</li>
+    <li><cite>Brot ohne Eile</cite>, Kochbuch, 160 Seiten</li>
+    <li><cite>Käfer bestimmen</cite>, Sachbuch, 224 Seiten</li>
+  </ul>
+  <p>Sie finden ein Buch nicht? <a href="/service/wunsch">Schlagen Sie uns einen Titel vor</a>.</p>
+</main>
+<footer><p>Lindenplatz 3, geöffnet Dienstag bis Samstag von 10 bis 18 Uhr.</p></footer>
+<script>
+document.getElementById('suche').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const wort = document.getElementById('wort').value.trim();
+  document.getElementById('treffer').textContent = wort
+    ? 'Keine Treffer für „' + wort + '“. Prüfen Sie die Schreibweise.'
+    : 'Das Suchfeld ist leer. Geben Sie einen Titel, einen Namen oder ein Thema ein.';
+});
+</script>
+</body>
+</html>

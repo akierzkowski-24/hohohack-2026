@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose your seats · Overland Rail</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:1rem;line-height:1.5;color:#101820;background:#f7f7f4}
+[hidden]{display:none!important}
+a{color:#0b4f8a}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px dashed #101820;outline-offset:3px}
+.masthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;padding:1rem 2rem;background:#ffcf33}
+.masthead b{font-size:1.3rem}
+.masthead ul{display:flex;flex-wrap:wrap;gap:0 1.5rem;list-style:none;margin:0;padding:0}
+.masthead a{display:block;padding:.25rem 0;color:#101820}
+main{padding:1.5rem 2rem;max-width:70rem;margin:auto}
+h1{font-size:1.8rem;line-height:1.2;margin:.5rem 0 1rem}
+button{font:inherit;padding:.6rem 1.2rem;background:#101820;color:#fff;border:2px solid #101820;border-radius:2rem}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:700;padding:.5rem 0}
+th,td{text-align:left;padding:.5rem .6rem .5rem 0;border-bottom:1px solid #b9b9ad}
+footer{padding:1rem 2rem;border-top:1px solid #b9b9ad;max-width:70rem;margin:auto}
+fieldset{border:2px solid #101820;border-radius:.75rem;margin:0 0 1.25rem;padding:1rem 1.25rem;background:#fff}
+legend{font-weight:700;padding:0 .4rem}
+fieldset label{display:block;padding:.3rem 0}
+fieldset input{margin-right:.6rem;width:1.1rem;height:1.1rem;vertical-align:middle}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <b>Overland Rail</b>
+  <nav aria-label="Site"><ul>
+    <li><a href="/departures">Departures</a></li>
+    <li><a href="/tickets">Tickets</a></li>
+    <li><a href="/help">Help</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Choose your seats</h1>
+  <p>Milford to Easton Bay, Friday 5 June 2026, 08:12. Seats are included in the price.</p>
+  <form id="seats">
+    <fieldset>
+      <legend>Part of the train</legend>
+      <label><input type="radio" name="zone" value="quiet coach" checked>Quiet coach</label>
+      <label><input type="radio" name="zone" value="family coach">Family coach, with a play corner</label>
+      <label><input type="radio" name="zone" value="coach with café">Coach with café</label>
+    </fieldset>
+    <fieldset>
+      <legend>Place</legend>
+      <label><input type="radio" name="place" value="window" checked>Window</label>
+      <label><input type="radio" name="place" value="aisle">Aisle</label>
+      <label><input type="radio" name="place" value="table">At a table</label>
+    </fieldset>
+    <button type="submit">Save seats</button>
+    <p role="status" id="kept"></p>
+  </form>
+  <p>Travelling with a wheelchair or a pram? <a href="/help/assistance">Book help on the platform</a></p>
+</main>
+<footer><p>Overland Rail runs trains between 48 towns. Times are local.</p></footer>
+<script>
+document.getElementById('seats').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const choice = new FormData(e.target);
+  document.getElementById('kept').textContent = 'Saved: ' + choice.get('zone') + ', ' + choice.get('place') + ' seat.';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opłaty za konto – Bank Jodła</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; line-height: 1.5; color: #1a1a1a; background: #f4f6f3; }
+a { color: #0d5c3f; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #0d5c3f; outline-offset: 3px; }
+.naglowek { background: #fff; border-bottom: 1px solid #9aa79f; padding: 16px 28px; }
+.logo { font-size: 1.4rem; font-weight: 700; color: #0d5c3f; }
+.naglowek ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.naglowek li a { display: block; padding: 5px 0; }
+.tresc { max-width: 860px; margin: 24px auto; padding: 24px; background: #fff; }
+h1 { margin: 0 0 16px; font-size: 1.75rem; line-height: 1.25; }
+h2 { font-size: 1.25rem; }
+select, input { font: inherit; padding: 9px; border: 1px solid #55635b; background: #fff; color: #1a1a1a; }
+.przycisk { font: inherit; padding: 10px 20px; border: 0; background: #0d5c3f; color: #fff; }
+.stopka { max-width: 860px; margin: 0 auto; padding: 0 24px 24px; }
+table { border-collapse: collapse; width: 100%; }
+caption { text-align: left; padding-bottom: 8px; }
+th, td { padding: 9px 8px 9px 0; border-bottom: 1px solid #9aa79f; text-align: left; vertical-align: top; }
+th, .gl { font-weight: 700; color: #0d5c3f; }
+</style>
+</head>
+<body>
+<header class="naglowek">
+  <span class="logo">Bank Jodła</span>
+  <nav aria-label="Menu główne">
+    <ul>
+      <li><a href="/konta">Konta</a></li>
+      <li><a href="/karty">Karty</a></li>
+      <li><a href="/kursy">Kursy walut</a></li>
+      <li><a href="/pomoc">Pomoc</a></li>
+    </ul>
+  </nav>
+</header>
+<main class="tresc">
+<h1>Opłaty za konto</h1>
+  <p>Podajemy pełne kwoty, bez gwiazdek. Cennik obowiązuje od 1 stycznia 2026 roku.</p>
+  <table id="oplaty">
+    <caption>Opłaty w złotych</caption>
+    <thead>
+      <tr><th scope="col">Usługa</th><th scope="col">Konto Proste</th><th scope="col">Konto Plus</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Prowadzenie konta</th><td>0,00</td><td>12,00</td></tr>
+      <tr><th scope="row">Przelew internetowy</th><td>0,00</td><td>0,00</td></tr>
+      <tr><th scope="row">Przelew w oddziale</th><td>9,00</td><td>4,00</td></tr>
+      <tr><th scope="row">Wypłata z obcego bankomatu</th><td>6,00</td><td>0,00</td></tr>
+      <tr><th scope="row">Karta płatnicza</th><td>5,00</td><td>0,00</td></tr>
+    </tbody>
+  </table>
+  <h2>Kiedy nie pobieramy opłat</h2>
+  <p>Osoby do 26. roku życia nie płacą za kartę. <a href="/konta/mlodzi">Zobacz konto dla młodych</a></p>
+</main>
+<footer class="stopka">
+  <p>Bank Jodła, spółdzielnia. Infolinia czynna codziennie od 7.00 do 22.00.</p>
+</footer>
+</body>
+</html>

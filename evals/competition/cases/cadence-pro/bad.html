@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadence Pro — Voltaro</title>
+<style>
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:Helvetica,Arial,sans-serif;line-height:1.5;color:#16161d;background:#fff}
+[hidden]{display:none!important}
+a{color:#3730a3}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3730a3;outline-offset:2px}
+.hd{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:center;padding:14px 32px;background:#16161d;color:#fff}
+.hd a{color:#fff;display:inline-block;padding:4px 0;margin-right:20px}
+.hd a:focus-visible{outline-color:#ffd43b}
+.hd-name{font-weight:800;font-size:20px;letter-spacing:.04em}
+.pg{padding:20px 32px 48px;max-width:1040px;margin:0 auto}
+.pg h1{font-size:28px;line-height:1.25}
+.pg h2{font-size:20px}
+.f{margin:0 0 16px;max-width:380px}
+.f label{display:block;font-weight:700;margin-bottom:4px}
+.f input{width:100%;padding:10px;border:1px solid #6b6b7b;border-radius:4px;font:inherit}
+.go{display:inline-block;padding:11px 24px;border:0;border-radius:4px;background:#3730a3;color:#fff;font:inherit;font-weight:700}
+.ft{padding:20px 32px;background:#ececf3}
+.duo{display:flex;flex-wrap:wrap;gap:32px}
+.duo>div{flex:1 1 280px;min-width:0}
+.duo img{max-width:100%;height:auto}
+.eur{font-size:24px;font-weight:800;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="hd" role="banner">
+  <div class="hd-name">Voltaro</div>
+  <div role="navigation" aria-label="Departments">
+    <a href="/audio">Audio</a><a href="/computers">Computers</a><a href="/phones">Phones</a><a href="/account">Your account</a>
+  </div>
+</div>
+<div class="pg" role="main">
+<h1>Cadence Pro</h1>
+  <div class="duo">
+    <div><img id="photo" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22360%22 height=%22320%22 viewBox=%220 0 360 320%22%3E%3Crect width=%22360%22 height=%22320%22 fill=%22%23eeeef6%22/%3E %3Cpath d=%22M75 190 V165 A105 105 0 0 1 285 165 V190%22 fill=%22none%22 stroke=%22%2323233a%22 stroke-width=%2220%22 stroke-linecap=%22round%22/%3E %3Crect x=%2248%22 y=%22165%22 width=%2256%22 height=%22100%22 rx=%2224%22 fill=%22%23d8453b%22/%3E%3Crect x=%22256%22 y=%22165%22 width=%2256%22 height=%22100%22 rx=%2224%22 fill=%22%23d8453b%22/%3E %3Crect x=%2292%22 y=%22172%22 width=%2222%22 height=%2286%22 rx=%2210%22 fill=%22%2323233a%22/%3E%3Crect x=%22246%22 y=%22172%22 width=%2222%22 height=%2286%22 rx=%2210%22 fill=%22%2323233a%22/%3E%3C/svg%3E" width="360" height="320" alt="Black wireless keyboard with a number pad"></div>
+    <div>
+      <p>Thirty hours on one charge, and soft pads that you can replace yourself. Folds flat for travel.</p>
+      <ul>
+        <li>Weight: 240 g</li>
+        <li>Bluetooth 5.3 and cable</li>
+        <li>Microphone with wind filter</li>
+      </ul>
+      <p class="eur">€129</p>
+      <button type="button" class="go" id="buy">Add to basket</button>
+      <p role="status" id="ok"></p>
+    </div>
+  </div>
+  <h2>In the box</h2>
+  <p>Charging cable, audio cable and a cloth bag. <a href="/audio/cadence-pro/manual">Read the Cadence Pro manual</a></p>
+</div>
+
+<div class="ft" role="contentinfo">Voltaro Electronics. Free returns within 30 days.</div>
+<script>
+document.getElementById('buy').addEventListener('click', () => {
+  document.getElementById('ok').textContent = 'Cadence Pro is in your basket.';
+});
+</script>
+</body>
+</html>

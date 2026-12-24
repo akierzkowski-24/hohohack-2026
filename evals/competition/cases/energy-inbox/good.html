@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messages · Brightgrid Energy</title>
+<style>
+* { box-sizing: border-box; }
+:root { --ink: #14213d; --brand: #0a6b62; --line: #5e6b85; }
+body { margin: 0; font: 16px/1.5 Inter, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #f3f6fa; }
+[hidden] { display: none !important; }
+a { color: var(--brand); }
+a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid #a61b5b; outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100vh; }
+.side { background: #fff; padding: 20px; border-right: 1px solid #c4ccd9; }
+.side strong { display: block; margin-bottom: 14px; font-size: 1.15rem; }
+.side a { display: block; padding: 8px 0; }
+.main { padding: 20px 28px 48px; }
+h1 { margin: 0 0 16px; font-size: 1.6rem; line-height: 1.25; }
+h2 { font-size: 1.15rem; }
+.panel { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; max-width: 760px; }
+button { font: inherit; padding: 9px 18px; border: 1px solid var(--brand); border-radius: 8px; background: var(--brand); color: #fff; }
+@media (max-width: 640px) { .app { display: block; } .side { border: 0; } .main { padding: 16px; } }
+#letters { list-style: none; margin: 0; padding: 0; }
+#letters li { padding: 14px 0; border-top: 1px solid #c4ccd9; }
+#letters h2 { margin: 0; font-size: 1.05rem; }
+#letters p { margin: 4px 0 0; }
+.find label { display: block; font-weight: 600; margin-bottom: 4px; }
+.find input { width: 100%; max-width: 320px; padding: 9px; font: inherit; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="side">
+    <strong>Brightgrid</strong>
+    <nav aria-label="Account">
+      <a href="/overview">Overview</a>
+      <a href="/usage">Usage</a>
+      <a href="/messages">Messages</a>
+      <a href="/plans">Plans</a>
+    </nav>
+  </header>
+  <main class="main">
+<h1>Messages</h1>
+    <div class="panel find">
+      <label for="q">Search messages</label>
+      <input id="q" type="search">
+    </div>
+    <div class="panel">
+      <p>Press Alt + A to archive the newest message.</p>
+      <p role="status" id="news"></p>
+      <ul id="letters">
+        <li><h2>Your May bill is ready</h2><p>You used 268 kWh. We will take the payment on 14 June.</p></li>
+        <li><h2>Planned work on Alder Street</h2><p>Power will be off on 9 June between 10 am and noon.</p></li>
+        <li><h2>Meter reading received</h2><p>Thank you. Your reading of 48,210 has been saved.</p></li>
+      </ul>
+    </div>
+  </main>
+</div>
+<script>
+const letters = document.getElementById('letters');
+const news = document.getElementById('news');
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input')) return;
+  if (!e.altKey || e.code !== 'KeyA') return;
+  e.preventDefault();
+  const first = letters.querySelector('li');
+  if (!first) return;
+  news.textContent = 'Archived: ' + first.querySelector('h2').textContent;
+  first.remove();
+});
+document.getElementById('q').addEventListener('input', (e) => {
+  const text = e.target.value.toLowerCase();
+  let shown = 0;
+  for (const li of letters.children) {
+    li.hidden = !li.textContent.toLowerCase().includes(text);
+    if (!li.hidden) shown++;
+  }
+  news.textContent = shown + (shown === 1 ? ' message' : ' messages');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eye department – Northside Clinic</title>
+<style>
+* { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #1f2a30; font: 17px/1.6 Verdana, Geneva, sans-serif; }
+  a { color: #00587a; }
+  :focus-visible { outline: 3px solid #8a1c4a; outline-offset: 3px; }
+  .to-main { display: block; position: absolute; top: -100px; left: 0; background: #1f2a30; color: #fff; padding: 12px; }
+  .to-main:focus { top: 0; outline-offset: -6px; outline-color: #fff; }
+  .head { background: #e3f1f5; padding: 18px 5%; }
+  .head p { margin: 0; font-size: 1.3em; font-weight: 700; }
+  .head nav a { display: inline-block; margin-right: 22px; padding: 6px 0; }
+  main { padding: 10px 5% 40px; max-width: 1100px; }
+  h1 { font-size: 1.7em; line-height: 1.25; }
+  h2 { font-size: 1.25em; }
+  label { display: block; font-weight: 700; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 9px; border: 2px solid #5a6b73; border-radius: 3px; font: inherit; background: #fff; color: #1f2a30; }
+  button { padding: 11px 22px; border: 0; border-radius: 3px; background: #00587a; color: #fff; font: inherit; }
+  .field { margin: 0 0 18px; max-width: 420px; }
+  .hint { margin: 0 0 4px; font-size: .9em; }
+  footer { border-top: 1px solid #aabbc2; padding: 16px 5%; }
+.reach { display: flex; gap: 16px; padding: 0; list-style: none; }
+  .reach a { display: block; width: 52px; height: 52px; padding: 10px; border: 2px solid #00587a; border-radius: 50%; }
+  .reach svg { display: block; width: 28px; height: 28px; fill: none; stroke: #00587a; stroke-width: 2; }
+  .team li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<a class="to-main" href="#main">Skip to main content</a>
+<header class="head">
+  <p>Northside Clinic</p>
+  <nav aria-label="Main">
+    <a href="/appointments">Appointments</a>
+    <a href="/doctors">Doctors</a>
+    <a href="/visiting">Visiting us</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+<h1>Eye department</h1>
+  <p>We test eyesight, treat infections and look after people with glaucoma or cataracts. You need a letter from your doctor for the first visit.</p>
+  <h2>Contact</h2>
+  <ul class="reach">
+    <li><a href="tel:+445550100" aria-label="Phone the eye department"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l4 5-2 3c1 2 3 4 5 5l3-2 5 4-3 3C11 21 3 13 3 6z"/></svg></a></li>
+    <li><a id="mail-link" href="mailto:eyes@northside.example" aria-label="Print this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 5l10 8L22 5"/></svg></a></li>
+  </ul>
+  <h2>Our team</h2>
+  <ul class="team">
+    <li>Dr Hana Brandt, head of department</li>
+    <li>Dr Luis Ferreira, children's eye care</li>
+    <li>Nurse Joan Whitlock, eye tests</li>
+  </ul>
+  <h2>On the day</h2>
+  <p>Bring your glasses. We may use drops that make your sight blurry for some hours, so please do not drive home.</p>
+</main>
+<footer>
+  <p>Northside Clinic, 14 Orchard Road. In an emergency call 112.</p>
+</footer>
+</body>
+</html>

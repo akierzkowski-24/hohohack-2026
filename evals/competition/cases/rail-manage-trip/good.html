@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip OR-2291 · Overland Rail</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:1rem;line-height:1.5;color:#101820;background:#f7f7f4}
+[hidden]{display:none!important}
+a{color:#0b4f8a}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px dashed #101820;outline-offset:3px}
+.masthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;padding:1rem 2rem;background:#ffcf33}
+.masthead b{font-size:1.3rem}
+.masthead ul{display:flex;flex-wrap:wrap;gap:0 1.5rem;list-style:none;margin:0;padding:0}
+.masthead a{display:block;padding:.25rem 0;color:#101820}
+main{padding:1.5rem 2rem;max-width:70rem;margin:auto}
+h1{font-size:1.8rem;line-height:1.2;margin:.5rem 0 1rem}
+button{font:inherit;padding:.6rem 1.2rem;background:#101820;color:#fff;border:2px solid #101820;border-radius:2rem}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:700;padding:.5rem 0}
+th,td{text-align:left;padding:.5rem .6rem .5rem 0;border-bottom:1px solid #b9b9ad}
+footer{padding:1rem 2rem;border-top:1px solid #b9b9ad;max-width:70rem;margin:auto}
+.trip{background:#fff;border-left:8px solid #ffcf33;padding:1rem 1.5rem;margin-bottom:1.5rem}
+.trip dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1.5rem;margin:0}
+.trip dt{font-weight:700}
+.trip dd{margin:0}
+#trip-menu{display:inline-block;position:relative}
+#trip-links{position:absolute;top:100%;left:0;z-index:2;margin:0;padding:.5rem 0;min-width:15rem;list-style:none;background:#fff;border:2px solid #101820}
+#trip-links a{display:block;padding:.5rem 1rem}
+.room{min-height:14rem}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <b>Overland Rail</b>
+  <nav aria-label="Site"><ul>
+    <li><a href="/departures">Departures</a></li>
+    <li><a href="/tickets">Tickets</a></li>
+    <li><a href="/help">Help</a></li>
+  </ul></nav>
+</header>
+<main>
+<h1>Trip OR-2291</h1>
+  <section class="trip" aria-labelledby="out">
+    <h2 id="out">Milford to Easton Bay</h2>
+    <dl>
+      <dt>Date</dt><dd>Friday 5 June 2026</dd>
+      <dt>Leaves</dt><dd>08:12, platform 2</dd>
+      <dt>Arrives</dt><dd>10:47</dd>
+      <dt>Seats</dt><dd>Coach C, seats 41 and 42</dd>
+    </dl>
+  </section>
+  <div class="room">
+    <div id="trip-menu">
+      <button type="button" aria-expanded="false" aria-controls="trip-links">Manage trip</button>
+      <ul id="trip-links" hidden>
+        <li><a href="/trip/seats">Change seats</a></li>
+        <li><a href="/trip/date">Move to another date</a></li>
+        <li><a href="/trip/refund">Ask for a refund</a></li>
+      </ul>
+    </div>
+  </div>
+</main>
+<footer><p>Overland Rail runs trains between 48 towns. Times are local.</p></footer>
+<script>
+const menu = document.getElementById('trip-menu');
+const opener = menu.querySelector('button');
+const links = document.getElementById('trip-links');
+function show(open) {
+  links.hidden = !open;
+  opener.setAttribute('aria-expanded', String(open));
+}
+opener.addEventListener('click', () => show(links.hidden));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !links.hidden) {
+    if (links.contains(document.activeElement)) opener.focus();
+    show(false);
+  }
+});
+</script>
+</body>
+</html>

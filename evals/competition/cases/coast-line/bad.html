@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Coast Line · Overland Rail</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:1rem;line-height:1.5;color:#101820;background:#f7f7f4}
+[hidden]{display:none!important}
+a{color:#0b4f8a}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px dashed #101820;outline-offset:3px}
+.masthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;padding:1rem 2rem;background:#ffcf33}
+.masthead b{font-size:1.3rem}
+.masthead ul{display:flex;flex-wrap:wrap;gap:0 1.5rem;list-style:none;margin:0;padding:0}
+.masthead a{display:block;padding:.25rem 0;color:#101820}
+main{padding:1.5rem 2rem;max-width:70rem;margin:auto}
+h1{font-size:1.8rem;line-height:1.2;margin:.5rem 0 1rem}
+button{font:inherit;padding:.6rem 1.2rem;background:#101820;color:#fff;border:2px solid #101820;border-radius:2rem}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:700;padding:.5rem 0}
+th,td{text-align:left;padding:.5rem .6rem .5rem 0;border-bottom:1px solid #b9b9ad}
+footer{padding:1rem 2rem;border-top:1px solid #b9b9ad;max-width:70rem;margin:auto}
+.view{display:flex;align-items:center;min-height:22rem;padding:1.5rem;background:#cfe6f3 url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 420%22 preserveAspectRatio=%22xMidYMid slice%22%3E %3Crect width=%221200%22 height=%22420%22 fill=%22%23cfe6f3%22/%3E%3Ccircle cx=%22960%22 cy=%2290%22 r=%2246%22 fill=%22%23fff3b8%22/%3E %3Cpath d=%22M0 250 Q200 180 420 240 T820 220 T1200 250 V420 H0Z%22 fill=%22%23b9d8c0%22/%3E%3Cpath d=%22M0 330 Q300 290 620 330 T1200 320 V420 H0Z%22 fill=%22%23a9d3e6%22/%3E %3Cpath d=%22M0 300 H1200%22 stroke=%22%23e8efe9%22 stroke-width=%2210%22/%3E%3C/svg%3E") center/cover}
+#intro{max-width:34rem;padding:1.25rem 1.5rem;color:#fff}
+#intro h1{margin:0 0 .5rem}
+#intro p{margin:0;font-size:1.1rem}
+.stops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1.5rem;margin-top:1.5rem}
+.stops h2{margin:0;font-size:1.2rem}
+.stops p{margin:.25rem 0}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <b>Overland Rail</b>
+  <nav aria-label="Site"><ul>
+    <li><a href="/departures">Departures</a></li>
+    <li><a href="/tickets">Tickets</a></li>
+    <li><a href="/help">Help</a></li>
+  </ul></nav>
+</header>
+<main>
+<div class="view">
+    <div id="intro">
+      <h1>The Coast Line</h1>
+      <p>Two hours of cliffs, harbours and small stations. Sit on the left when you travel north.</p>
+    </div>
+  </div>
+  <div class="stops">
+    <section><h2>Port Selby</h2><p>Fish market from 6 am. The beach is five minutes from the station.</p></section>
+    <section><h2>Gull Point</h2><p>A request stop. Tell the guard if you want to get off here.</p></section>
+    <section><h2>Easton Bay</h2><p>End of the line. The ferry to the islands leaves from the pier.</p></section>
+  </div>
+  <p>Day tickets cost €24 and are valid on all trains. <a href="/tickets/coast">Buy a Coast Line day ticket</a></p>
+  <h2>Before you travel</h2>
+  <ul>
+    <li>Trains run every two hours from 7 am.</li>
+    <li>There is no café on board, so bring something to eat.</li>
+  </ul>
+</main>
+<footer><p>Overland Rail runs trains between 48 towns. Times are local.</p></footer>
+</body>
+</html>

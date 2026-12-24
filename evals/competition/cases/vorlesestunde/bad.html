@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorlesestunde für Kinder – Stadtbücherei Neuwalde</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; display: flex; flex-direction: column; min-height: 100vh; font: 1rem/1.6 Cambria, "Times New Roman", serif; color: #1e1e28; background: #fffdf8 }
+a { color: #6a2c10 }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #1f3f8f; outline-offset: 2px }
+.kopf { background: #1e1e28; color: #fffdf8; padding: 1.2rem 2rem }
+.kopf p { margin: 0; font-size: 1.5rem }
+.nav { padding: .5rem 2rem; border-bottom: 1px solid #a39b8b }
+.nav ol { display: flex; flex-wrap: wrap; gap: 0 2rem; margin: 0; padding: 0; list-style: none }
+.nav a { display: inline-block; padding: .4rem 0 }
+main { flex: 1; width: 100%; max-width: 56rem; margin: 0 auto; padding: 1.5rem 2rem }
+h1 { font-size: 2rem; line-height: 1.2; font-weight: 600 }
+h2 { font-size: 1.35rem }
+input { font: inherit; padding: .55rem; border: 1px solid #5d564a; background: #fff; color: inherit }
+button { font: inherit; border: 1px solid #1e1e28; background: #1e1e28; color: #fffdf8; padding: .55rem 1rem }
+footer { padding: 1rem 2rem; border-top: 1px solid #a39b8b }
+.termine { padding: 0; list-style: none }
+.termine li { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .8rem 0; border-bottom: 1px solid #a39b8b }
+.termine time { font-weight: 700; min-width: 10rem }
+</style>
+</head>
+<body>
+<header class="kopf"><p>Stadtbücherei Neuwalde</p></header>
+<nav class="nav" aria-label="Hauptmenü">
+  <ol>
+    <li><a href="/katalog">Katalog</a></li>
+    <li><a href="/veranstaltungen">Veranstaltungen</a></li>
+    <li><a href="/service">Service</a></li>
+  </ol>
+</nav>
+<main>
+<h1>Vorlesestunde für Kinder</h1>
+  <p>Jeden Mittwoch lesen wir im Märchenzimmer Geschichten vor. Kinder ab vier Jahren sind herzlich willkommen, Eltern dürfen gern bleiben.</p>
+  <h2>Termine im Juni</h2>
+  <ul class="termine">
+    <li><time datetime="2026-06-03T15:30">3. Juni, 15.30 Uhr</time> <span>Der Bär, der nicht schlafen wollte</span></li>
+    <li><time datetime="2026-06-10T15:30">10. Juni, 15.30 Uhr</time> <span>Lottes Reise zum Leuchtturm</span></li>
+    <li><time datetime="2026-06-17T15:30">17. Juni, 15.30 Uhr</time> <span>Drei Mäuse und ein Käse</span></li>
+    <li><time datetime="2026-06-24T15:30">24. Juni, 15.30 Uhr</time> <span>Das Fest im Apfelbaum</span></li>
+  </ul>
+  <h2>Anmeldung</h2>
+  <p>Eine Anmeldung ist nicht nötig. Gruppen ab sechs Kindern bitten wir, vorher <a href="/service/kontakt">mit uns zu sprechen</a>.</p>
+  <h2>Mitlesen</h2>
+  <p>Wir suchen Menschen, die gern vorlesen. Eine Stunde im Monat hilft uns schon sehr.</p>
+  <ul>
+    <li>Sie wählen die Geschichte selbst aus.</li>
+    <li>Wir üben vorher einmal gemeinsam.</li>
+    <li>Der Büchereiausweis ist für Vorleser kostenlos.</li>
+  </ul>
+  <p>Schreiben Sie uns oder kommen Sie nach einer Vorlesestunde einfach zu uns.</p>
+</main>
+<footer><p>Lindenplatz 3, geöffnet Dienstag bis Samstag von 10 bis 18 Uhr.</p></footer>
+</body>
+</html>

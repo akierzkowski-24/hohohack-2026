@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Powiadomienia – Bank Jodła</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; line-height: 1.5; color: #1a1a1a; background: #f4f6f3; }
+a { color: #0d5c3f; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #0d5c3f; outline-offset: 3px; }
+.naglowek { background: #fff; border-bottom: 1px solid #9aa79f; padding: 16px 28px; }
+.logo { font-size: 1.4rem; font-weight: 700; color: #0d5c3f; }
+.naglowek ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.naglowek li a { display: block; padding: 5px 0; }
+.tresc { max-width: 860px; margin: 24px auto; padding: 24px; background: #fff; }
+h1 { margin: 0 0 16px; font-size: 1.75rem; line-height: 1.25; }
+h2 { font-size: 1.25rem; }
+select, input { font: inherit; padding: 9px; border: 1px solid #55635b; background: #fff; color: #1a1a1a; }
+.przycisk { font: inherit; padding: 10px 20px; border: 0; background: #0d5c3f; color: #fff; }
+.stopka { max-width: 860px; margin: 0 auto; padding: 0 24px 24px; }
+.wiersz { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; padding: 16px 0; border-bottom: 1px solid #9aa79f; }
+.wiersz > :first-child { flex: 1 1 11rem; min-width: 0; margin: 0; }
+#sms { flex: none; position: relative; width: 60px; height: 32px; padding: 0; border: 2px solid #55635b; border-radius: 16px; background: #fff; }
+#sms::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: #55635b; }
+#sms.wl { background: #0d5c3f; border-color: #0d5c3f; }
+#sms.wl::after { left: 32px; background: #fff; }
+</style>
+</head>
+<body>
+<header class="naglowek">
+  <span class="logo">Bank Jodła</span>
+  <nav aria-label="Menu główne">
+    <ul>
+      <li><a href="/konta">Konta</a></li>
+      <li><a href="/karty">Karty</a></li>
+      <li><a href="/kursy">Kursy walut</a></li>
+      <li><a href="/pomoc">Pomoc</a></li>
+    </ul>
+  </nav>
+</header>
+<main class="tresc">
+<h1>Powiadomienia</h1>
+  <p>Wybierz, o czym mamy Cię informować. Zmiany zapisują się od razu.</p>
+  <div class="wiersz">
+    <p id="sms-opis"><strong>SMS o każdej płatności kartą</strong><br>Bezpłatnie, na numer zapisany w banku</p>
+    <button type="button" id="sms" role="switch" aria-checked="false" aria-labelledby="sms-opis"></button>
+  </div>
+  <div class="wiersz">
+    <label for="raport"><strong>Podsumowanie wydatków e-mailem</strong></label>
+    <select id="raport">
+      <option>Nigdy</option>
+      <option>Co tydzień</option>
+      <option>Co miesiąc</option>
+    </select>
+  </div>
+  <h2>Wiadomości o bezpieczeństwie</h2>
+  <p>Ostrzeżenia o podejrzanych transakcjach wysyłamy zawsze. <a href="/bezpieczenstwo">Jak rozpoznać oszustwo</a></p>
+</main>
+<footer class="stopka">
+  <p>Bank Jodła, spółdzielnia. Infolinia czynna codziennie od 7.00 do 22.00.</p>
+</footer>
+<script>
+const sms = document.getElementById('sms');
+let wlaczone = false;
+sms.addEventListener('click', () => {
+  wlaczone = !wlaczone;
+  sms.classList.toggle('wl', wlaczone);
+});
+</script>
+</body>
+</html>

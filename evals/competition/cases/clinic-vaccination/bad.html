@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a flu vaccination – Northside Clinic</title>
+<style>
+* { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #1f2a30; font: 17px/1.6 Verdana, Geneva, sans-serif; }
+  a { color: #00587a; }
+  :focus-visible { outline: 3px solid #8a1c4a; outline-offset: 3px; }
+  .to-main { display: block; position: absolute; top: -100px; left: 0; background: #1f2a30; color: #fff; padding: 12px; }
+  .to-main:focus { top: 0; outline-offset: -6px; outline-color: #fff; }
+  .head { background: #e3f1f5; padding: 18px 5%; }
+  .head p { margin: 0; font-size: 1.3em; font-weight: 700; }
+  .head nav a { display: inline-block; margin-right: 22px; padding: 6px 0; }
+  main { padding: 10px 5% 40px; max-width: 1100px; }
+  h1 { font-size: 1.7em; line-height: 1.25; }
+  h2 { font-size: 1.25em; }
+  label { display: block; font-weight: 700; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 9px; border: 2px solid #5a6b73; border-radius: 3px; font: inherit; background: #fff; color: #1f2a30; }
+  button { padding: 11px 22px; border: 0; border-radius: 3px; background: #00587a; color: #fff; font: inherit; }
+  .field { margin: 0 0 18px; max-width: 420px; }
+  .hint { margin: 0 0 4px; font-size: .9em; }
+  footer { border-top: 1px solid #aabbc2; padding: 16px 5%; }
+#jab { width: 960px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; }
+  #jab .last { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<a class="to-main" href="#main">Skip to main content</a>
+<header class="head">
+  <p>Northside Clinic</p>
+  <nav aria-label="Main">
+    <a href="/appointments">Appointments</a>
+    <a href="/doctors">Doctors</a>
+    <a href="/visiting">Visiting us</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+<h1>Book a flu vaccination</h1>
+  <p>Vaccinations are given by our nurses on weekday afternoons. The visit takes about ten minutes, and you can go home right after it.</p>
+  <form id="jab">
+    <div class="field">
+      <label for="first">First name</label>
+      <input id="first" autocomplete="given-name">
+    </div>
+    <div class="field">
+      <label for="last">Last name</label>
+      <input id="last" autocomplete="family-name">
+    </div>
+    <div class="field">
+      <label for="mail">E-mail address</label>
+      <input id="mail" type="email" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="day">Day</label>
+      <select id="day"><option>Monday 5 October</option><option>Tuesday 6 October</option><option>Thursday 8 October</option></select>
+    </div>
+    <div class="field">
+      <label for="hour">Time</label>
+      <select id="hour"><option>13:00</option><option>14:00</option><option>15:30</option></select>
+    </div>
+    <div class="field">
+      <label for="who">Vaccination for</label>
+      <select id="who"><option>An adult</option><option>A child over 6</option></select>
+    </div>
+    <div class="last">
+      <button type="submit">Book vaccination</button>
+      <p role="status" id="booked"></p>
+    </div>
+  </form>
+</main>
+<footer>
+  <p>Northside Clinic, 14 Orchard Road. In an emergency call 112.</p>
+</footer>
+<script>
+document.getElementById('jab').addEventListener('submit', (e) => {
+  e.preventDefault();
+  document.getElementById('booked').textContent = 'Booked: ' + document.getElementById('day').value + ', ' + document.getElementById('hour').value;
+});
+</script>
+</body>
+</html>

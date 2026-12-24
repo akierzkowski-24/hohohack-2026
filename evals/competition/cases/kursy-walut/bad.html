@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kursy walut – Bank Jodła</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; line-height: 1.5; color: #1a1a1a; background: #f4f6f3; }
+a { color: #0d5c3f; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #0d5c3f; outline-offset: 3px; }
+.naglowek { background: #fff; border-bottom: 1px solid #9aa79f; padding: 16px 28px; }
+.logo { font-size: 1.4rem; font-weight: 700; color: #0d5c3f; }
+.naglowek ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.naglowek li a { display: block; padding: 5px 0; }
+.tresc { max-width: 860px; margin: 24px auto; padding: 24px; background: #fff; }
+h1 { margin: 0 0 16px; font-size: 1.75rem; line-height: 1.25; }
+h2 { font-size: 1.25rem; }
+select, input { font: inherit; padding: 9px; border: 1px solid #55635b; background: #fff; color: #1a1a1a; }
+.przycisk { font: inherit; padding: 10px 20px; border: 0; background: #0d5c3f; color: #fff; }
+.stopka { max-width: 860px; margin: 0 auto; padding: 0 24px 24px; }
+.wybor { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 24px; }
+.wybor label { display: block; font-weight: 700; margin-bottom: 4px; }
+.kurs { border-left: 6px solid #0d5c3f; padding: 8px 16px; font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<header class="naglowek">
+  <span class="logo">Bank Jodła</span>
+  <nav aria-label="Menu główne">
+    <ul>
+      <li><a href="/konta">Konta</a></li>
+      <li><a href="/karty">Karty</a></li>
+      <li><a href="/kursy">Kursy walut</a></li>
+      <li><a href="/pomoc">Pomoc</a></li>
+    </ul>
+  </nav>
+</header>
+<main class="tresc">
+<h1>Kursy walut</h1>
+  <p>Kursy obowiązują w oddziałach i w bankowości internetowej. Aktualizujemy je w dni robocze o 8.00.</p>
+  <form class="wybor" method="get">
+    <div>
+      <label for="waluta">Waluta</label>
+      <select id="waluta" name="waluta">
+        <option value="EUR">Euro</option>
+        <option value="USD">Dolar amerykański</option>
+        <option value="GBP">Funt szterling</option>
+        <option value="CZK">Korona czeska</option>
+      </select>
+    </div>
+    <button type="submit" class="przycisk">Pokaż kurs</button>
+  </form>
+  <p class="kurs" id="kwota"></p>
+  <h2>Wymiana gotówki</h2>
+  <p>Kwoty powyżej 5000 zł prosimy zamawiać dzień wcześniej w <a href="/oddzialy">wybranym oddziale</a>.</p>
+</main>
+<footer class="stopka">
+  <p>Bank Jodła, spółdzielnia. Infolinia czynna codziennie od 7.00 do 22.00.</p>
+</footer>
+<script>
+const rates = { EUR: '4,31', USD: '3,98', GBP: '5,02', CZK: '0,17' };
+const list = document.getElementById('waluta');
+const asked = new URLSearchParams(location.search).get('waluta');
+if (asked in rates) list.value = asked;
+list.addEventListener('change', () => list.form.submit());
+document.getElementById('kwota').textContent = '1 ' + list.value + ' = ' + rates[list.value] + ' zł';
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New transfer - Harbour Mutual</title>
+<style>
+*, *::before, *::after { box-sizing: border-box }
+html { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #1c2733; background: #eef2f6 }
+body { margin: 0; line-height: 1.5 }
+[hidden] { display: none !important }
+:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #b3400e }
+.bar { background: #12304f; color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: center }
+.bar strong { font-size: 1.25rem }
+.bar a { color: #fff; padding: 6px 2px }
+.wrap { max-width: 720px; margin: 28px auto; padding: 24px; background: #fff; border-radius: 10px }
+h1 { margin-top: 0; font-size: 1.7rem }
+label { display: block; margin: 16px 0 4px; font-weight: 600 }
+input { width: 100%; max-width: 360px; padding: 10px; border: 1px solid #5c6b7a; border-radius: 6px; font: inherit; color: inherit; background: #fff }
+button { padding: 10px 20px; border: 0; border-radius: 6px; background: #12508c; color: #fff; font: inherit; font-weight: 600 }
+button.quiet { background: #fff; color: #12508c; border: 1px solid #12508c }
+.foot { max-width: 720px; margin: 0 auto 32px; padding: 0 24px; font-size: .95rem }
+.foot a { color: #12508c }
+#problems { font-weight: 600; color: #9b1c1c }
+#problems:not(:empty) { border-left: 5px solid #9b1c1c; padding: 8px 14px }
+.send { margin: 22px 0 }
+.hint { margin: 0 0 4px }
+</style>
+</head>
+<body>
+<div id="site">
+<header class="bar">
+  <strong>Harbour Mutual</strong>
+  <nav aria-label="Online banking">
+    <a href="/accounts">Accounts</a>
+    <a href="/payments">Payments</a>
+    <a href="/cards">Cards</a>
+  </nav>
+</header>
+<main class="wrap">
+<h1>New transfer</h1>
+  <p>From: Everyday account, balance €1,204.18</p>
+  <p id="problems" role="alert"></p>
+  <form id="transfer" novalidate>
+    <label for="to">Name of the person or company</label>
+    <input id="to" name="to" autocomplete="off">
+    <label for="iban">IBAN</label>
+    <p class="hint" id="iban-hint">Starts with two letters, for example DE</p>
+    <input id="iban" name="iban" autocomplete="off" aria-describedby="iban-hint">
+    <label for="amount">Amount in euros</label>
+    <input id="amount" name="amount" inputmode="decimal" autocomplete="off">
+    <label for="ref">Message (optional)</label>
+    <input id="ref" name="ref">
+    <div class="send"><button type="submit">Check transfer</button></div>
+    <p role="status" id="next"></p>
+  </form>
+  <p>Transfers sent before 3 pm arrive the same day. <a href="/payments/limits">Limits for transfers</a></p>
+</main>
+<footer class="foot">
+  <p>Harbour Mutual is a member-owned savings bank. <a href="/security">How we protect your account</a></p>
+</footer>
+</div>
+<script>
+const problems = document.getElementById('problems');
+const field = (id) => document.getElementById(id).value.trim();
+document.getElementById('transfer').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const found = [];
+  if (!field('to')) found.push('Name: enter who gets the money.');
+  if (!/^[A-Za-z]{2}[0-9A-Za-z ]{13,40}$/.test(field('iban'))) found.push('IBAN: enter two letters followed by at least 13 letters or numbers.');
+  if (!(Number(field('amount').replace(',', '.')) > 0)) found.push('Amount: enter a number above zero, for example 25.00.');
+  problems.textContent = found.join(' ');
+  document.getElementById('next').textContent = found.length ? '' : 'All good. Confirm the transfer in your phone app.';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headphones A to Z — Voltaro</title>
+<style>
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:Helvetica,Arial,sans-serif;line-height:1.5;color:#16161d;background:#fff}
+[hidden]{display:none!important}
+a{color:#3730a3}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3730a3;outline-offset:2px}
+.hd{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:center;padding:14px 32px;background:#16161d;color:#fff}
+.hd a{color:#fff;display:inline-block;padding:4px 0;margin-right:20px}
+.hd a:focus-visible{outline-color:#ffd43b}
+.hd-name{font-weight:800;font-size:20px;letter-spacing:.04em}
+.pg{padding:20px 32px 48px;max-width:1040px;margin:0 auto}
+.pg h1{font-size:28px;line-height:1.25}
+.pg h2{font-size:20px}
+.f{margin:0 0 16px;max-width:380px}
+.f label{display:block;font-weight:700;margin-bottom:4px}
+.f input{width:100%;padding:10px;border:1px solid #6b6b7b;border-radius:4px;font:inherit}
+.go{display:inline-block;padding:11px 24px;border:0;border-radius:4px;background:#3730a3;color:#fff;font:inherit;font-weight:700}
+.ft{padding:20px 32px;background:#ececf3}
+.pg{padding-bottom:170px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{border-bottom:1px solid #c9c9d4}
+.rows a{display:block;padding:9px 0}
+#compare-bar{position:fixed;left:0;right:0;bottom:0;height:116px;padding:16px 32px;background:#16161d;color:#fff;overflow:auto}
+#compare-bar p{margin:0 0 8px}
+#compare-bar button{padding:8px 18px;font:inherit;font-weight:700;border:0;border-radius:4px;background:#fff;color:#16161d}
+#compare-bar button:focus-visible{outline-color:#ffd43b}
+@media (max-width:600px),(max-height:480px){#compare-bar{position:static;height:auto}}
+</style>
+</head>
+<body>
+<div class="hd" role="banner">
+  <div class="hd-name">Voltaro</div>
+  <div role="navigation" aria-label="Departments">
+    <a href="/audio">Audio</a><a href="/computers">Computers</a><a href="/phones">Phones</a><a href="/account">Your account</a>
+  </div>
+</div>
+<div class="pg" role="main">
+<h1>Headphones A to Z</h1>
+  <p>Every model we stock. Prices include a two-year guarantee.</p>
+  <ul class="rows">
+    <li><a href="/audio/alto-100">Alto 100, €39</a></li>
+    <li><a href="/audio/alto-300">Alto 300, €46</a></li>
+    <li><a href="/audio/arc-mini">Arc Mini, €53</a></li>
+    <li><a href="/audio/arc-studio">Arc Studio, €60</a></li>
+    <li><a href="/audio/basalt">Basalt, €67</a></li>
+    <li><a href="/audio/brio-kids">Brio Kids, €74</a></li>
+    <li><a href="/audio/cadence">Cadence, €81</a></li>
+    <li><a href="/audio/cadence-pro">Cadence Pro, €88</a></li>
+    <li><a href="/audio/drift">Drift, €95</a></li>
+    <li><a href="/audio/echo-lite">Echo Lite, €102</a></li>
+    <li><a href="/audio/fjord">Fjord, €109</a></li>
+    <li><a href="/audio/halo-2">Halo 2, €116</a></li>
+    <li><a href="/audio/halo-max">Halo Max, €123</a></li>
+    <li><a href="/audio/iris">Iris, €130</a></li>
+    <li><a href="/audio/juno">Juno, €137</a></li>
+    <li><a href="/audio/kite">Kite, €144</a></li>
+    <li><a href="/audio/lumen">Lumen, €151</a></li>
+    <li><a href="/audio/meridian">Meridian, €158</a></li>
+    <li><a href="/audio/nimbus">Nimbus, €165</a></li>
+    <li><a href="/audio/nimbus-air">Nimbus Air, €172</a></li>
+    <li><a href="/audio/orbit">Orbit, €179</a></li>
+    <li><a href="/audio/pine">Pine, €186</a></li>
+    <li><a href="/audio/quill">Quill, €193</a></li>
+    <li><a href="/audio/ridge">Ridge, €200</a></li>
+    <li><a href="/audio/sonata">Sonata, €207</a></li>
+    <li><a href="/audio/tide">Tide, €214</a></li>
+    <li><a href="/audio/umbra">Umbra, €221</a></li>
+    <li><a href="/audio/vale">Vale, €228</a></li>
+    <li><a href="/audio/willow">Willow, €235</a></li>
+    <li><a href="/audio/zephyr">Zephyr, €242</a></li>
+  </ul>
+</div>
+<section id="compare-bar" aria-label="Compare">
+  <p id="compare-text" role="status">2 models chosen: Fjord and Iris</p>
+  <button type="button" id="clear">Clear choice</button>
+</section>
+<div class="ft" role="contentinfo">Voltaro Electronics. Free returns within 30 days.</div>
+<script>
+document.getElementById('clear').addEventListener('click', () => {
+  document.getElementById('compare-text').textContent = 'No models chosen';
+});
+</script>
+</body>
+</html>

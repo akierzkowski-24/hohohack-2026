@@ -1,6 +1,7 @@
 // Accessibility audit of any URL, zero AI: one report of what blocks people, grouped by WCAG criterion.
 //
 //   node contrib/e2e-to-be-accessible/audit.mjs <url> [more urls]   (npm run audit -- <url>)
+//   --deep        also use each page (keyboard, dialogs, forms, zoom, pixels; rules/*.mjs): 10-60 s more, and a list to check by hand
 //   --benchmark   also show which engine found what, on screen and in the JSON
 //   --self-test   check the audit on a small page with known defects
 //   PHONE=1 for a 390x844 portrait viewport, JSON=out.json to save every finding.
@@ -82,11 +83,11 @@ function merge(ours, axe) {
 
 const CRITERIA = {
   '1.1.1': 'Text alternatives', '1.2.1': 'Audio-only and video-only', '1.2.2': 'Captions', '1.3.1': 'Info and relationships', '1.3.4': 'Orientation',
-  '1.3.5': 'Input purpose', '1.4.1': 'Use of colour', '1.4.2': 'Audio control', '1.4.3': 'Contrast', '1.4.4': 'Resize text', '1.4.5': 'Images of text',
-  '1.4.10': 'Reflow', '1.4.12': 'Text spacing', '1.4.13': 'Content on hover or focus', '2.1.1': 'Keyboard', '2.1.4': 'Character key shortcuts',
-  '2.2.1': 'Timing adjustable', '2.2.2': 'Pause, stop, hide', '2.4.1': 'Bypass blocks', '2.4.2': 'Page titled', '2.4.3': 'Focus order', '2.4.4': 'Link purpose',
-  '2.4.6': 'Headings and labels', '2.4.7': 'Focus visible', '2.4.11': 'Focus not obscured', '2.5.3': 'Label in name', '2.5.8': 'Target size',
-  '3.1.1': 'Language of page', '3.1.2': 'Language of parts', '3.2.2': 'On input', '3.3.1': 'Error identification', '3.3.2': 'Labels or instructions',
+  '1.3.2': 'Meaningful sequence', '1.3.3': 'Sensory characteristics', '1.3.5': 'Input purpose', '1.4.1': 'Use of colour', '1.4.2': 'Audio control', '1.4.3': 'Contrast', '1.4.4': 'Resize text', '1.4.5': 'Images of text',
+  '1.4.10': 'Reflow', '1.4.11': 'Non-text contrast', '1.4.12': 'Text spacing', '1.4.13': 'Content on hover or focus', '2.1.1': 'Keyboard', '2.1.2': 'No keyboard trap', '2.1.4': 'Character key shortcuts',
+  '2.2.1': 'Timing adjustable', '2.2.2': 'Pause, stop, hide', '2.3.1': 'Three flashes', '2.4.1': 'Bypass blocks', '2.4.2': 'Page titled', '2.4.3': 'Focus order', '2.4.4': 'Link purpose',
+  '2.4.6': 'Headings and labels', '2.4.7': 'Focus visible', '2.4.11': 'Focus not obscured', '2.5.2': 'Pointer cancellation', '2.5.3': 'Label in name', '2.5.7': 'Dragging movements', '2.5.8': 'Target size',
+  '3.1.1': 'Language of page', '3.1.2': 'Language of parts', '3.2.1': 'On focus', '3.2.2': 'On input', '3.3.1': 'Error identification', '3.3.2': 'Labels or instructions', '3.3.3': 'Error suggestion',
   '3.3.7': 'Redundant entry', '3.3.8': 'Accessible authentication', '4.1.2': 'Name, role, value', '4.1.3': 'Status messages',
 };
 const criterion = (f) => f.wcag.split(', ')[0];
@@ -143,21 +144,58 @@ async function auditPage(page) {
   return { findings: [...merge(own.findings, axe), ...findings], complete: complete && own.complete };
 }
 
+// The rules in rules/*.mjs, which use the page: press keys, open dialogs, fill forms, zoom. Each rule that changes the page gets a fresh one.
+// Findings marked `review` need a person and never fail the audit.
+async function deepAudit(url, known) {
+  const rules = (await Promise.all(['behaviour', 'visual', 'content'].map((name) => import(new URL(`rules/${name}.mjs`, import.meta.url))))).flatMap((m) => m.rules);
+  const queue = [rules.filter((rule) => !rule.mutates), ...rules.filter((rule) => rule.mutates).map((rule) => [rule])];
+  const found = [];
+  let complete = true;
+  const worker = async () => {
+    for (let group = queue.shift(); group; group = queue.shift()) {
+      const context = await browser.newContext({ viewport, locale: 'en-GB', bypassCSP: true, serviceWorkers: 'block' }); // a service worker could send what the rules hold back
+      try {
+        const page = await context.newPage();
+        const response = await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
+        if (response?.status() >= 400) throw new Error(`HTTP ${response.status()}`);
+        await page.waitForTimeout(2_000);
+        for (const rule of group) {
+          const stop = new AbortController();
+          let timer;
+          try {
+            const list = await Promise.race([rule.run(page, { signal: stop.signal }), new Promise((_, late) => { timer = setTimeout(() => late(new Error('out of time')), 60_000); })]);
+            if (list.incomplete) complete = false;
+            found.push(...list.map((f) => ({ ...f, rule: f.rule ?? rule.id, wcag: String(f.wcag ?? rule.wcag), by: 'ours' })));
+          } catch { complete = false; } finally { clearTimeout(timer); stop.abort(); }
+        }
+      } catch { complete = false; } finally { await context.close(); }
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  const same = (a, b) => a.selector === b.selector && a.wcag.split(', ').some((c) => b.wcag.split(', ').includes(c));
+  const fresh = found.filter((f, i) => !known.some((k) => same(k, f)) && !found.slice(0, i).some((k) => k.certainty === f.certainty && same(k, f)));
+  return { fails: fresh.filter((f) => f.certainty === 'fail'), review: fresh.filter((f) => f.certainty === 'review'), complete };
+}
+
 const SELF_TEST = `<!doctype html><html lang=en><title>Self-test</title><style>button{padding:20px;margin:20px}</style><main><h1>A page with one defect of each kind</h1>
 <p>Some text so the page is not taken for an empty shell.</p><button></button><button></button><div onclick="0" style="cursor:pointer">Open</div><button aria-label="Submit order">Buy now</button><button aria-label="Gifts. See all">Gifts<br>See all</button>
 <iframe title="Cookies" srcdoc="<!doctype html><html lang=en><button style='padding:20px'></button>"></iframe></main>`;
+// A button for the mouse only: it takes focus, so only pressing its keys shows the defect.
+const DEEP_TEST = `<!doctype html><html lang=en><title>Opening hours</title><main><h1>Opening hours of the shop</h1><p>We are open on every working day of the week.</p>
+<div role=button tabindex=0 style="padding:20px;width:200px" onclick="document.querySelector('#more').hidden=false">Show holidays</div><p id=more hidden>Closed on 25 and 26 December.</p></main>`;
 const args = process.argv.slice(2);
-const selfTest = args.includes('--self-test'), benchmark = args.includes('--benchmark');
+const selfTest = args.includes('--self-test'), benchmark = args.includes('--benchmark'), deep = args.includes('--deep') || selfTest;
 // A long error page, and one that turns the browser away once before it lets it in, as a bot check does.
 const errors = selfTest && createServer((req, res) => {
+  if (req.url === '/deep') return res.writeHead(200, { 'content-type': 'text/html' }).end(DEEP_TEST);
   const letIn = req.url === '/check' && req.headers.cookie;
   res.writeHead(letIn ? 200 : 403, { 'content-type': 'text/html', 'set-cookie': 'ok=1' });
   res.end(`<!doctype html><html lang=en><title>Shop</title><main><h1>Shop</h1><p>${'The request could not be satisfied. '.repeat(40)}</p></main>${req.url === '/check' && !letIn ? '<script>location.reload()</script>' : ''}`);
 }).listen(0, '127.0.0.1');
 if (errors) await new Promise((done) => { errors.on('listening', done); });
 const local = errors && `http://127.0.0.1:${errors.address().port}`;
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`] : args.filter((arg) => !arg.startsWith('--'));
-if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--benchmark] | --self-test'); process.exit(2); }
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`] : args.filter((arg) => !arg.startsWith('--'));
+if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--benchmark] | --self-test'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const browser = await chromium.launch();
 const results = [];
@@ -175,9 +213,17 @@ try {
       const text = await page.evaluate(() => document.body?.innerText.trim() ?? '');
       const blocked = text.length < 1000 && /security check|just a moment|captcha|robot|access denied|can.t be reached|unusual traffic|verify you are/i.test(`${await page.title()} ${text}`);
       if (status >= 400 || text.length < 50 || blocked) throw new Error(`the page is a bot check, an error page or empty (HTTP ${status}, ${text.length} characters: ${JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 60))})`);
-      const { findings, complete } = await auditPage(page);
-      console.log(`\n== ${selfTest ? 'self-test' : url} (${await page.title()})\n${report(findings, complete)}`);
-      results.push({ url, title: await page.title(), viewport, complete, findings });
+      const title = await page.title();
+      let { findings, complete } = await auditPage(page), review;
+      if (deep && !url.startsWith('data:')) {
+        const more = await deepAudit(url, findings);
+        findings = [...findings, ...more.fails];
+        review = more.review;
+        complete &&= more.complete;
+      }
+      console.log(`\n== ${selfTest ? 'self-test' : url} (${title})\n${report(findings, complete)}`);
+      if (review?.length) console.log(`\n  To check by hand (${review.length}), not counted above:\n${review.slice(0, 10).map((f) => `    ${f.wcag} ${f.element} ${f.detail}\n      at ${f.selector}`).join('\n')}${review.length > 10 ? `\n    ... ${review.length - 10} more` : ''}`);
+      results.push({ url, title, viewport, complete, findings, ...(review && { review }) });
       if (selfTest) for (const f of findings) assert.equal(await (f.frame ? page.frameLocator(f.frame) : page).locator(f.selector).count(), 1, `${f.selector} finds one element`);
     } catch (err) {
       if (selfTest && url.startsWith('data:')) throw err;
@@ -192,6 +238,7 @@ if (selfTest) {
   assert.equal(got, 'axe label-content-name-mismatch, both name, both name, both name in iframe, ours keyboard', results[0].error);
   assert.match(results[1].error ?? 'audited', /HTTP 403/, 'an error page is not audited');
   assert.equal(results[2].error, undefined, 'a page behind a passed bot check is audited');
+  assert.ok(results[3].findings?.some((f) => f.wcag.includes('2.1.1')), 'the deep audit finds a button that ignores the keyboard');
   console.log('\nself-test OK');
   process.exit(0);
 }
@@ -208,7 +255,7 @@ const total = ['total', (r) => r.findings.length];
 if (benchmark) table([total, ['ours', count('ours')], ['both', count('both')], ['axe', count('axe')]]);
 else {
   if (results.length > 1) table([total]);
-  for (const r of results) r.findings = r.findings?.map(({ by, axeRule, ...finding }) => finding);
+  for (const r of results) for (const list of ['findings', 'review']) if (r[list]) r[list] = r[list].map(({ by, axeRule, ...finding }) => finding);
 }
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ date: new Date().toISOString(), results }, null, 2) + '\n');
 process.exitCode = results.some((r) => r.error || r.findings?.length) ? 1 : 0;

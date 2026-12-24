@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="86400">
+<title>Departures from Milford · Overland Rail</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:1rem;line-height:1.5;color:#101820;background:#f7f7f4}
+[hidden]{display:none!important}
+a{color:#0b4f8a}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px dashed #101820;outline-offset:3px}
+.masthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 2rem;padding:1rem 2rem;background:#ffcf33}
+.masthead b{font-size:1.3rem}
+.masthead ul{display:flex;flex-wrap:wrap;gap:0 1.5rem;list-style:none;margin:0;padding:0}
+.masthead a{display:block;padding:.25rem 0;color:#101820}
+main{padding:1.5rem 2rem;max-width:70rem;margin:auto}
+h1{font-size:1.8rem;line-height:1.2;margin:.5rem 0 1rem}
+button{font:inherit;padding:.6rem 1.2rem;background:#101820;color:#fff;border:2px solid #101820;border-radius:2rem}
+table{border-collapse:collapse;width:100%}
+caption{text-align:left;font-weight:700;padding:.5rem 0}
+th,td{text-align:left;padding:.5rem .6rem .5rem 0;border-bottom:1px solid #b9b9ad}
+footer{padding:1rem 2rem;border-top:1px solid #b9b9ad;max-width:70rem;margin:auto}
+.now{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
+td:first-child{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <b>Overland Rail</b>
+  <nav aria-label="Site"><ul>
+    <li><a href="/departures">Departures</a></li>
+    <li><a href="/tickets">Tickets</a></li>
+    <li><a href="/help">Help</a></li>
+  </ul></nav>
+</header>
+<main>
+<div class="now">
+    <h1>Departures from Milford</h1>
+    <button type="button" id="renew">Update times</button>
+  </div>
+  <table>
+    <caption>Friday 5 June, morning</caption>
+    <thead><tr><th scope="col">Time</th><th scope="col">To</th><th scope="col">Platform</th></tr></thead>
+    <tbody>
+      <tr><td>08:12</td><td>Easton Bay</td><td>2</td></tr>
+      <tr><td>08:25</td><td>Harrow Cross</td><td>1</td></tr>
+      <tr><td>08:40</td><td>Port Selby</td><td>4</td></tr>
+      <tr><td>08:55</td><td>Harrow Cross</td><td>1</td></tr>
+      <tr><td>09:12</td><td>Easton Bay</td><td>2</td></tr>
+      <tr><td>09:31</td><td>Linden Hill</td><td>3</td></tr>
+      <tr><td>09:40</td><td>Port Selby</td><td>4</td></tr>
+    </tbody>
+  </table>
+  <h2>Good to know</h2>
+  <p>Doors close one minute before departure. Bicycles travel in the last coach. <a href="/help/bikes">Rules for bicycles</a></p>
+</main>
+<footer><p>Overland Rail runs trains between 48 towns. Times are local.</p></footer>
+<script>
+document.getElementById('renew').addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>

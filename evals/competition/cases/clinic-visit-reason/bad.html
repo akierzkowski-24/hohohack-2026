@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask for an appointment – Northside Clinic</title>
+<style>
+* { box-sizing: border-box; }
+  body { margin: 0; background: #ffffff; color: #1f2a30; font: 17px/1.6 Verdana, Geneva, sans-serif; }
+  a { color: #00587a; }
+  :focus-visible { outline: 3px solid #8a1c4a; outline-offset: 3px; }
+  .to-main { display: block; position: absolute; top: -100px; left: 0; background: #1f2a30; color: #fff; padding: 12px; }
+  .to-main:focus { top: 0; outline-offset: -6px; outline-color: #fff; }
+  .head { background: #e3f1f5; padding: 18px 5%; }
+  .head p { margin: 0; font-size: 1.3em; font-weight: 700; }
+  .head nav a { display: inline-block; margin-right: 22px; padding: 6px 0; }
+  main { padding: 10px 5% 40px; max-width: 1100px; }
+  h1 { font-size: 1.7em; line-height: 1.25; }
+  h2 { font-size: 1.25em; }
+  label { display: block; font-weight: 700; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 9px; border: 2px solid #5a6b73; border-radius: 3px; font: inherit; background: #fff; color: #1f2a30; }
+  button { padding: 11px 22px; border: 0; border-radius: 3px; background: #00587a; color: #fff; font: inherit; }
+  .field { margin: 0 0 18px; max-width: 420px; }
+  .hint { margin: 0 0 4px; font-size: .9em; }
+  footer { border-top: 1px solid #aabbc2; padding: 16px 5%; }
+dialog { max-width: 28rem; border: 3px solid #00587a; border-radius: 6px; padding: 24px; color: #1f2a30; }
+  dialog::backdrop { background: rgba(0, 30, 45, .6); }
+  dialog h2 { margin-top: 0; }
+  textarea { min-height: 7em; }
+  .plain { background: #fff; color: #00587a; border: 2px solid #00587a; }
+</style>
+</head>
+<body>
+<a class="to-main" href="#main">Skip to main content</a>
+<header class="head">
+  <p>Northside Clinic</p>
+  <nav aria-label="Main">
+    <a href="/appointments">Appointments</a>
+    <a href="/doctors">Doctors</a>
+    <a href="/visiting">Visiting us</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+<h1>Ask for an appointment</h1>
+  <p>We will call you back within one working day to agree on a time.</p>
+  <p><button type="button" class="plain" id="about-video">About video visits</button></p>
+  <form id="ask">
+    <div class="field">
+      <label for="fullname">Full name</label>
+      <input id="fullname" name="fullname" autocomplete="name">
+    </div>
+    <div class="field">
+      <label for="tel">Phone number</label>
+      <input id="tel" name="tel" type="tel" autocomplete="tel">
+    </div>
+    <div class="field">
+      <label for="reason">Reason for your visit</label>
+      <textarea id="reason" name="reason"></textarea>
+    </div>
+    <button type="submit">Send request</button>
+    <p role="status" id="done"></p>
+  </form>
+  <dialog id="video" aria-labelledby="video-title">
+    <h2 id="video-title">Video visits</h2>
+    <p>Many problems can be solved in a ten-minute video call. You need a phone or a computer with a camera.</p>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+</main>
+<footer>
+  <p>Northside Clinic, 14 Orchard Road. In an emergency call 112.</p>
+</footer>
+<script>
+const video = document.getElementById('video');
+document.getElementById('about-video').addEventListener('click', () => video.showModal());
+document.getElementById('reason').addEventListener('focus', () => video.showModal(), { once: true });
+document.getElementById('ask').addEventListener('submit', (e) => {
+  e.preventDefault();
+  document.getElementById('done').textContent = 'Thank you. We have your request.';
+});
+</script>
+</body>
+</html>

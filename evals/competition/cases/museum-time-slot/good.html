@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tickets | Kestrel Museum</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Palatino, "Book Antiqua", serif; font-size: 1.1rem; line-height: 1.6; color: #22201c; background: #fdfbf7; }
+[hidden] { display: none !important; }
+a { color: #7b341e; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #22201c; outline-offset: 3px; background-color: #ffe9a8; color: #22201c; }
+.site { padding: 1.5rem 7%; text-align: center; border-bottom: 1px solid #8c8578; }
+.site-title { margin: 0; font-size: 1.7rem; letter-spacing: .06em; }
+.site nav a { display: inline-block; margin: .3rem .8rem; }
+main { padding: 1rem 7% 3rem; max-width: 74rem; margin: 0 auto; }
+h1 { font-weight: 500; font-size: 2.1rem; line-height: 1.2; }
+h2 { font-weight: 500; font-size: 1.5rem; line-height: 1.3; }
+button { font: inherit; padding: .5rem 1.2rem; border: 2px solid #22201c; background: #22201c; color: #fdfbf7; }
+input, select { font: inherit; padding: .5rem; width: 100%; border: 1px solid #5f584b; background: #fff; color: #22201c; }
+.colophon { padding: 1.2rem 7%; border-top: 1px solid #8c8578; }
+.price { font-size: 1.3rem; }
+.shade { position: fixed; inset: 0; background: rgba(34, 32, 28, .6); }
+.box { position: fixed; top: 10vh; left: 50%; transform: translateX(-50%); width: min(92vw, 28rem); max-height: 80vh; overflow: auto; padding: 1.5rem; background: #fff; }
+.box h2 { margin-top: 0; }
+.box h2:focus { outline: 2px solid #22201c; outline-offset: 4px; }
+.box fieldset { border: 0; margin: 0 0 1rem; padding: 0; }
+.box fieldset label { display: block; padding: .35rem 0; }
+.box input { width: auto; margin-right: .6rem; }
+</style>
+</head>
+<body>
+<div id="page">
+<header class="site">
+  <p class="site-title">Kestrel Museum</p>
+  <nav aria-label="Museum">
+    <a href="/visit">Visit</a>
+    <a href="/exhibitions">Exhibitions</a>
+    <a href="/collection">Collection</a>
+  </nav>
+</header>
+<main>
+<h1>Tickets for Bronze Age Boats</h1>
+  <p>See three boats that lay in river mud for 3,000 years. The visit takes about an hour.</p>
+  <p class="price">Adults £12, under 18s free</p>
+  <p>Chosen time: <strong id="chosen">none yet</strong></p>
+  <p><button type="button" id="pick">Choose a time</button></p>
+  <h2>Before you come</h2>
+  <p>Large bags must be left in the lockers. There is step-free access from <a href="/visit/garden-gate">the garden gate</a>.</p>
+</main>
+<footer class="colophon"><p>Open Tuesday to Sunday, 10 am to 6 pm. Closed on Mondays.</p></footer>
+</div>
+<div id="slot-dialog" hidden>
+  <div class="shade"></div>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="slot-title">
+    <h2 id="slot-title" tabindex="-1">Choose a time</h2>
+    <fieldset>
+      <legend>Saturday 13 June</legend>
+      <label><input type="radio" name="slot" value="10:30" checked>10:30</label>
+      <label><input type="radio" name="slot" value="12:00">12:00</label>
+      <label><input type="radio" name="slot" value="14:30">14:30</label>
+    </fieldset>
+    <button type="button" id="keep">Use this time</button>
+  </div>
+</div>
+<script>
+const page = document.getElementById('page');
+const dialog = document.getElementById('slot-dialog');
+const pick = document.getElementById('pick');
+function closeDialog() {
+  dialog.hidden = true;
+  page.inert = false;
+  pick.focus();
+}
+pick.addEventListener('click', () => {
+  dialog.hidden = false;
+  page.inert = true;
+  document.getElementById('slot-title').focus();
+});
+document.getElementById('keep').addEventListener('click', () => {
+  document.getElementById('chosen').textContent = document.querySelector('[name=slot]:checked').value;
+  closeDialog();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !dialog.hidden) closeDialog();
+});
+</script>
+</body>
+</html>

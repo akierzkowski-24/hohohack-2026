@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write to the class teacher - Hillcrest Primary School</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #2a2140; background: #fff; font: 1.05rem/1.6 "Trebuchet MS", sans-serif }
+a { color: #4b2a8c }
+a:focus, button:focus, input:focus, textarea:focus, select:focus { outline: 3px solid #b0306a; outline-offset: 2px }
+.jump { position: absolute; transform: translateY(-200%); background: #fff; padding: .6rem 1rem }
+.jump:focus { transform: none }
+header { border-top: 10px solid #4b2a8c; padding: 1rem 6vw; background: #f3eefc }
+header .name { font-size: 1.4rem; font-weight: bold; margin: 0 }
+header nav { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-top: .4rem }
+header nav a { padding: .3rem 0 }
+main { padding: 1rem 6vw 3rem; max-width: 60rem }
+h1 { font-size: 1.8rem; line-height: 1.25 }
+label { font-weight: bold; display: block; margin: 1rem 0 .3rem }
+input, textarea, select { font: inherit; color: inherit; background: #fff; border: 2px solid #6b5b95; border-radius: 6px; padding: .5rem; width: 100%; max-width: 32rem }
+button { font: inherit; font-weight: bold; padding: .6rem 1.3rem; border-radius: 6px; border: 2px solid #4b2a8c; background: #4b2a8c; color: #fff }
+footer { padding: 1rem 6vw; background: #2a2140; color: #fff }
+form { max-width: 40rem }
+textarea { max-width: none; min-height: 11rem; font-family: "Courier New", monospace }
+form p { margin: .2rem 0 .5rem }
+.row { margin-top: 1rem }
+</style>
+</head>
+<body>
+<a class="jump" href="#page">Skip navigation</a>
+<header>
+  <p class="name">Hillcrest Primary School</p>
+  <nav aria-label="School site">
+    <a href="/parents">Parents</a>
+    <a href="/clubs">Clubs</a>
+    <a href="/calendar">Calendar</a>
+    <a href="/contact">Contact</a>
+  </nav>
+</header>
+<main id="page" tabindex="-1">
+<h1>Write to the class teacher</h1>
+  <p>Teachers answer within two school days. For absence on the same day, please phone the office.</p>
+  <form id="letter">
+    <label for="class">Class</label>
+    <select id="class" name="class">
+      <option>1A, Ms Okafor</option>
+      <option>2B, Mr Lindqvist</option>
+      <option>3A, Mrs Pereira</option>
+    </select>
+    <label for="message">Message</label>
+    <p id="message-help">Tab indents a line.</p>
+    <textarea id="message" name="message" aria-describedby="message-help"></textarea>
+    <div class="row">
+      <button type="submit">Send message</button>
+    </div>
+    <p role="status" id="sent"></p>
+  </form>
+</main>
+<footer><p>School office: open Monday to Friday, 8.00 to 15.30.</p></footer>
+<script>
+const box = document.getElementById('message');
+let indenting = true;
+box.addEventListener('focus', () => { indenting = true; });
+box.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' && indenting) {
+    e.preventDefault();
+    box.setRangeText('    ', box.selectionStart, box.selectionEnd, 'end');
+  }
+});
+document.getElementById('letter').addEventListener('submit', (e) => {
+  e.preventDefault();
+  document.getElementById('sent').textContent = box.value.trim()
+    ? 'Your message has been sent.'
+    : 'Message is empty. Write your message before you send it.';
+});
+</script>
+</body>
+</html>

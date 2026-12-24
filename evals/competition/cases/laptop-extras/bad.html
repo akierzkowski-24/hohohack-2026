@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extras for your laptop — Voltaro</title>
+<style>
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:Helvetica,Arial,sans-serif;line-height:1.5;color:#16161d;background:#fff}
+[hidden]{display:none!important}
+a{color:#3730a3}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3730a3;outline-offset:2px}
+.hd{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:center;padding:14px 32px;background:#16161d;color:#fff}
+.hd a{color:#fff;display:inline-block;padding:4px 0;margin-right:20px}
+.hd a:focus-visible{outline-color:#ffd43b}
+.hd-name{font-weight:800;font-size:20px;letter-spacing:.04em}
+.pg{padding:20px 32px 48px;max-width:1040px;margin:0 auto}
+.pg h1{font-size:28px;line-height:1.25}
+.pg h2{font-size:20px}
+.f{margin:0 0 16px;max-width:380px}
+.f label{display:block;font-weight:700;margin-bottom:4px}
+.f input{width:100%;padding:10px;border:1px solid #6b6b7b;border-radius:4px;font:inherit}
+.go{display:inline-block;padding:11px 24px;border:0;border-radius:4px;background:#3730a3;color:#fff;font:inherit;font-weight:700}
+.ft{padding:20px 32px;background:#ececf3}
+.lead{max-width:60ch}
+#extras{border:0;padding:0;margin:0 0 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:20px}
+#extras legend{font-weight:700;margin-bottom:12px}
+.opt{position:relative;display:block}
+.opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opt span{display:block;padding:18px 18px 18px 52px;border:2px solid #6b6b7b;border-radius:10px;min-height:100%}
+.opt span::before{content:"";position:absolute;left:18px;top:20px;width:20px;height:20px;border:2px solid #16161d;border-radius:4px;background:#fff}
+.opt input:checked+span::after{content:"";position:absolute;left:25px;top:22px;width:7px;height:13px;border:solid #16161d;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.opt b{display:block}
+</style>
+</head>
+<body>
+<div class="hd" role="banner">
+  <div class="hd-name">Voltaro</div>
+  <div role="navigation" aria-label="Departments">
+    <a href="/audio">Audio</a><a href="/computers">Computers</a><a href="/phones">Phones</a><a href="/account">Your account</a>
+  </div>
+</div>
+<div class="pg" role="main">
+<h1>Extras for your laptop</h1>
+  <p class="lead">Your Aero 14 is in the basket. Add anything you need now and it will arrive in the same box.</p>
+  <form id="extra-form">
+    <fieldset id="extras">
+      <legend>Choose any extras</legend>
+      <label class="opt"><input type="checkbox" name="x" value="49"><span><b>Three-year cover</b> €49, includes drops and spills</span></label>
+      <label class="opt"><input type="checkbox" name="x" value="25"><span><b>Set-up at home</b> €25, we move your files for you</span></label>
+      <label class="opt"><input type="checkbox" name="x" value="39"><span><b>Padded sleeve</b> €39, grey felt</span></label>
+    </fieldset>
+    <p role="status" id="sum">Extras: €0</p>
+    <button class="go" type="submit">Add to basket</button>
+  </form>
+</div>
+
+<div class="ft" role="contentinfo">Voltaro Electronics. Free returns within 30 days.</div>
+<script>
+const form = document.getElementById('extra-form');
+const sum = document.getElementById('sum');
+function total() {
+  return [...form.querySelectorAll(':checked')].reduce((n, box) => n + Number(box.value), 0);
+}
+form.addEventListener('change', () => { sum.textContent = 'Extras: €' + total(); });
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  sum.textContent = 'Added to your basket. Extras: €' + total();
+});
+</script>
+</body>
+</html>
