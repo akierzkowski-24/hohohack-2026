@@ -28,6 +28,7 @@ jobs:
           - node contrib/e2e-to-be-accessible/rules/strict.test.mjs
           - node contrib/e2e-to-be-accessible/rules/documents.test.mjs
           - node contrib/e2e-to-be-accessible/journey.test.mjs
+          - node contrib/e2e-to-be-accessible/webpage.test.mjs
           - npm run journey:e2e
     steps:
       - uses: actions/checkout@v7

@@ -8,7 +8,7 @@
 //   --strict      also what the law does not ask: WCAG AAA, and the system's setting for less motion (rules/strict.mjs). Listed apart, not counted
 //   --benchmark   also show which engine found what, on screen and in the JSON
 //   --self-test   check the audit on a small page with known defects
-//   PHONE=1 for a 390x844 portrait viewport, JSON=out.json to save every finding.
+//   PHONE=1 for a 390x844 portrait viewport, JSON=out.json to save every finding, HTML=report.html for a web page with pictures to pass on.
 //
 // Underneath: axe-core, and on top the 25 toBeAccessible() rules (keyboard, focus, layout) taken straight from the patch,
 // so this runs exactly the code the PR ships with no e2e fork to build. An element both flag for the same criterion is
@@ -24,6 +24,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { address } from './journey.mjs';
+import { pictures, webpage } from './webpage.mjs';
 import { changed } from './rules/pixels.mjs';
 
 const args = process.argv.slice(2);
@@ -479,6 +480,7 @@ if (ai && !process.env.ANTHROPIC_API_KEY) { console.error('--ai needs ANTHROPIC_
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const browser = await chromium.launch();
 const results = [];
+const shots = new Map(); // for the web page: a picture of the first finding of each kind
 /** What is typed, and what is printed. */
 function wording() {
   assert.deepEqual(['example.com/a', 'localhost:3000', 'http://x.y', 'file:///a.html'].map(address), ['https://example.com/a', 'http://localhost:3000', 'http://x.y', 'file:///a.html']);
@@ -561,6 +563,7 @@ try {
       if (review?.length) console.log(byHand(review));
       const advice = strictly || (selfTest && url.endsWith('/strict')) ? await strictAudit(url, findings) : undefined;
       if (advice) console.log(`\n  Stricter than the law asks (${advice.strict.length}${advice.complete ? '' : ' so far'}), not counted above:${report(advice.strict, []).split('\n').slice(1).join('\n')}`);
+      if (process.env.HTML) for (const [f, shot] of await pictures(page, [findings, review ?? [], advice?.strict ?? []].flatMap((list) => kindsOf(list).map(([first]) => first)))) shots.set(f, shot);
       results.push({ url, title, viewport, complete: unfinished.length === 0, unfinished, findings, ...((deep || review.length > 0) && { review }), ...(advice && { strict: advice.strict }), info });
       if (selfTest) for (const f of findings) assert.equal(await (f.frame?.split(' >>> ') ?? []).reduce((scope, part) => scope.frameLocator(part), page).locator(f.selector).count(), 1, `${f.selector} finds one element`);
     } catch (err) {
@@ -611,6 +614,8 @@ if (selfTest) {
   console.log('\nself-test OK');
   process.exit(0);
 }
+
+if (process.env.HTML) writeFileSync(process.env.HTML, webpage({ results, sites, kindsOf, criteria: CRITERIA, shots }));
 
 const table = (columns) => {
   console.log(`\n${'site'.padEnd(34)}${columns.map(([name]) => name.padStart(7)).join('')}`);

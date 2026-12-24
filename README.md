@@ -43,6 +43,7 @@ You get one report a site, sorted by [WCAG 2.2](https://www.w3.org/TR/WCAG22/) c
 | `--strict` | Adds what the law does not ask for: WCAG level AAA (44 px targets, stronger contrast and focus marks, easy reading), the system's setting for less motion, and three things people in forums complain about: small or thin text, fixed bars that fill a zoomed window, pages that never end ([what people say](docs/what-people-say.md)). Listed apart, never counted |
 | `PHONE=1` | Audits a phone-sized window |
 | `JSON=out.json` | Saves every finding |
+| `HTML=report.html` | Saves a web page to pass on to people without a terminal: each kind of problem once, with a picture, who it affects and where it is. One file, pictures included |
 | `--self-test` | Checks the audit itself on small pages with known defects |
 
 ## Can someone finish it without a mouse?
