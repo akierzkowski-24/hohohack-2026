@@ -1,6 +1,6 @@
 // Accessibility checks e2e doesn't have built in. No model calls: everything here is DOM, keyboard and geometry.
 // `page` is anything with Playwright's evaluate + keyboard.press: e2e's `browser` fixture or a playwright-core Page
-// (app/a11y-audit.mjs reuses these functions outside e2e).
+// (app/check.mjs reuses these functions outside e2e).
 type Page = { evaluate: (fn: any, arg?: any) => Promise<any>; keyboard: { press: (key: string) => Promise<void> } };
 export type Finding = { wcag: string; rule: string; detail: string };
 
@@ -77,7 +77,7 @@ export async function targetSizeFindings(page: Page, min = 24, selector = 'body'
     .map((b) => ({ wcag: '2.5.8', rule: 'target-size', detail: `"${b.d}" is ${Math.round(b.w)}×${Math.round(b.h)}px, under ${min}×${min}${b.approve ? ' (payment approve control, no spacing exception)' : ' and too close to another target'}` }));
 }
 
-// Keyboard-only walk, ported from demo-app/a11y-audit.mjs: Tab from the top of the page and record every focus stop.
+// Keyboard-only walk: Tab from the top of the page and record every focus stop.
 // WCAG 2.1.1: each approve control must be reachable with Tab. WCAG 2.4.7: the focused element must show a focus indicator.
 export async function keyboardWalk(page: Page, maxTabs = 40, selector = 'body') {
   await markDecisionControls(page, selector);

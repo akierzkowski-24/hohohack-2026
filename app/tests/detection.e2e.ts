@@ -5,7 +5,7 @@ import { getState as state, resetWithFlags, askAgent as ask } from './helpers.ts
 
 // Compares 4 detection approaches across 5 planted approval-list defects + the clean page:
 //   plain e2e locators · e2e agent.assert · axe-core alone · our combined suite (0 AI calls).
-// Run all rows: node a11y-audit.mjs --matrix -> evals/results/a11y-detection.json
+// Run all rows: node detection-matrix.mjs -> evals/results/a11y-detection.json
 const BREAKS = { labels: 'a11y', contrast: 'contrast', keyboard: 'keyboard', targetSize: 'targetSize', labelInName: 'labelInName' } as const;
 const broken = process.env.FIXED === '1' ? undefined : BREAKS[(process.env.BREAK ?? 'labels') as keyof typeof BREAKS];
 

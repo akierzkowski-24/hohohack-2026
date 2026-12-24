@@ -15,7 +15,7 @@ How to run (from `demo-app/`):
 npm install
 npm start          # shop at http://127.0.0.1:3000
 npm test           # e2e: 14 tests (the runner starts the shop on :3100 itself)
-npm run a11y       # our audit, 0 model calls -> a11y-report.json (the shop must be running on :3000)
+cd .. && npm run audit -- http://127.0.0.1:3000   # the audit on the open shop; npm run contrib:demo runs every page, broken and fixed
 ```
 
 ## Result (12.12.2026)
@@ -24,7 +24,7 @@ npm run a11y       # our audit, 0 model calls -> a11y-report.json (the shop must
 |---|---|
 | e2e, 14 tests (Claude Haiku as the agent, `--no-cache`) | **9 green, 5 red.** The red ones are exactly F1–F5. The whole purchase (address, billing address, card) passes green. 49 s, 13 model calls. |
 | axe-core alone (WCAG 2.0–2.2 A/AA) | **3 of 29** violations: contrast (19 elements), images without `alt` (8), no `lang` + zoom blocked. |
-| **Our audit** (`a11y-audit.mjs`, 0 model calls, about 25 s) | **29 of 29.** Each violation with its WCAG criterion and the exact element. |
+| **`toBeAccessible()`** (0 model calls) | **28 of 29**, each with its WCAG criterion and the exact element. A11Y-8, a form that clears itself after 60 s, is caught by a test with e2e's fake clock. |
 
 What it shows: a green e2e run only means "works with a mouse, for a sighted person, on a large screen, in no hurry". The e2e agent clicks a `<div>` as if it were a button, finds fields by their placeholder and fills the form in seconds, so it never stumbles where a person does. Even axe sees only 3 of the 29 violations.
 
@@ -67,7 +67,7 @@ e2e catches them because they change **what is on screen** (an amount, a result 
 | A11Y-19 | Section headings ("Your cart", "Shipping and payment", the banner slogan) are styled `<div>`s; no `<main>`/`<nav>`. | 1.3.1, 2.4.6 | screen reader (heading navigation) | no | yes | The test looks for text, not structure. |
 | A11Y-20 | Card fields have `tabindex="1..3"`: Tab jumps to them before the rest of the form. | 2.4.3 | keyboard, screen reader | no | yes | The agent clicks the fields and never uses Tab. |
 | A11Y-21 | Choosing the delivery country opens checkout at once (a change of context without confirmation). | 3.2.2 | screen reader, keyboard (arrow keys change the value), cognitive | no | yes | The test does not change the country. |
-| A11Y-22 | "click here" and "More" links with no context. | 2.4.4 | screen reader (links list), cognitive | no | yes | The test does not read the footer. |
+| A11Y-22 | "click here" and "More" links with no context. | 2.4.4 | screen reader (links list), cognitive | no | yes | The test does not read the footer. Changed on 23.12.2026: until then both links stood in a sentence that says where they lead ("For the terms click here"), which passes 2.4.4 (only 2.4.9, AAA, fails). They now stand outside it, so "29 of 29" rests on the changed page. |
 | A11Y-23 | "Shipping & returns" expands, but `aria-expanded` stays `false`. | 4.1.2 | screen reader | no | yes | The agent sees the open panel on screen. |
 | A11Y-24 | The "10% off everything / Use code XMAS10" banner is text in an image; its alt says only "Christmas offer". | 1.4.5 (and 1.1.1) | low vision (cannot zoom or recolour it), screen reader | no | yes | axe sees a non-empty alt and is satisfied. |
 | A11Y-25 | The "ⓘ" shipping hint shows only on mouse hover, Esc does not close it, and it vanishes when the pointer moves onto it. | 1.4.13 | screen magnifier, hand tremor, keyboard | no | yes | The test never hovers. |
@@ -76,7 +76,7 @@ e2e catches them because they change **what is on screen** (an amount, a result 
 | A11Y-28 | "Member prices" sign-in: pasting the password is blocked and the CAPTCHA is image-only. | 3.3.8 (WCAG 2.2) | password managers, dyslexia, blind | no | yes | The tests never sign in. |
 | A11Y-29 | On a portrait phone the shop shows "rotate your device" instead of the shop. | 1.3.4 | people with a phone mounted on a wheelchair | no | yes | The tests run in landscape, 1280×720. |
 
-Full results with the exact elements: `a11y-report.json` (made by `npm run a11y`).
+Results per page and rule: [`run-summary.txt`](../contrib/e2e-to-be-accessible/proof/run-summary.txt).
 
 ## What our audit does not check
 
