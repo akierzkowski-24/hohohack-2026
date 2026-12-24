@@ -51,6 +51,19 @@ npm run journey -- https://www.intercity.pl 'press Deny' 'press A A A'
 
 The steps are `press <words>`, `fill <field>=<value>` and `see <words>`, or a file with one a line. When the keyboard fails, the same step is tried with a mouse. If that works, it is a barrier, and the journey goes on to find the next one. On our broken demo shop a keyboard user can fill in the whole checkout and then can't press "Place order"; on the fixed copy the purchase goes through.
 
+The same steps run inside an [e2e](https://github.com/e2e-inc/e2e) test, with the published version and no API key. The test goes red when the keyboard gets stuck:
+
+```ts
+test('opens the checkout', async ({ app, keyboard, screen }) => {
+  await app.open('/');
+  await keyboard.journey(['press Add to cart', 'press Go to checkout']);
+
+  await expect(screen.getByPlaceholder('Card number')).toBeVisible();
+});
+```
+
+`npm run journey:e2e` shows it on both copies of the demo shop: red at "Place order" on the broken one, green on the fixed one. [How to add it to your tests](contrib/e2e-to-be-accessible/README.md#journeys-in-e2e-tests).
+
 It really does what the steps say, so don't end one on a live shop with "press Pay".
 
 ## What it finds on real sites

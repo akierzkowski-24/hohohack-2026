@@ -16,7 +16,25 @@ npm run audit -- https://www.gov.uk https://www.example.com   # ~10-60 s a site,
 
 [`--strict`](rules/strict.mjs) adds advice beyond level AA, in a list of its own that is not counted and never fails the audit: controls under 44×44 px (2.5.5), focus that is partly covered (2.4.12) or weakly marked (2.4.13), long or tight lines (1.4.8), contrast under 7:1 (1.4.6, axe-core's rule), one link text for several places (2.4.9, axe-core's), and movement that ignores `prefers-reduced-motion`. A component that repeats is one finding.
 
-[`journey.mjs`](journey.mjs) walks through a task with the keyboard only: `npm run journey -- <url> 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'`. It needs a Playwright page, so it does not run inside an e2e test yet. It knows controls by their words, takes the first match in Tab order, and does not know what a screen reader says between the steps.
+[`journey.mjs`](journey.mjs) walks through a task with the keyboard only: `npm run journey -- <url> 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'`. It knows controls by their words, takes the first match in Tab order, and does not know what a screen reader says between the steps.
+
+### Journeys in e2e tests
+
+[`keyboard.mjs`](keyboard.mjs) needs no fork: it uses `surfaceOf()`, which e2e documents for reaching the live page. Tried with e2e 0.26.1 and `@e2e-dev/web` 0.17.2, in Chromium. Copy `keyboard.mjs`, `journey.mjs` and `rules/pixels.mjs` (it is not an npm package yet), then:
+
+```ts
+// e2e.config.ts
+import { surfaceOf, web } from '@e2e-dev/web';
+import { withKeyboard } from './keyboard.mjs';
+export default { targets: [{ engine: withKeyboard(web(), surfaceOf), app: { url: 'http://localhost:3000' } }] };
+
+// tests/checkout.e2e.ts
+import { test as base } from '@e2e-dev/web';
+import { keyboard } from '../keyboard.mjs';
+const test = base.extend({ keyboard });
+```
+
+`keyboard.journey(steps)` fails the test when a step works only with a mouse. Barriers that slow people down but do not stop them, such as a missing focus mark, do not fail it: they are in `steps[].notes` of what it returns. e2e does not list the key presses as steps of its own in the trace. [`keyboard/`](keyboard) is a full example.
 
 ## Rules
 

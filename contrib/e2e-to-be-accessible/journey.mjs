@@ -165,7 +165,7 @@ async function look(page, stop, again) {
   const plain = stop.frame === page.mainFrame() && !points.small && points.free > 0 && !ARROWS[stop.role] && !FIELDS.includes(stop.role);
   if (!plain) return notes;
   const box = async () => {
-    const b = await stop.handle.boundingBox(), view = page.viewportSize();
+    const b = await stop.handle.boundingBox(), view = page.viewportSize() ?? await page.evaluate(() => ({ width: innerWidth, height: innerHeight })); // null when the window sets the size
     if (!b) return null;
     const x = Math.max(0, Math.floor(b.x - 8)), y = Math.max(0, Math.floor(b.y - 8));
     return { x, y, width: Math.min(view.width, Math.ceil(b.x + b.width + 8)) - x, height: Math.min(view.height, Math.ceil(b.y + b.height + 8)) - y };

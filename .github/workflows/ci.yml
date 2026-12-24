@@ -22,6 +22,7 @@ jobs:
           - node contrib/e2e-to-be-accessible/rules/visual.test.mjs
           - node contrib/e2e-to-be-accessible/rules/strict.test.mjs
           - node contrib/e2e-to-be-accessible/journey.test.mjs
+          - npm run journey:e2e
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
