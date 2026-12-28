@@ -132,6 +132,8 @@ async function readAxe(read, locate, tree, { tags, secureFieldSelector, framed }
       && !(element.matches('[role=tab]') && [...element.closest('[role=tablist]')?.querySelectorAll('[role=tab][aria-controls]') ?? []].some((tab) => dom.named(tab, tab.getAttribute('aria-controls')).length > 0)),
     'aria-required-attr': (element, message) => /not present: aria-controls$/.test(message.trim()),
   };
+  // What is left without layout until it nears the window would be judged on the background of whatever lies there now.
+  for (const element of dom.queryAll(document.body, '*')) if (getComputedStyle(element).contentVisibility === 'auto') element.style.setProperty('content-visibility', 'visible', 'important');
   const { violations } = await window.axe.run(document, {
     runOnly: tags, resultTypes: ['violations'], elementRef: true, iframes: false, // each frame is audited on its own
     rules: framed ? Object.fromEntries(['document-title', 'bypass', 'meta-viewport'].map((id) => [id, { enabled: false }])) : {},
@@ -416,6 +418,7 @@ const sitePage = (req) => {
 const icon = '<svg role="img" width="24" height="24"></svg>', small = 'style="display:block;font:14px/16px sans-serif;width:90px;height:16px"';
 const tabs = (inner) => `<ul role="tablist"><li>${inner}</li></ul>`;
 const rows = (inner) => `<div role="table" aria-label="Plans"><div role="rowgroup"><div role="row"><div role="cell">Plan</div></div><div aria-hidden="false">${inner}</div></div></div>`;
+const unlaid = (color) => `<div style="content-visibility:auto;position:relative"><p style="color:${color};height:60px">Not laid out until it nears the window</p></div><div style="background:#081336;color:#fff;height:120px">Below it</div>`;
 const AXE_TEST = [
   ['label-content-name-mismatch', '', '<a href="/v" aria-label="Vauxhall"><div>Vauxhall</div><div>13 Hostels</div></a>', '<a href="/v" aria-label="Vauxhall"><div>Vauxhall Bridge</div><div>13 Hostels</div></a>'],
   ['svg-img-alt', '', `<a href="/pl">Poland ${icon}</a>`, `<div>${icon}</div>`],
@@ -437,6 +440,7 @@ const AXE_TEST = [
   ['aria-allowed-attr', 'review', '<div aria-checked="false"><label><input type="checkbox"> Acana</label></div>', '<div aria-expanded="false"><h3 role="button" tabindex="0">Stop</h3></div>'],
   ['aria-allowed-attr', 'review', '<div aria-multiselectable="false">Offers</div>', '<div aria-multiselectable="true">Offers</div>'],
   ['aria-valid-attr-value', 'review', '<button aria-controls="gone">Next slide</button>', '<div role="tablist"><button role="tab" aria-controls="gone">Women</button><button role="tab" aria-controls="owned">Men</button></div>'],
+  ['color-contrast', '', unlaid('#123'), unlaid('#999')],
   ['aria-required-attr', 'review', '<input role="combobox" aria-label="From" aria-expanded="true">', '<div role="slider" tabindex="0" aria-label="Volume"></div>'],
 ];
 const AXE_PAGE = `<!doctype html><html lang=en><title>Pairs</title><main><h1>Harmless markup and the like of it that is not</h1><p>Some text so the page is not taken for an empty shell.</p>
@@ -606,7 +610,7 @@ if (selfTest) {
     assert.deepEqual([at(counted, rule, `good${i}`), at(review, rule, `good${i}`) > 0], [0, outcome === 'review'], `${rule}, harmless markup ${i}`);
     assert.ok(at(counted, rule, `bad${i}`) > 0 && at(review, rule, `bad${i}`) === 0, `${rule}, a defect ${i}`);
   }
-  assert.deepEqual(counted.filter((f) => f.rule === 'contrast' || f.rule === 'color-contrast').map((f) => f.selector), ['#faint'], 'text faded until it is scrolled to is no contrast failure');
+  assert.deepEqual(counted.filter((f) => (f.rule === 'contrast' || f.rule === 'color-contrast') && !/^#(good|bad)/.test(f.selector)).map((f) => f.selector), ['#faint'], 'text faded until it is scrolled to is no contrast failure');
   assert.deepEqual(counted.filter((f) => f.rule === 'html-has-lang').map((f) => f.frame), ['body > main > iframe:nth-of-type(2)'], 'an empty frame needs no language');
   const inside = (r) => r.findings?.filter((f) => f.wcag.includes('2.1.1')).map((f) => [f.frame?.replace('body > main > ', '') ?? 'page', f.selector.includes(' >> ')]).sort();
   assert.deepEqual(inside(results[9]), [['iframe:nth-of-type(1)', false], ['iframe:nth-of-type(2) >>> body > main > iframe', false], ['iframe:nth-of-type(2)', false], ['page', true]], `each button in an iframe or a shadow root is reported once, and none of a consent notice is pressed: ${results[9].error ?? JSON.stringify(results[9].findings)}`);

@@ -120,6 +120,8 @@ const good = {
   'custom button': '<div role=button tabindex=0 style="cursor:pointer;width:90px">More</div>',
   'label of a field': '<label style="cursor:pointer"><input type=checkbox> Gift wrap</label>',
   'tabs with a state': set(['Size', 'Care', 'Delivery'], 'aria-pressed'),
+  'words handed to a button in a component': `<div>${LINKS}<x-b><span slot=t style="cursor:pointer">Care tips</span></x-b></div><p id=p hidden>Water it</p><script>document.querySelector('x-b').attachShadow({mode:'open'}).innerHTML='<button aria-expanded=false aria-label="Open the care tips"><slot name=t></slot></button>';document.querySelector('x-b').onclick=e=>{p.hidden=!p.hidden;e.currentTarget.shadowRoot.querySelector('button').setAttribute('aria-expanded',!p.hidden)}</script>`,
+  'two buttons, one of which puts both away': `<div id=w><button type=button id=x style="background:#fff">Small</button><button type=button style="background:#cfc">Large</button></div><script>x.onclick=()=>{x.style.background='#cfc';w.style.opacity=0}</script>`,
   'main button and others': '<div><button type=button style="background:#cfc">Compare</button><button type=button>Zoom</button><button type=button>Rotate</button></div>',
   'red sale in a menu': '<nav><a href="/sale" style="color:red">Sale</a><a href="/pots">Pots</a><a href="/soil">Soil</a></nav>',
   'page number with a state': pager('a', 'aria-current=page'),

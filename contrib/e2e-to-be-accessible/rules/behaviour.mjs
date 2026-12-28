@@ -29,7 +29,7 @@ function kit(key) {
   const NOW = /\b(added|saved|sent|copied|updated|removed|deleted|subscribed|success(ful(ly)?)?|thank(s| you)|error|failed|invalid|required|incorrect|wrong|please (enter|select|choose|fill|check)|must (be|contain|have)|can.t be (blank|empty)|not (available|found|valid)|no (results|matches)|loading|saving|searching|applied|expired|unavailable|complete[d]?|confirmed|submitted|booked|reserved|undo|unsaved|sold out|in (your|the) (basket|cart|bag))\b|\b\d+ (results?|items?|matches|products?|found|left|remaining)\b|dodano|zapisano|wysłano|skopiowano|usunięto|błąd|błęd|nieprawidł|wymagan|dziękujemy|znaleziono|wyników|gespeichert|hinzugefügt|gesendet|fehler|im (waren|einkaufs)korb|w koszyku|ajouté|enregistré|envoyé|erreur|añadido|guardado|enviado/i;
   const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
   const kids = (el) => (el.shadowRoot ? [...el.shadowRoot.children, ...el.children] : [...el.children]);
-  const up = (el) => el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
+  const up = (el) => el.assignedSlot ?? el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
   const inside = (outer, el) => { for (let n = el; n; n = up(n)) if (n === outer) return true; return false; };
   const near = (el, css) => { for (let n = el; n; n = up(n)) if (n.matches(css)) return n; return null; };
   const active = () => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el && el !== document.documentElement ? el : document.body; };
@@ -631,7 +631,7 @@ async function openers(t) {
           await t.press(key);
           await t.wait(30);
           if (await where(box) !== 'out' || await pulled(c, box)) continue;
-          out = await t.ask((K, box) => { const a = K.active(), r = a.getBoundingClientRect(); const hit = K.hitAt(r.left + r.width / 2, r.top + r.height / 2); return a.matches('iframe') || !r.width ? null : { to: K.describe(a), covered: !!hit && !K.inside(a, hit) && !K.inside(hit, a) }; }, box);
+          out = await t.ask((K, box) => { const a = K.active(), r = a.getBoundingClientRect(); const hit = K.hitAt(r.left + r.width / 2, r.top + r.height / 2); return a.matches('iframe') || !r.width ? null : { to: K.describe(a), covered: !!hit && !K.inside(a, hit) && !K.inside(hit, a) && K.last.shown.some((el) => K.inside(el, hit)) }; }, box);
         }
         if (out && await isOpen(box)) { await t.add('dialog-background', '2.4.3', at, `while ${called} is open, ${key} moves focus to ${out.to} behind it; make the rest of the page inert (showModal() does)`, out.covered && !/^(<nav|navigation|menu)/.test(box.element) ? 'fail' : 'review'); break; } // a menu that fills the window may leave the header in use
       }

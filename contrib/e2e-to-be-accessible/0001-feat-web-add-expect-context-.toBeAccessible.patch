@@ -1,4 +1,4 @@
-From 572e0da6ef5a557ef7e7413b3747180219f70cb9 Mon Sep 17 00:00:00 2001
+From ba65b8f19e7e7711f8323c763e916eca729ce4fc Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 20:50:56 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -13,14 +13,14 @@ and digit and `on-input` changes each select. `{ rules }` runs a subset.
  docs/reference/expect.mdx                     |  118 +
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   33 +
- packages/web/src/accessibility.ts             | 2534 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 2540 +++++++++++++++++
  packages/web/src/browser.ts                   |   46 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   | 1049 +++++++
+ .../tests/integration/accessibility.test.ts   | 1051 +++++++
  .../skills/e2e/references/writing-tests.md    |   17 +
  skills/e2e/references/writing-tests.md        |   17 +
- 11 files changed, 3832 insertions(+), 2 deletions(-)
+ 11 files changed, 3840 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -238,10 +238,10 @@ index d2b7ad661..0a3257ec8 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..03803d765
+index 000000000..5b311b8f8
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,2534 @@
+@@ -0,0 +1,2540 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -1225,6 +1225,12 @@ index 000000000..03803d765
 +    }
 +    return false;
 +  };
++  /** Whether a box waits outside the page, where no scrolling reaches it: a closed panel parked above or beside it. */
++  const parked = (element: Element): boolean => {
++    const { left, right, top, bottom } = element.getBoundingClientRect();
++    const { scrollWidth, scrollHeight } = document.documentElement;
++    return right + scrollX <= 0 || bottom + scrollY <= 0 || left + scrollX >= scrollWidth || top + scrollY >= scrollHeight;
++  };
 +  /** Whether a part of the page is switched off: it holds controls, and every one of them is disabled. */
 +  const switchedOff = (group: Element) => {
 +    const controls = dom.queryAll(group, `${NATIVE}, [role=button], [role=radio], [role=checkbox]`);
@@ -1850,7 +1856,7 @@ index 000000000..03803d765
 +      // Collapsed to its first lines, or still closing, a block shows but is not open.
 +      const cut = (target: Element) => [target, ...dom.queryAll(target, '*').slice(0, 3)].some((box) => box.clientHeight >= target.clientHeight * 0.9
 +        && /hidden|clip/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight + 1);
-+      const open = controlled.some((target) => shown(target) && (expanded || !(cut(target) || clippedAway(target))));
++      const open = controlled.some((target) => shown(target) && (expanded || !(cut(target) || clippedAway(target) || parked(target))));
 +      if (open !== expanded) add('state', '4.1.2', element, `says aria-expanded=${String(expanded)}, but what it controls is ${open ? 'shown' : 'hidden'}`);
 +    }
 +  }
@@ -2881,10 +2887,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..f977c577a
+index 000000000..f3d199a54
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,1049 @@
+@@ -0,0 +1,1051 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -3156,6 +3162,8 @@ index 000000000..f977c577a
 +    await page.setContent(`<!doctype html><html lang="en"><title>Help</title>
 +      <p><a href="/terms">Gift card terms</a></p>
 +      <button aria-expanded="true" aria-controls="faq">Shipping</button>
++      <button aria-expanded="false" aria-controls="search">Search</button><form id="search" style="position: absolute; top: -800px"><input aria-label="Search the shop"></form>
++      <button aria-expanded="false" aria-controls="basket">Basket</button><div id="basket" style="position: fixed; top: 0; left: 100%; width: 300px">Your basket is empty</div>
 +      <div id="faq"><table><tr><th>Country</th><th>Price</th></tr><tr><td>Poland</td><td>$5</td></tr></table></div>
 +      <button style="cursor: help" aria-describedby="tip">ⓘ</button><span id="tip" role="tooltip" hidden>Ships in 2 days</span>
 +      <input type="password" aria-label="Password">`);

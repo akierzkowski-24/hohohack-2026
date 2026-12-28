@@ -34,7 +34,7 @@ export function locateElement(element) {
 function kit(read, locate, secureFieldSelector) {
   const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
   // The way up, and the nearest ancestor of a kind, out of an open shadow root to its host too.
-  const parentOf = (el) => (el ? el.parentElement ?? el.getRootNode().host ?? null : null);
+  const parentOf = (el) => (el ? el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null : null);
   const closestTo = (el, selector) => { for (let n = el; n; n = n.getRootNode().host) { const found = n.closest(selector); if (found) return found; } return null; };
   // Open shadow roots, and the place of each element as the page is read. Empty on a page that has none.
   const roots = [], places = new Map();
@@ -543,7 +543,7 @@ function namesApart(k) {
     else if (ICON.test(name(el)) && !el.hasAttribute('aria-label')) add('4.1.2', el, `is read out with the code name of its icon (${JSON.stringify(ICON.exec(name(el))[2])}); put aria-hidden="true" on the icon and name the control in words`);
   }
   // Two fields of one group that sound the same.
-  const typed = fields.filter((el) => el.matches(TYPED) && !el.readOnly && !(el.maxLength > 0 && el.maxLength <= 2) && k.closestTo(el, 'form'));
+  const typed = fields.filter((el) => el.matches(TYPED) && !el.readOnly && !el.disabled && !(el.maxLength > 0 && el.maxLength <= 2) && k.closestTo(el, 'form'));
   const scope = (el) => k.closestTo(el, 'fieldset, [role=group], tr, li, section, article, form');
   for (const els of Map.groupBy(typed, (el) => plain(name(el))).values()) {
     const twin = els.slice(1).find((el) => els[0] !== el && el.form === els[0].form && scope(el) === scope(els[0]) && !targets(el, 'aria-describedby').length);
@@ -793,6 +793,8 @@ function afterSubmit(k, [key, index, aborted, dialogs, round]) {
   const heard = (el) => live(el) || (moved !== null && !moved.matches('form') && (moved.contains(el) || [...targets(moved, 'aria-describedby'), ...targets(moved, 'aria-errormessage'), ...(moved.labels ?? [])].some((t) => t.contains(el))));
   const labelled = (text, f) => { const own = words(`${name(f)} ${f.placeholder ?? ''} ${f.title}`).filter((w) => w.length > 2); return own.length > 0 && own.some((w) => words(text).some((x) => x.slice(0, 5) === w.slice(0, 5))); };
   const told = state.native || dialogs.length > 0;
+  // In a form with one field to type in, an error is about that field wherever it stands.
+  const single = fields.filter((f) => f.matches(k.TYPED)).length === 1 && errors.some((el) => !VAGUE.test(words(el.textContent).join(' ')));
   const placed = new Set();
   const seenGroups = new Set();
   for (const f of fields) {
@@ -805,7 +807,7 @@ function afterSubmit(k, [key, index, aborted, dialogs, round]) {
     const marks = k.closestTo(f, 'fieldset, [role=radiogroup], [role=group]');
     const tied = (el) => [f, ...(f.type === 'radio' && marks ? [marks] : [])].flatMap((x) => [...targets(x, 'aria-describedby'), ...targets(x, 'aria-errormessage'), ...targets(x, 'aria-labelledby'), ...(x.labels ?? []), ...(x.localName === 'fieldset' ? $$('legend', x) : [])]).some((t) => t.contains(el));
     const invalid = f.getAttribute('aria-invalid') === 'true' && state.looks.get(f)?.[1] !== 'true';
-    if (!own.length && (nowRed(f) || invalid) && !told && !errors.some((el) => labelled(el.textContent, f))) {
+    if (!own.length && (nowRed(f) || invalid) && !told && !(single && f.matches(k.TYPED)) && !errors.some((el) => labelled(el.textContent, f))) {
       add('3.3.1', f, `is marked wrong ${invalid ? 'with aria-invalid' : 'by turning red'} after the form is submitted, but no text says so or why; add a message naming the problem and tie it with aria-describedby`);
     }
     if (own.length && !own.some(tied)) {

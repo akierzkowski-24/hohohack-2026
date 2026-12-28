@@ -197,6 +197,22 @@ The idea from the trial above, on eight home pages never used here (nationalrail
 - **Again the largest cause needs no AI.** Three of the eight come from one fault: dw.com leaves out the layout of parts that are off screen (`content-visibility: auto`), and axe-core then takes the footer's background for text that is not on it.
 - Every claim, verdict and answer: [`two-step.json`](../results/phase4/two-step.json).
 
+### Repaired after these trials (29.12)
+
+Seven causes behind wrong claims of the two trials, each with a test that fails on the old rules. The pages were in view while repairing, so this is no blind result and no new share of wrong findings.
+
+| Wrong claim | Cause | Now |
+|---|---|---|
+| dw.com, 3 claims: contrast | axe-core reads the footer's background for text in parts not laid out yet (`content-visibility: auto`) | such parts are laid out first |
+| wien.gv.at: "Menü" for the mouse only | the words are handed to a button inside a web component | the way up goes through the slot |
+| nationalrail.co.uk: two fields, one label | both fields are switched off | left out |
+| vam.ac.uk: error not in words | the message stands above the form's box for the field | in a form with one text field, an error is about that field |
+| edinburghzoo.org.uk: focus goes behind the menu | the cookie layer covered the button, not the menu | only what the opened thing covers counts |
+| wwf.org.uk: "Confirm My Choices" looks chosen | "Reject All" had put both buttons away | buttons that are gone are not compared |
+| nationalgallery.org.uk: `aria-expanded=false`, but shown | the closed panel is parked above the page | what no scrolling reaches is not shown (in the patch) |
+
+Not repaired: focus hidden while a cookie window loads (bbcgoodfood.com), a small link's spacing and a layer over a YouTube player (both wwf.org.uk).
+
 What disabled people themselves name, and which of it the audit finds: [`docs/what-people-say.md`](../../docs/what-people-say.md).
 
 ## Real sites with `--deep`

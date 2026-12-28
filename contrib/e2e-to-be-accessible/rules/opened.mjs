@@ -20,7 +20,7 @@ function tools() {
   const STATES = ['aria-expanded', 'aria-pressed', 'aria-selected', 'aria-current', 'aria-checked'];
   const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
   const kids = (el) => (el.shadowRoot ? [...el.shadowRoot.children, ...el.children] : el.children);
-  const up = (el) => el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
+  const up = (el) => el.assignedSlot ?? el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
   const inside = (outer, el) => { for (let n = el; n; n = up(n)) if (n === outer) return true; return false; };
   const near = (el, css) => { for (let n = el; n; n = up(n)) if (n.matches(css)) return n; return null; };
   const active = () => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el ?? document.body; };
@@ -564,7 +564,7 @@ async function chosen(v, own) {
       await v.ask((k, W) => { W.active().blur?.(); });
       await sleep(v.local ? 80 : 300);
       if (v.left) { v.left = ''; continue; }
-      hit = await v.ask((k, W, [i, w, odd, looked]) => { W.seen(); const el = W.el(i); if (!el.isConnected || W.left) return null; const l = W.look(el, W.el(w)); return l !== looked && odd.includes(l) ? { told: W.told(k, el), alone: true, name: k.describe(el) } : null; }, [i, wrap, s.odd, looked]);
+      hit = await v.ask((k, W, [i, w, odd, looked]) => { const now = W.seen(), el = W.el(i); if (!now.has(el) || W.left) return null; const l = W.look(el, W.el(w)); return l !== looked && odd.includes(l) ? { told: W.told(k, el), alone: true, name: k.describe(el) } : null; }, [i, wrap, s.odd, looked]);
       if (hit && hit.told !== was) hit = null;
       if (hit) break;
     }
