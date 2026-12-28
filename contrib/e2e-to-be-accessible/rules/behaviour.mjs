@@ -8,6 +8,7 @@
 // Links to other pages are never pressed. On a site that is not local, neither are submit buttons nor anything whose
 // name sounds like buying, deleting, signing out, sending or consenting; forms are filled and sent (to nowhere) only on local pages.
 // A `fail` was seen twice, the second time on a reloaded page, wherever it rests on something not happening.
+import { moment } from './moments.mjs';
 
 const KEY = 'a11y.behaviour';
 const LOCAL = /^(file|data|about|blob):|^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|[^/:]*\.(localhost|test))([:/]|$)/;
@@ -390,8 +391,11 @@ class Hands {
     if (await this.focus(c)) { await this.press('Enter'); await this.wait(120); }
     if (!(await same()) && await this.ask((K) => K.last.shown.length > 5)) await this.reset();
   }
-  add(rule, wcag, at, detail, certainty = 'fail') {
-    if (!this.findings.some((f) => f.rule === rule && f.selector === at.selector)) this.findings.push({ rule, wcag, selector: at.selector, element: at.element, detail, certainty });
+  async add(rule, wcag, at, detail, certainty = 'fail') {
+    if (this.findings.some((f) => f.rule === rule && f.selector === at.selector)) return;
+    const finding = { rule, wcag, selector: at.selector, element: at.element, detail, certainty };
+    this.findings.push(finding);
+    finding.shot = at.shot ?? await moment(this.page, at.selector); // its own when the fault was proven twice and is gone by now
   }
 }
 
@@ -451,7 +455,7 @@ async function deadKeys(t) {
     const works = async () => { await t.snap(); return await t.click(item) && (await t.answer(item, 600)).any; };
     if (!await silent(90) || !await works()) continue;
     await t.reset();
-    if (await silent(250) && await works()) t.add('keyboard-activation', '2.1.1', item, `answers a click, but ${entry ? `no arrow key moves to it from ${entry.element}` : `nothing in this ${kind} takes keyboard focus`}; move focus inside the ${kind} with the arrow keys, or give every item tabindex="0"`);
+    if (await silent(250) && await works()) await t.add('keyboard-activation', '2.1.1', item, `answers a click, but ${entry ? `no arrow key moves to it from ${entry.element}` : `nothing in this ${kind} takes keyboard focus`}; move focus inside the ${kind} with the arrow keys, or give every item tabindex="0"`);
     await t.reset();
   }
   for (const c of await t.controls((c) => c.custom && !TYPING.test(c.role))) {
@@ -484,7 +488,7 @@ async function deadKeys(t) {
     const mouse = await byMouse();
     if (!mouse) t.short = true; // it answered a moment ago: too slow now to say
     // With a link or button inside, that may do the same: a person has to say.
-    if (mouse) t.add('keyboard-activation', '2.1.1', c, `${drag ? 'dragging it' : 'a click on it'} ${did(mouse)}, but ${drag ? 'the arrow keys do' : keys.length > 2 ? 'Enter, Space and the arrow keys do' : 'Enter and Space do'} nothing${mouse.inner ? '; check that a control inside it does the same' : `; ${drag ? 'use <input type="range"> or handle the arrow keys' : 'use a <button>, or handle keydown as well as click'}`}`, mouse.inner ? 'review' : 'fail');
+    if (mouse) await t.add('keyboard-activation', '2.1.1', c, `${drag ? 'dragging it' : 'a click on it'} ${did(mouse)}, but ${drag ? 'the arrow keys do' : keys.length > 2 ? 'Enter, Space and the arrow keys do' : 'Enter and Space do'} nothing${mouse.inner ? '; check that a control inside it does the same' : `; ${drag ? 'use <input type="range"> or handle the arrow keys' : 'use a <button>, or handle keydown as well as click'}`}`, mouse.inner ? 'review' : 'fail');
     await t.reset();
   }
 }
@@ -527,7 +531,7 @@ async function silentState(t) {
   for (const c of all.sort((a, b) => !!STATEFUL[b.role] - !!STATEFUL[a.role] || b.popup - a.popup)) {
     if (t.over) return;
     if (c.tag === 'summary') continue;
-    const attempt = async () => {
+    const attempt = async (pictured) => {
       if (!await t.focus(c) && !STATEFUL[c.role]) return null; // an option the arrows point at takes no focus itself
       await t.page.mouse.move(1, 1);
       await t.wait(30);
@@ -535,6 +539,7 @@ async function silentState(t) {
       await t.snap();
       const first = before && await use(c);
       if (!first?.now) return null;
+      if (pictured) c.shot = await moment(t.page, c.selector);
       const content = first.shownOut + first.hiddenOut > 0, look = first.now.look !== before.look;
       if (STATEFUL[c.role] && before.chosen === 1 && first.now.chosen > 1 && !first.away) return { changed: true, why: 'becomes the chosen one when used, but the one chosen before still says it is chosen too, so a screen reader finds two; set its state to false at the same time' };
       if (first.away || first.dialog || first.now.state !== before.state || (before.told && first.shownOut + first.hiddenOut)) return { changed: true };
@@ -562,8 +567,8 @@ async function silentState(t) {
     const one = await attempt();
     if (one?.why) {
       await t.reset();
-      const two = await attempt();
-      if (two?.why) t.add('state-not-exposed', '4.1.2', c, two.why, two.wide ? 'review' : 'fail');
+      const two = await attempt(true);
+      if (two?.why) await t.add('state-not-exposed', '4.1.2', c, two.why, two.wide ? 'review' : 'fail');
       await t.reset();
     } else if (one?.changed) await t.restore(c);
   }
@@ -614,8 +619,8 @@ async function openers(t) {
       await t.wait(40);
       const tabbed = await where(box);
       if (tabbed !== 'in' && await pulled(c, box)) { await t.reset(); continue; }
-      if (tabbed !== 'in' && box.modal && box.stops) t.add('dialog-focus', '2.4.3', at, `${called} does not take focus, and Tab goes on behind it; move focus into it when it opens (showModal() does)`);
-      else if (box.modal || tabbed !== 'in') t.add('dialog-focus', '2.4.3', at, `${called} does not take focus when it opens, so a screen reader may not notice it`, 'review');
+      if (tabbed !== 'in' && box.modal && box.stops) await t.add('dialog-focus', '2.4.3', at, `${called} does not take focus, and Tab goes on behind it; move focus into it when it opens (showModal() does)`);
+      else if (box.modal || tabbed !== 'in') await t.add('dialog-focus', '2.4.3', at, `${called} does not take focus when it opens, so a screen reader may not notice it`, 'review');
     }
     // Tab off either end: a modal must not let focus out to what it covers.
     if (box.modal && box.stops && !t.over) {
@@ -628,7 +633,7 @@ async function openers(t) {
           if (await where(box) !== 'out' || await pulled(c, box)) continue;
           out = await t.ask((K, box) => { const a = K.active(), r = a.getBoundingClientRect(); const hit = K.hitAt(r.left + r.width / 2, r.top + r.height / 2); return a.matches('iframe') || !r.width ? null : { to: K.describe(a), covered: !!hit && !K.inside(a, hit) && !K.inside(hit, a) }; }, box);
         }
-        if (out && await isOpen(box)) { t.add('dialog-background', '2.4.3', at, `while ${called} is open, ${key} moves focus to ${out.to} behind it; make the rest of the page inert (showModal() does)`, out.covered && !/^(<nav|navigation|menu)/.test(box.element) ? 'fail' : 'review'); break; } // a menu that fills the window may leave the header in use
+        if (out && await isOpen(box)) { await t.add('dialog-background', '2.4.3', at, `while ${called} is open, ${key} moves focus to ${out.to} behind it; make the rest of the page inert (showModal() does)`, out.covered && !/^(<nav|navigation|menu)/.test(box.element) ? 'fail' : 'review'); break; } // a menu that fills the window may leave the header in use
       }
     }
     // Leave it, first with Escape and then with its own button: focus must come back to where the person was.
@@ -639,13 +644,13 @@ async function openers(t) {
       await t.wait(200);
       if (await t.ask((K) => K.active() !== document.body && K.look().has(K.active()))) return true;
       const next = await nextStop(t, c);
-      if (await t.ask((K, c) => { const el = K.el(c); return !!el && K.seen(el); }, c)) t.add('dialog-return', '2.4.3', c, `closing the dialog it opens with ${how} drops focus, and Tab goes on from ${next.to}; put focus back on this control`, next.close ? 'review' : 'fail');
+      if (await t.ask((K, c) => { const el = K.el(c); return !!el && K.seen(el); }, c)) await t.add('dialog-return', '2.4.3', c, `closing the dialog it opens with ${how} drops focus, and Tab goes on from ${next.to}; put focus back on this control`, next.close ? 'review' : 'fail');
       return true;
     };
     await t.ask((K, box) => { const el = K.el(box); if (el && !K.inside(el, K.active())) (K.tabbables(el)[0] ?? el).focus(); }, box);
     await t.press('Escape');
     const escaped = await leave('Escape');
-    if (!escaped && !box.stops && box.modal) t.add('dialog-focus', '2.1.2', at, `${called} covers the page, does not close with Escape and holds no control that takes focus`);
+    if (!escaped && !box.stops && box.modal) await t.add('dialog-focus', '2.1.2', at, `${called} covers the page, does not close with Escape and holds no control that takes focus`);
     if (box.close && !t.over) {
       if (escaped) { await t.reset(); if (!(await openIt(c))?.box) continue; }
       const button = await t.ask((K, b) => { const el = K.el(b); return el ? K.info(el) : null; }, box.close);
@@ -673,7 +678,7 @@ async function popup(t, c, openIt) {
   let p = await find();
   if (p?.lost) {
     const next = await nextStop(t, c);
-    t.add('focus-lost', '2.4.3', c, `using it with the keyboard drops focus, and Tab goes on from ${next.to}; move focus to what replaced it, or keep this control in place`, 'review');
+    await t.add('focus-lost', '2.4.3', c, `using it with the keyboard drops focus, and Tab goes on from ${next.to}; move focus to what replaced it, or keep this control in place`, 'review');
     return;
   }
   if (!p || p.entered || p.moved || p.slide) return;
@@ -690,18 +695,18 @@ async function popup(t, c, openIt) {
   if (tab.in || await t.ask((K, [c, box]) => K.pulled(c, K.el(box)), [c, p.box])) return;
   const at = p.initial ? p.box : c;
   if (p.stops && tab.open) {
-    if (p.gap >= 5 || p.gap < -1) t.add('popup-order', '2.4.3', at, `opens from ${c.element}, but Tab goes on past it: ${p.gap >= 5 ? `it comes ${p.gap} stops later` : 'it comes earlier in the page'}; put it right after the control, or move focus into it`, p.gap >= 5 ? 'fail' : 'review');
+    if (p.gap >= 5 || p.gap < -1) await t.add('popup-order', '2.4.3', at, `opens from ${c.element}, but Tab goes on past it: ${p.gap >= 5 ? `it comes ${p.gap} stops later` : 'it comes earlier in the page'}; put it right after the control, or move focus into it`, p.gap >= 5 ? 'fail' : 'review');
     return;
   }
   // Nothing in it takes focus, or it shuts before focus gets there. Does it do anything for a mouse?
   await t.reset();
   if (!await openIt(c)) return;
   const again = await find();
-  if (!again?.item || again.entered || !t.ok(again.item)) { if (again?.item?.leaves && p.stops) t.add('popup-keyboard', '2.1.1', at, `opens from ${c.element} and closes before Tab gets into it, so its links cannot be used with a keyboard; keep it open while focus moves in`); return; }
+  if (!again?.item || again.entered || !t.ok(again.item)) { if (again?.item?.leaves && p.stops) await t.add('popup-keyboard', '2.1.1', at, `opens from ${c.element} and closes before Tab gets into it, so its links cannot be used with a keyboard; keep it open while focus moves in`); return; }
   p = again;
   await t.snap();
   if (!await t.click(p.item) || !(await t.answer(p.item, 400)).any) return;
-  t.add('popup-keyboard', '2.1.1', p.initial ? p.item : c, `${p.item.element} in what ${c.element} opens answers a click, but neither Tab nor the arrow keys get to it; make it focusable, or move through it with the arrow keys`);
+  await t.add('popup-keyboard', '2.1.1', p.initial ? p.item : c, `${p.item.element} in what ${c.element} opens answers a click, but neither Tab nor the arrow keys get to it; make it focusable, or move through it with the arrow keys`);
 }
 
 // 2.1.2, 3.2.1, 2.4.3, 2.4.7: Tab from the top of the page to the end, and what happens on the way.
@@ -741,12 +746,12 @@ async function tabWalk(t) {
       if (last && last.i === s.i) stuckAt = [s];
       // Some Tab patterns lead from one tab into its panel and only then to the next: what keeps focus when it gets it in another way can be used.
       else if (await t.focus(s.thrown) && (await t.wait(60), await t.ask((K, c) => K.active() === K.el(c), s.thrown))) await t.focus(s);
-      else t.add('focus-moves', '3.2.1', s.thrown, `throws focus to ${s.to} as soon as it gets it, so nobody can use it with a keyboard; leave focus where the person put it`);
+      else await t.add('focus-moves', '3.2.1', s.thrown, `throws focus to ${s.to} as soon as it gets it, so nobody can use it with a keyboard; leave focus where the person put it`);
     }
-    if (s.away) t.add('focus-moves', '3.2.1', s, `${s.away} or opens a window as soon as it gets focus; wait for Enter or a click`);
+    if (s.away) await t.add('focus-moves', '3.2.1', s, `${s.away} or opens a window as soon as it gets focus; wait for Enter or a click`);
     else if (n < 60 || s.field) {
       const d = await t.diff(s);
-      if (d.away && d.away !== 'changes the address') t.add('focus-moves', '3.2.1', s, `${d.away} as soon as it gets focus; wait for Enter or a click`);
+      if (d.away && d.away !== 'changes the address') await t.add('focus-moves', '3.2.1', s, `${d.away} as soon as it gets focus; wait for Enter or a click`);
       else if (d.shown) {
         const box = await t.ask((K, c) => K.dialog(c), s);
         // Suggestions under a field that keeps the focus and stays uncovered are no change of context, though a sheet may dim the rest.
@@ -754,7 +759,7 @@ async function tabWalk(t) {
         if (box?.modal && !typing) { // twice, or it is a window that opens by the clock
           await t.reset(); await t.focus(s);
           const again = await t.answer(s, 600, (d) => d.shown);
-          if (again.shown && (await t.ask((K, c) => K.dialog(c), s))?.modal) { t.add('focus-moves', '3.2.1', s, `opens ${box.element} as soon as it gets focus; wait for Enter or a click`); await t.reset(); await t.focus(s); }
+          if (again.shown && (await t.ask((K, c) => K.dialog(c), s))?.modal) { await t.add('focus-moves', '3.2.1', s, `opens ${box.element} as soon as it gets focus; wait for Enter or a click`); await t.reset(); await t.focus(s); }
         }
       }
       if (d.any) await t.snap();
@@ -779,7 +784,7 @@ async function tabWalk(t) {
     if (!s.none) { stops.push(s); last = s; }
   }
   await unseen(t, stops);
-  order(t, stops);
+  await order(t, stops);
 }
 
 async function trap(t, ring, step) {
@@ -796,7 +801,7 @@ async function trap(t, ring, step) {
   if (free(await step())) return; // Escape and then Tab is a usual way out of an editor
   for (const key of ARROWS) { await t.focus(ring.at(-1)); if (free(await step(key))) return; }
   const what = ring.length > 1 ? `Tab goes round ${ring.length} controls from here and never gets past them` : 'Tab does not leave it';
-  t.add('keyboard-trap', '2.1.2', ring[0], `${what}${back ? '; only Shift+Tab gets out, backwards' : ', nor do Shift+Tab, Escape or the arrow keys'}; let Tab move on`, back ? 'review' : 'fail');
+  await t.add('keyboard-trap', '2.1.2', ring[0], `${what}${back ? '; only Shift+Tab gets out, backwards' : ', nor do Shift+Tab, Escape or the arrow keys'}; let Tab move on`, back ? 'review' : 'fail');
 }
 
 // Focus on something nobody can see: the links of a closed menu, a slide that is not showing.
@@ -819,12 +824,12 @@ async function unseen(t, stops) {
   if (down) await t.wait(400);
   for (const s of hidden) {
     const top = down && await t.focus(s) && (await t.wait(60), !await look(s));
-    t.add('focus-unseen', '2.4.7', s, top ? 'takes keyboard focus while it cannot be seen once the page is scrolled down (it is seen at the top); bring it back when it gets focus, or make it inert while it is away' : 'takes keyboard focus while it cannot be seen (transparent, clipped or off the screen); hide it with display: none, visibility: hidden or inert until it shows');
+    await t.add('focus-unseen', '2.4.7', s, top ? 'takes keyboard focus while it cannot be seen once the page is scrolled down (it is seen at the top); bring it back when it gets focus, or make it inert while it is away' : 'takes keyboard focus while it cannot be seen (transparent, clipped or off the screen); hide it with display: none, visibility: hidden or inert until it shows');
   }
 }
 
 // Fields side by side that Tab visits in another order than they are drawn.
-function order(t, stops) {
+async function order(t, stops) {
   const groups = Object.values(Object.groupBy(stops.filter((s) => s.field && s.w > 1 && s.pos !== 'fixed'), (s) => (s.x > 0 ? 'on' : 'off')));
   for (const fields of groups) {
     if (fields.length < 3) continue;
@@ -836,7 +841,7 @@ function order(t, stops) {
     if (!jumps) continue;
     const single = fields.every((f) => Math.abs(f.x - fields[0].x) < 40);
     const first = fields.find((f, i) => i && row(fields[i - 1], f) > 0) ?? fields[0];
-    t.add('focus-order-visual', '2.4.3', first, `Tab gets to it after ${fields[Math.max(0, fields.indexOf(first) - 1)].element}, though it is drawn before it; put the fields in the source in the order people see them`, single ? 'fail' : 'review');
+    await t.add('focus-order-visual', '2.4.3', first, `Tab gets to it after ${fields[Math.max(0, fields.indexOf(first) - 1)].element}, though it is drawn before it; put the fields in the source in the order people see them`, single ? 'fail' : 'review');
   }
 }
 
@@ -869,9 +874,9 @@ async function pointerCancel(t) {
     const second = await press();
     if (real(second) && await stays()) {
       const repeat = /^[+\-−–]$|increase|decrease|more|less|plus|minus|next|prev|zoom|scroll|więcej|mniej/i.test(c.name);
-      t.add('pointer-cancel', '2.5.2', c, `${did(second)} the moment the pointer goes down, so sliding off does not cancel it; act on click instead`, repeat ? 'review' : 'fail');
+      await t.add('pointer-cancel', '2.5.2', c, `${did(second)} the moment the pointer goes down, so sliding off does not cancel it; act on click instead`, repeat ? 'review' : 'fail');
       await t.reset();
-      if (await t.focus(c)) { await t.snap(); if (!await t.keys(c, ['Enter', ' '], 400)) t.add('keyboard-activation', '2.1.1', c, `a press of the mouse ${did(second)}, but Enter and Space do nothing; act on click instead`); }
+      if (await t.focus(c)) { await t.snap(); if (!await t.keys(c, ['Enter', ' '], 400)) await t.add('keyboard-activation', '2.1.1', c, `a press of the mouse ${did(second)}, but Enter and Space do nothing; act on click instead`); }
     }
     await t.reset();
   }
@@ -913,6 +918,7 @@ async function hoverContent(t) {
     await t.page.mouse.move(from.x, from.y, { steps: 2 });
     const box = await wait(s.wait);
     if (!box) continue;
+    s.shot = await moment(t.page, s.selector);
     const still = () => t.ask((K, b) => { K.look(); const el = K.el(b); return !!el && K.seen(el); }, box);
     const words = JSON.stringify(box.text);
     // Straight and quick to the nearest edge of it, then inside: it must wait for the pointer.
@@ -927,13 +933,13 @@ async function hoverContent(t) {
     await t.page.mouse.move(to.x, to.y, { steps: 2 });
     await t.wait(400);
     const stays = await still();
-    if (!stays) t.add('hover-content', '1.4.13', s, `shows ${words} on hover, which goes away when the pointer moves onto it, so it cannot be read magnified; keep it open while the pointer is on it`);
+    if (!stays) await t.add('hover-content', '1.4.13', s, `shows ${words} on hover, which goes away when the pointer moves onto it, so it cannot be read magnified; keep it open while the pointer is on it`);
     if (stays && box.covers) {
       await t.press('Escape');
       await t.wait(150);
       // A bar fixed to the window that is there without the pointer too came with the scrolling.
       const own = async () => { if (!await t.ask((K, [s, b]) => { for (let n = K.el(b); n && n !== document.body; n = K.up(n)) if (getComputedStyle(n).position === 'fixed') return !K.inside(n, K.el(s)); return false; }, [s, box])) return true; await t.page.mouse.move(1, box.top < 2 && box.left < 2 ? box.bottom + 5 : 1); await t.wait(700); return !await still(); };
-      if (await still() && await own()) t.add('hover-content', '1.4.13', s, `shows ${words} on hover over other content, and Escape does not close it; let Escape dismiss it`);
+      if (await still() && await own()) await t.add('hover-content', '1.4.13', s, `shows ${words} on hover over other content, and Escape does not close it; let Escape dismiss it`);
     }
     // The same content without a mouse: on focus of it, of something around or inside it, or on Enter.
     await point();
@@ -962,8 +968,8 @@ async function hoverContent(t) {
       await t.ask((K) => K.active().blur?.());
     }
     const spokenAnyway = await t.ask((K, [s, b]) => { const el = K.el(s), box = K.el(b); const text = K.clean(box?.textContent ?? b.text); return !!el && text !== '' && K.name(el).includes(text); }, [s, box]);
-    if (!ok && reachable.length) t.add('hover-only', '2.1.1', s, `shows ${words} on hover, but not on focus or Enter, so keyboard users never get it; ${twins.most ? 'not all of its links are elsewhere on the page: check that the page this item leads to has the rest, or show it on focus too' : 'show it on focus too'}`, spokenAnyway || s.leaves || twins.most ? 'review' : 'fail');
-    else if (!ok) t.add('hover-only', '2.1.1', s, `shows ${words} on hover only and cannot take focus; put it on a <button> and show it on focus too`, 'review');
+    if (!ok && reachable.length) await t.add('hover-only', '2.1.1', s, `shows ${words} on hover, but not on focus or Enter, so keyboard users never get it; ${twins.most ? 'not all of its links are elsewhere on the page: check that the page this item leads to has the rest, or show it on focus too' : 'show it on focus too'}`, spokenAnyway || s.leaves || twins.most ? 'review' : 'fail');
+    else if (!ok) await t.add('hover-only', '2.1.1', s, `shows ${words} on hover only and cannot take focus; put it on a <button> and show it on focus too`, 'review');
     if (ok && !elsewhere) await t.restore(s);
   }
 }
@@ -1032,7 +1038,7 @@ async function dragOnly(t) {
     await t.page.mouse.move(end.x, end.y, { steps: 4 });
     await t.page.mouse.up();
     const d = await t.answer(h, 250, (d) => d.moved || d.val || d.state || d.text);
-    if (d.moved || d.val || d.state || d.text || d.ownLook) t.add('drag-only', '2.5.7', h, `${d.moved ? 'is put in another place' : 'changes'} by dragging only; add buttons, or let a click pick it up and a second one put it down`, d.moved && !h.buttons ? 'fail' : 'review');
+    if (d.moved || d.val || d.state || d.text || d.ownLook) await t.add('drag-only', '2.5.7', h, `${d.moved ? 'is put in another place' : 'changes'} by dragging only; add buttons, or let a click pick it up and a second one put it down`, d.moved && !h.buttons ? 'fail' : 'review');
     await t.reset();
   }
 }
@@ -1079,7 +1085,7 @@ async function silentMessage(t) {
       if (!d.any) continue;
       await t.wait(120);
       const m = await message(b);
-      if (m) tell(b, m);
+      if (m) await tell(b, m);
       await t.reset();
     }
   }
@@ -1094,10 +1100,11 @@ async function silentMessage(t) {
     if (!(d.shown || d.text) || d.away) { if (d.any) await t.restore(c); continue; }
     await t.wait(120);
     const m = await message(c);
+    if (m) m.at.shot = await moment(t.page, m.at.selector);
     if (m && !await t.ask((K, c) => K.last.state.includes(K.el(c)), c)) {
       // Text the same button hides again is content it opens, not a message.
       if (await t.focus(c)) { await t.press('Enter'); await t.wait(150); }
-      if (await t.ask((K, m) => { K.look(); const el = K.el(m); return !el || K.seen(el) || !el.isConnected; }, m)) tell(c, m);
+      if (await t.ask((K, m) => { K.look(); const el = K.el(m); return !el || K.seen(el) || !el.isConnected; }, m)) await tell(c, m);
       await t.reset();
     } else await t.restore(c);
   }

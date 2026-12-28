@@ -6,6 +6,7 @@
 // While a rule runs, every non-GET request is dropped and the page cannot navigate away. Nothing is pressed that could buy, send,
 // delete, book, sign in or give consent; a cookie banner is refused or closed, and put aside when it offers neither.
 import { inPage } from './content.mjs';
+import { moment } from './moments.mjs';
 
 const KEY = 'a11y.opened';
 const LOCAL = /^(file|data|about|blob):|^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|[^/:]*\.(localhost|test))([:/]|$)/;
@@ -246,8 +247,11 @@ export class Visit {
       }, b);
     }
   }
-  add(rule, wcag, at, detail, certainty = 'fail') {
-    if (!this.findings.some((f) => f.rule === rule && (f.selector === at.selector || (rule.startsWith('dialog') && f.element === at.element)))) this.findings.push({ rule, wcag, selector: at.selector, element: at.element, detail: detail + (at.more ? ` (and ${at.more} more like it)` : ''), certainty });
+  async add(rule, wcag, at, detail, certainty = 'fail') {
+    if (this.findings.some((f) => f.rule === rule && (f.selector === at.selector || (rule.startsWith('dialog') && f.element === at.element)))) return;
+    const finding = { rule, wcag, selector: at.selector, element: at.element, detail: detail + (at.more ? ` (and ${at.more} more like it)` : ''), certainty };
+    this.findings.push(finding);
+    finding.shot = at.shot ?? await moment(this.page, at.selector); // its own when the fault was proven twice and is gone by now
   }
 }
 
@@ -284,8 +288,8 @@ async function checkDialog(v, own) {
   const opened = own ? `opened by ${own.element}` : 'that opens by itself';
   if (d.role) {
     const tree = await v.tree(d.role.i);
-    if (tree ? !tree.ignored && /dialog$/.test(tree.role) && tree.name === '' : d.role.name === '') v.add('dialog-name', '4.1.2', d.role, `the dialog ${opened} has no name, so a screen reader says only "dialog"; point aria-labelledby at its title, or give it an aria-label`);
-  } else if (!d.menu && !d.frame) v.add('dialog-role', '4.1.2', d.box, `the window ${opened} (${JSON.stringify(d.title)}) covers and blocks the page, but has no dialog role, so a screen reader is not told that a dialog opened or that the rest is out of reach; use <dialog> with showModal(), or role="dialog" with aria-modal="true" and a name`);
+    if (tree ? !tree.ignored && /dialog$/.test(tree.role) && tree.name === '' : d.role.name === '') await v.add('dialog-name', '4.1.2', d.role, `the dialog ${opened} has no name, so a screen reader says only "dialog"; point aria-labelledby at its title, or give it an aria-label`);
+  } else if (!d.menu && !d.frame) await v.add('dialog-role', '4.1.2', d.box, `the window ${opened} (${JSON.stringify(d.title)}) covers and blocks the page, but has no dialog role, so a screen reader is not told that a dialog opened or that the rest is out of reach; use <dialog> with showModal(), or role="dialog" with aria-modal="true" and a name`);
   if (!d.blocks || d.frame || !d.stops) return d;
   const where = (ms) => v.until(ms, (k, W, i) => W.inside(W.el(i), W.active()) || W.inside(W.active(), W.el(i)) && W.active() !== document.body, d.box.i);
   d.entered = await where(v.local ? 700 : 2_500); // some move focus only when their animation ends
@@ -303,7 +307,7 @@ async function checkDialog(v, own) {
   if (own && !await staysOut(v, own, d.box.i)) return d;
   const before = await v.ask((k, W, i) => { const all = [...W.seen()].filter(W.tabbable), first = all.findIndex((n) => W.inside(W.el(i), n)); return first - all.indexOf(W.active()); }, d.box.i);
   if (before > 0 && before <= 3) return d; // next in line: the presses above came while it was still opening
-  v.add('dialog-focus', '2.4.3', d.role ?? d.box, `the window ${opened} covers the page, but focus stays behind it: three presses of Tab went to ${met.filter(Boolean).join(', ')}${before > 0 ? `, and its first control is ${before} more stops away` : ', and its controls come earlier in the page'}; move focus into it when it opens (showModal() does)`);
+  await v.add('dialog-focus', '2.4.3', d.role ?? d.box, `the window ${opened} covers the page, but focus stays behind it: three presses of Tab went to ${met.filter(Boolean).join(', ')}${before > 0 ? `, and its first control is ${before} more stops away` : ', and its controls come earlier in the page'}; move focus into it when it opens (showModal() does)`);
   return d;
 }
 
@@ -329,7 +333,7 @@ async function namelessIn(v, own) {
   for (const c of all) {
     const tree = await v.tree(c.i);
     if (tree && (tree.ignored || tree.name)) continue;
-    v.add('opened-name', '4.1.2', c, `a ${c.role} in what ${own.element} opens has no name, so a screen reader says only "${c.role}"; give it text or an aria-label that says what it does`);
+    await v.add('opened-name', '4.1.2', c, `a ${c.role} in what ${own.element} opens has no name, so a screen reader says only "${c.role}"; give it text or an aria-label that says what it does`);
   }
 }
 
@@ -357,7 +361,7 @@ async function deadSwitches(v, own) {
     await sleep(120);
     if (await checked() === before) continue;
     if (c.type === 'checkbox' && await v.shows(c.label)) await v.click(c.label);
-    v.add('mouse-only', '2.1.1, 4.1.2', c, `${c.text ? `the ${c.type} ${JSON.stringify(c.text)}` : `this ${c.type}`} changes with a click on its picture, but the real field is hidden with display:none or visibility:hidden, so Tab skips it and a screen reader does not find it; hide it by clipping or opacity instead, and show focus on the picture`);
+    await v.add('mouse-only', '2.1.1, 4.1.2', c, `${c.text ? `the ${c.type} ${JSON.stringify(c.text)}` : `this ${c.type}`} changes with a click on its picture, but the real field is hidden with display:none or visibility:hidden, so Tab skips it and a screen reader does not find it; hide it by clipping or opacity instead, and show focus on the picture`);
   }
 }
 
@@ -421,7 +425,7 @@ async function open(v, c) {
   let got = await look(focused ? 450 : 0);
   if (!got && !v.left && (await stateOf(v, c)).expanded === c.before.expanded && await v.click(c.i)) { got = await look(450); if (got) got.clicked = true; await v.page.mouse.move(1, 1); }
   if (got?.away) { await v.reload(); return null; }
-  if (got) { await sleep(v.local ? 60 : 250); return got; }
+  if (got) { await sleep(v.local ? 60 : 250); got.shot = await moment(v.page, c.selector); return got; }
   await falseState(v, c);
   return null;
 }
@@ -443,7 +447,7 @@ async function falseState(v, c) {
   await sleep(v.local ? 60 : 400);
   // The same height both ways: nothing was cut off that it opens.
   const same = after && Math.abs(await v.ask((k, W, i) => W.el(i).getBoundingClientRect().height, after.part) - after.high) < 4;
-  if (same && !v.findings.some((f) => /only the word/.test(f.detail))) v.add('toggle-state', '4.1.2', { ...c, more: after.more }, `says it is collapsed (aria-expanded="false") while its content (${JSON.stringify(after.shown)}) is in full view, and pressing it changes only the word; leave aria-expanded and the button out where the content is always open`);
+  if (same && !v.findings.some((f) => /only the word/.test(f.detail))) await v.add('toggle-state', '4.1.2', { ...c, more: after.more }, `says it is collapsed (aria-expanded="false") while its content (${JSON.stringify(after.shown)}) is in full view, and pressing it changes only the word; leave aria-expanded and the button out where the content is always open`);
 }
 
 async function checkOpened(v, c, got) {
@@ -470,7 +474,7 @@ async function checkOpened(v, c, got) {
   }
   let how = await close(v, c, got);
   // What does not close again was brought by scrolling or belongs to the page.
-  if (past && how) v.add('popup-focus', '2.4.3', { ...c, more: 0 }, `opens a panel over the page (${JSON.stringify(got.title)}), but focus stays here and Tab goes on past it: ${s.gap < 0 ? 'the panel comes earlier in the page' : `its first control is ${s.gap} stops away`}; move focus into the panel, or put it right after this control`);
+  if (past && how) await v.add('popup-focus', '2.4.3', { ...c, more: 0, shot: got.shot }, `opens a panel over the page (${JSON.stringify(got.title)}), but focus stays here and Tab goes on past it: ${s.gap < 0 ? 'the panel comes earlier in the page' : `its first control is ${s.gap} stops away`}; move focus into the panel, or put it right after this control`);
   // Did anything tell a screen reader that it opened? Only for what this control opens and shuts.
   if (!how || !after.shows || d?.blocks || s.focusIn || s.moved || s.spoke || c.before.told !== after.told || (s.popup && how !== 'itself')) return;
   const stale = c.before.expanded !== '';
@@ -488,7 +492,7 @@ async function checkOpened(v, c, got) {
     if (hovered) how = 'the mouse';
   }
   v.silent.add(c.g);
-  v.add('toggle-state', '4.1.2', c, stale ? `opens ${JSON.stringify(got.title)}, but aria-expanded stays "${after.expanded}", so a screen reader says it is still closed; change it to "true" when it opens`
+  await v.add('toggle-state', '4.1.2', { ...c, shot: got.shot }, stale ? `opens ${JSON.stringify(got.title)}, but aria-expanded stays "${after.expanded}", so a screen reader says it is still closed; change it to "true" when it opens`
     : `opens and closes ${JSON.stringify(got.title)}, but nothing says so: no aria-expanded, the same name, and focus stays here; put aria-expanded="false" on ${c.tag === 'button' ? 'it' : 'a <button>'} and change it to "true" when it opens`, how === 'itself' || stale ? 'fail' : 'review');
 }
 
@@ -546,7 +550,7 @@ async function chosen(v, own) {
     return out.sort((a, b) => !!b.paging - !!a.paging).slice(0, 10);
   }, own?.i ?? null);
   for (const s of sets) {
-    if (s.paging) { v.add('chosen-by-looks', '4.1.2, 1.3.1', s, 'is the page the person is on, but only its look says so; put aria-current="page" on it'); continue; }
+    if (s.paging) { await v.add('chosen-by-looks', '4.1.2, 1.3.1', s, 'is the page the person is on, but only its look says so; put aria-current="page" on it'); continue; }
     if (v.over(900)) return;
     if (!await v.shows(s.next)) continue;
     const told = () => v.ask((k, W, i) => (W.el(i).isConnected ? W.told(k, W.el(i)) : null), s.next);
@@ -564,7 +568,7 @@ async function chosen(v, own) {
       if (hit && hit.told !== was) hit = null;
       if (hit) break;
     }
-    if (hit) v.add('chosen-by-looks', '4.1.2, 1.3.1', s, `is one of a set of ${s.n}; choosing ${hit.name} gives that one the look of the chosen one, but no aria-pressed, aria-selected or aria-current, so a screen reader does not say which is chosen; set the state together with the look`);
+    if (hit) await v.add('chosen-by-looks', '4.1.2, 1.3.1', s, `is one of a set of ${s.n}; choosing ${hit.name} gives that one the look of the chosen one, but no aria-pressed, aria-selected or aria-current, so a screen reader does not say which is chosen; set the state together with the look`);
   }
 }
 
@@ -662,10 +666,13 @@ async function hovered(v) {
       box = await show() ?? box;
     }
     const words = JSON.stringify(box.text);
+    s.shot = await moment(v.page, s.selector);
+    if (box.button) box.button.shot = await moment(v.page, box.button.selector);
     let stuck = false;
     if (box.covers) {
       await v.page.keyboard.press('Escape');
       stuck = !await v.gone(box.i, 450);
+      if (stuck) s.shot = await moment(v.page, s.selector);
     }
     await v.page.mouse.move(1, 1);
     const left = await v.gone(box.i, 900);
@@ -678,7 +685,7 @@ async function hovered(v) {
     await v.page.mouse.move(1, 1);
     if (again?.text !== box.text || !await v.gone(again.i, 900)) continue;
     box = again;
-    if (stuck) v.add('hover-dismiss', '1.4.13', s, `shows ${words} when the mouse is on it, laid over other content, and Escape does not close it; only moving the pointer away does, which people who use magnification cannot do without losing their place; let Escape close it`);
+    if (stuck) await v.add('hover-dismiss', '1.4.13', s, `shows ${words} when the mouse is on it, laid over other content, and Escape does not close it; only moving the pointer away does, which people who use magnification cannot do without losing their place; let Escape close it`);
     if (!v.over()) await hoverOnly(v, s, box, words);
     if (box.controls > 3 && !v.over(3_000)) await deeper(v, at, box);
   }
@@ -700,6 +707,7 @@ async function deeper(v, at, box) {
       return panel?.[1] > 2 && !W.inside(panel[0], own) ? { ...W.info(k, panel[0]), controls: panel[1], button: null, text: W.clean(panel[0].innerText).slice(0, 60) } : null;
     }, item.i);
     if (!sub) continue;
+    item.shot = await moment(v.page, item.selector);
     if (await enter() && await v.gone(sub.i, 900)) await hoverOnly(v, item, sub, JSON.stringify(sub.text));
     return;
   }
@@ -729,9 +737,9 @@ async function hoverOnly(v, s, box, words) {
     for (const key of ['ArrowDown', 'ArrowRight', ...(t.safe ? ['Enter'] : [])]) { await v.page.keyboard.press(key); if (await brought(key === 'Enter' ? 700 : 300)) { await v.page.keyboard.press('Escape'); if (!await v.gone(box.i)) await v.page.keyboard.press(key); return; } }
     await v.ask((k, W) => { W.active().blur?.(); });
   }
-  if (box.button && tries.stops.length) v.add('hover-only', '2.1.1', box.button, `comes into view only while the mouse is on ${s.element}: Tab skips it, and focus on ${tries.stops[0].element} does not bring it up, so it cannot be used with a keyboard; show it on :focus-within too, or keep it in view`, s.leaves || tries.soft ? 'review' : 'fail');
-  else if (!tries.mine) v.add('hover-only', '2.1.1', s, `opens ${words} for the mouse only: it takes no focus and nothing in it or beside it does, so the ${box.controls} controls it opens cannot be reached with a keyboard; make it a <button aria-expanded> that opens the same on Enter`, box.controls > 1 ? 'fail' : 'review');
-  else v.add('hover-only', '2.1.1', s, `opens ${words} for the mouse only: neither focus nor the keys on ${tries.stops[0].element} brings up its ${box.controls} controls; add a button that opens it, unless the page the link goes to has all of them`, 'review');
+  if (box.button && tries.stops.length) await v.add('hover-only', '2.1.1', box.button, `comes into view only while the mouse is on ${s.element}: Tab skips it, and focus on ${tries.stops[0].element} does not bring it up, so it cannot be used with a keyboard; show it on :focus-within too, or keep it in view`, s.leaves || tries.soft ? 'review' : 'fail');
+  else if (!tries.mine) await v.add('hover-only', '2.1.1', s, `opens ${words} for the mouse only: it takes no focus and nothing in it or beside it does, so the ${box.controls} controls it opens cannot be reached with a keyboard; make it a <button aria-expanded> that opens the same on Enter`, box.controls > 1 ? 'fail' : 'review');
+  else await v.add('hover-only', '2.1.1', s, `opens ${words} for the mouse only: neither focus nor the keys on ${tries.stops[0].element} brings up its ${box.controls} controls; add a button that opens it, unless the page the link goes to has all of them`, 'review');
 }
 
 // ---------------------------------------------------------------- Pressed: controls that answer only a mouse
@@ -778,7 +786,7 @@ async function pressed(v) {
   }, clicks);
   for (const c of plain) {
     const tree = await v.tree(c.i);
-    if (tree && /^(generic|none|StaticText|paragraph|LabelText|)$/.test(tree.role)) v.add('role-missing', '4.1.2', c, `takes focus and looks like something to press, but has no role: a screen reader reads ${c.name || c.element} as plain text; use a <button> or a link${/expanded|haspopup/.test(Object.keys(tree.has).join()) ? '' : ' (with aria-expanded if it opens something)'}`);
+    if (tree && /^(generic|none|StaticText|paragraph|LabelText|)$/.test(tree.role)) await v.add('role-missing', '4.1.2', c, `takes focus and looks like something to press, but has no role: a screen reader reads ${c.name || c.element} as plain text; use a <button> or a link${/expanded|haspopup/.test(Object.keys(tree.has).join()) ? '' : ' (with aria-expanded if it opens something)'}`);
   }
   await deadSwitches(v, null);
   const found = new Set();
@@ -789,7 +797,7 @@ async function pressed(v) {
     if (!hit) continue;
     const other = await sameByKeys(v, s, hit);
     if (other === null) return;
-    if (!other) { found.add(s.g); v.add('mouse-only', '2.1.1', s, `${hit.does} with a click, but takes no focus, and no control near it does the same from the keyboard; make it a <button>`, hit.sure ? 'fail' : 'review'); }
+    if (!other) { found.add(s.g); await v.add('mouse-only', '2.1.1', s, `${hit.does} with a click, but takes no focus, and no control near it does the same from the keyboard; make it a <button>`, hit.sure ? 'fail' : 'review'); }
     if (hit.shown !== null && await v.shows(hit.shown)) { await v.page.keyboard.press('Escape'); if (!await v.gone(hit.shown) && await v.click(s.i) && !await v.gone(hit.shown)) { if (v.over(6_000)) return; await v.reload(); } }
   }
 }
@@ -884,7 +892,7 @@ async function suggestions(v) {
     await sleep(v.local ? 60 : 400);
     got = await list() ?? got;
     const words = got.words.map((w) => JSON.stringify(w)).join(', ');
-    if (got.own && !got.spoke && !got.says) v.add('suggestions-silent', '4.1.2, 4.1.3', f, `typing brings up ${got.n} suggestions (${words}) below the field, but nothing says so: the field has no role="combobox" or aria-expanded, and no live region speaks; build it as a combobox with a listbox, or say the number of suggestions in a role="status" element`);
+    if (got.own && !got.spoke && !got.says) await v.add('suggestions-silent', '4.1.2, 4.1.3', f, `typing brings up ${got.n} suggestions (${words}) below the field, but nothing says so: the field has no role="combobox" or aria-expanded, and no live region speaks; build it as a combobox with a listbox, or say the number of suggestions in a role="status" element`);
     // Arrow keys, then Tab: does either get into the list?
     const state = () => v.ask((k, W, [i, b]) => { const own = W.el(i), box = W.el(b), a = W.active(); return { mark: `${own.getAttribute('aria-activedescendant')}|${own.value ?? own.textContent}|${a === own}|${[...box.querySelectorAll('*')].slice(0, 60).map((n) => n.className?.baseVal ?? `${n.className}${n.getAttribute('aria-selected')}${getComputedStyle(n).backgroundColor}`).join()}`, in: W.inside(box, a), open: box.isConnected && W.seen().has(box), stops: [...box.querySelectorAll('*'), box].some((n) => W.tabbable(n)) }; }, [f.i, got.i]);
     await v.focus(f.i);
@@ -903,7 +911,7 @@ async function suggestions(v) {
     if (!await v.shows(got.first) || !await v.click(got.first)) continue;
     await sleep(v.local ? 80 : 400);
     const now = await state();
-    if (v.left || await v.ask((k, W) => W.left || W.url !== location.href) || now.mark !== was || !now.open) v.add('mouse-only', '2.1.1', { ...got, more: 0 }, `the suggestions below ${f.element} (${words}) work with a click, but Arrow Down in the field changes nothing and Tab passes them by, so they cannot be chosen with a keyboard; move through them with the arrow keys (aria-activedescendant) and choose with Enter`);
+    if (v.left || await v.ask((k, W) => W.left || W.url !== location.href) || now.mark !== was || !now.open) await v.add('mouse-only', '2.1.1', { ...got, more: 0 }, `the suggestions below ${f.element} (${words}) work with a click, but Arrow Down in the field changes nothing and Tab passes them by, so they cannot be chosen with a keyboard; move through them with the arrow keys (aria-activedescendant) and choose with Enter`);
     return;
   }
 }
@@ -945,7 +953,7 @@ async function counts(v) {
     if (hit.away || v.left) { v.left = ''; continue; }
     await sleep(v.local ? 150 : 1_000); // a live region may be filled last
     const heard = await v.ask((k, W, i) => ({ spoke: W.spoke.some((el) => !W.near(el, '[aria-roledescription=carousel], [class*=carousel i], [class*=slider i], [class*=slick i], [class*=swiper i]')), stays: W.active() === W.el(i) || W.active() === document.body || !W.el(i).isConnected }), f.i);
-    if (!hit.live && !heard.spoke && heard.stays) v.add('count-silent', '4.1.3', hit, `changes from ${JSON.stringify(hit.old)} to ${JSON.stringify(hit.text)} after ticking ${f.element}, but nobody hears it: it is in no live region and focus does not move to it; put it in an element with role="status" that is there from the start`);
+    if (!hit.live && !heard.spoke && heard.stays) await v.add('count-silent', '4.1.3', hit, `changes from ${JSON.stringify(hit.old)} to ${JSON.stringify(hit.text)} after ticking ${f.element}, but nobody hears it: it is in no live region and focus does not move to it; put it in an element with role="status" that is there from the start`);
     return;
   }
 }

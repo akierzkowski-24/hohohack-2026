@@ -4,6 +4,7 @@
 //
 // shortcut: Chromium only (screenshots and forced states come over CDP); use page.screenshot when another browser is audited.
 import { inflateSync } from 'node:zlib';
+import { moment, moments } from './moments.mjs';
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 /** Rules that share one page. Each compares the page with how it finds it, and puts the window back; the last one need not. */
@@ -379,7 +380,7 @@ async function measureTwice(page, cdp, texts, stop) {
   for (const [id, r] of again) {
     if (r.mid >= r.needed) continue;
     const moved = await inPage(page, toMiddle, { id, at: r.at });
-    if (!moved) continue;
+    if (!moved) { if (await inPage(page, waitsAtEdge, id)) again.set(id, { ...r, unsure: true }); continue; }
     if ((looks += 1) > 12 || stop?.()) { await inPage(page, toMiddle, { back: true }); again.set(id, { ...r, unsure: true }); continue; }
     try {
       // The same word only: the lines after it may lie under the soft edge now.
@@ -392,6 +393,11 @@ async function measureTwice(page, cdp, texts, stop) {
   }
   return first.map((r) => { const second = again.get(r.id) ?? (stop?.() ? { ...r, unsure: true } : undefined); return !low.includes(r) ? r : second && { ...second, unsteady: second.unsure || Math.abs(second.mid - r.mid) >= 0.3 }; }).filter(Boolean);
 }
+/** Whether a text runs past the side of a box that cuts it off and that only a script moves, as the next card of a carousel does: the soft edge there is no fault of its colour. */
+const waitsAtEdge = (L, id) => {
+  const el = L.el(id), r = el?.getBoundingClientRect();
+  return !!el && L.chain(el).slice(1).some((box) => box !== document.body && box !== document.documentElement && /hidden|clip/.test(getComputedStyle(box).overflowX) && ((b) => r.right > b.right + 4 || r.left < b.left - 4)(box.getBoundingClientRect()));
+};
 /** Scrolls the boxes around a text, not the window, until the word `at` is in their middle, and tells how far it moved. Null when none of them scrolls. */
 function toMiddle(L, { id, at, back }) {
   if (back) { for (const [box, left, top] of L.scrolled) box.scrollTo({ left, top, behavior: 'instant' }); return L.painted(); }
@@ -481,7 +487,7 @@ const contrastStates = (page, stop) => withCdp(page, async (cdp) => {
       await scrollTo(page, top);
       const texts = await inPage(page, textOnScreen, { every: true, ids: changed, cap: 120 });
       for (const r of await measureTwice(page, cdp, texts, stop)) {
-        if (!out.some((f) => f.selector === r.about.selector)) out.push(...contrastFinding('contrast-states', r, ` ${state}`));
+        if (!out.some((f) => f.selector === r.about.selector)) out.push(...await moments(page, contrastFinding('contrast-states', r, ` ${state}`), { near: true }));
       }
     }
     for (const nodeId of nodes) await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] }).catch(() => undefined);
@@ -518,7 +524,7 @@ const contrastDark = (page, stop) => withCdp(page, async (cdp) => {
   try {
     await sleep(250);
     if (await inPage(page, look) === light) return []; // no dark theme
-    return (await measurePage(page, cdp, stop, { every: true }, 6)).flatMap((r) => contrastFinding('contrast-dark', r, ' in the dark theme'));
+    return await moments(page, (await measurePage(page, cdp, stop, { every: true }, 6)).flatMap((r) => contrastFinding('contrast-dark', r, ' in the dark theme')), { near: true });
   } finally {
     await page.emulateMedia({ colorScheme: null });
   }
@@ -735,7 +741,7 @@ const focusContrast = (page, stop) => withCdp(page, async (cdp) => {
       seen.add(at.id);
       if ((!at.shown && !at.unseen) || seen.has(at.key)) continue;
       seen.add(at.key);
-      if (at.unseen) { out.push(...[await standInUnmarked(page, cdp, at.id)].filter(Boolean)); continue; }
+      if (at.unseen) { out.push(...[await standInUnmarked(page, cdp, at.id)].filter(Boolean)); continue; } // its own box cannot be seen, so it has no picture
       const x = Math.max(0, at.x - 8), y = Math.max(0, at.y - 8), clip = { x, y, width: at.x + at.width + 8 - x, height: at.y + at.height + 8 - y };
       const focused = await shoot(cdp, clip, 2);
       await inPage(page, (L, id) => { L.el(id)?.blur(); return L.painted(); }, at.id);
@@ -757,7 +763,7 @@ const focusContrast = (page, stop) => withCdp(page, async (cdp) => {
       if (strong >= 2.95) continue;
       const ring = inner < changes.length * 0.1;
       if (ring && twoTone(focused, plain)) continue;
-      out.push(finding('focus-contrast', '1.4.11', at.about, `shows keyboard focus with a change of only ${strong.toFixed(2)}:1 ${ring ? 'around it' : 'in its colours'}, under 3:1; use a darker or thicker outline`, ring ? 'fail' : 'review'));
+      out.push(...await moments(page, [finding('focus-contrast', '1.4.11', at.about, `shows keyboard focus with a change of only ${strong.toFixed(2)}:1 ${ring ? 'around it' : 'in its colours'}, under 3:1; use a darker or thicker outline`, ring ? 'fail' : 'review')], { near: true }));
     }
   } finally {
     await thaw(page).catch(() => undefined);
@@ -883,7 +889,7 @@ async function layoutBroken(page, before, after, { rule, wcag, when, fix, certai
     const under = names[cut.length + n], top = names[cut.length + over.length + n];
     if (under && top) out.push(finding(rule, wcag, under, `${o.hides ? 'is covered by' : 'runs into'} ${top.element} ${when}; ${fix}`, certain && !o.hides ? 'fail' : 'review'));
   });
-  return out;
+  return moments(page, out);
 }
 
 /** Text and controls that were there and are not any more, with nothing visible that says the same. */
@@ -942,7 +948,7 @@ const resizeText = async (page, stop) => {
     }
     const stuck = sized.filter((t) => zoomed.has(t.id) && zoomed.get(t.id) < t.size * 1.5).slice(0, 12);
     const names = await abouts(page, stuck.map((t) => t.id));
-    add(stuck.flatMap((t, n) => (names[n] ? [finding('resize-text', '1.4.4', names[n], `does not grow when the page is zoomed (${t.size.toFixed(0)} px stays ${zoomed.get(t.id).toFixed(0)} px at 500%): its font size follows the window; use rem, or clamp() with a rem part`, 'fail')] : [])));
+    add(await moments(page, stuck.flatMap((t, n) => (names[n] ? [finding('resize-text', '1.4.4', names[n], `does not grow when the page is zoomed (${t.size.toFixed(0)} px stays ${zoomed.get(t.id).toFixed(0)} px at 500%): its font size follows the window; use rem, or clamp() with a rem part`, 'fail')] : []))));
     await page.setViewportSize(size);
     if (stop()) return out;
     await sleep(250);
@@ -989,7 +995,8 @@ const reflowLoss = async (page, stop) => {
       });
       if (culprit !== 'empty') out.push(finding('reflow-loss', '1.4.10', culprit?.about ?? { selector: 'html', element: '<html>' }, `makes the page ${after.scrollWidth} px wide ${when}, so every line is read by scrolling sideways; let it shrink or wrap`, culprit?.sure ? 'fail' : 'review'));
     }
-    out.push(...await layoutLost(page, before, after, { rule: 'reflow-loss', wcag: '1.4.10', when }));
+    await moments(page, out.filter((f) => !f.shot));
+    out.push(...await layoutLost(page, before, after, { rule: 'reflow-loss', wcag: '1.4.10', when })); // gone from this window, so its picture is the one at rest
     return out;
   } finally {
     await page.setViewportSize(size);

@@ -4,6 +4,7 @@
 // 'fail' is kept for what the page itself proves; everything that rests on a guess is 'review'.
 import { inPage, rules as contentRules } from './content.mjs';
 import { pastBanner } from './looks.mjs';
+import { moment } from './moments.mjs';
 
 // What the rules below share on top of the kit of content.mjs. Runs in the page.
 function more(k) {
@@ -599,11 +600,11 @@ async function pressed(page, { signal } = {}) {
       const state = () => page.locator(selector).evaluate((el) => ({ text: el.innerText.replace(/\s+/g, ' ').trim(), name: el.getAttribute('aria-label') }), null, { timeout: 800 }).catch(() => null);
       const press = async () => { await page.locator(selector).evaluate((el) => el.click(), null, { timeout: 800 }).catch(() => {}); await page.waitForTimeout(350); };
       const first = await state(); await press();
-      const second = await state(); await press();
+      const second = await state(), shot = first && second && second.text !== first.text ? await moment(page, selector, { near: true }) : undefined; await press();
       const third = await state();
       if (!first || !second || !third || second.text === first.text || third.text !== first.text || !/\p{L}{3}/u.test(second.text)) continue;
       if (second.name.toLowerCase().includes(second.text.toLowerCase()) || second.text.includes(first.text)) continue; // the second: a card that opens inside its button
-      findings.push({ rule: 'stale-name', wcag: '2.5.3, 4.1.2', selector, element: `button ${JSON.stringify(first.name)}`, certainty: 'fail', detail: `shows ${JSON.stringify(second.text)} once pressed, but its name stays ${JSON.stringify(second.name)}, so a screen reader says the old action and voice control does not know the new words; change aria-label together with the text, or drop it` });
+      findings.push({ rule: 'stale-name', wcag: '2.5.3, 4.1.2', selector, element: `button ${JSON.stringify(first.name)}`, shot, certainty: 'fail', detail: `shows ${JSON.stringify(second.text)} once pressed, but its name stays ${JSON.stringify(second.name)}, so a screen reader says the old action and voice control does not know the new words; change aria-label together with the text, or drop it` });
     }
   } finally { await page.unroute('**/*', hold).catch(() => {}); }
   return findings;

@@ -161,6 +161,42 @@ The product's question now allows "unsure", which leaves the finding for a perso
 - **Of the eight wrong claims it kept,** three it was unsure about, and two had no picture of the moment they were about. Pictures taken by the rule itself, when it sees the fault, would repair that; whether Haiku then does better is not tested.
 - Every answer, and both questions: [`second-look.json`](../results/phase4/second-look.json).
 
+### Pictures from the moment, and cheap against stronger AI (24.12, night)
+
+A rule that uses the page now keeps a picture from when it sees the fault: the menu open, the mouse on it, the page 320 px wide. Taken only for `HTML=`, without AI. With and without pictures the audit found the same on wwf.org.uk (22 and 22) and nationalgallery.org.uk (32 and 32), and one more with them on oxfam.org.uk (28 and 27: a focus colour that came and went between runs with pictures too). The run time differed by 9 seconds at most (94 against 85).
+
+**The trial.** `--deep` on four home pages never used here (nationalgallery.org.uk, oxfam.org.uk, wwf.org.uk, swissinfo.ch) made 61 kinds of firm claims. Haiku and Sonnet got the same thing for each: the claim, the code, the picture and a card with the rule (what is asked, what excuses it, what would show a mistake). Question and cards were frozen before any claim was seen. Two other Sonnet agents tried every claim in a browser. No API call.
+
+| | Claims | Wrong ones thrown out | Right ones thrown out | Petty ones thrown out |
+|---|---|---|---|---|
+| Audit alone | 61: 36 right, 17 petty, 8 wrong (13%) | | | |
+| **Haiku with rule cards** | 61 | 4 of 8 | **3 of 36** | 0 of 17 |
+| Sonnet with the same | 61 | 2 of 8 (5 more "unsure") | 0 of 36 | 0 of 17 |
+
+- **Haiku is still not safe to let delete findings.** It is no better than without cards (4 of 12 and 3 of 48 above). Two of its three losses read "name, role or state" on a card as "any one of them will do"; the third took a link's usual underline for a sign of focus.
+- **A plain rule did more than either model.** Three of the eight wrong claims had one cause: text under the soft edge of a carousel that a script moves. The rule now leaves those for a person to check. That repair was made with these pages in view, so it is no blind result. Of the other five, Haiku threw out one and Sonnet two.
+- **Worth trying next:** Haiku first, and Sonnet only on the 7 claims Haiku calls wrong. Sonnet called all three right ones among them right, and none of the four wrong ones. Seen only afterwards, on 61 claims, so it needs new sites.
+- **The pictures were not at their best here.** In this trial, rules that prove a fault twice still took theirs after the menu had closed again. That is repaired since. 17 claims had no picture, mostly in iframes or waiting off screen.
+- **A picture can change what it shows.** Asking Chromium for a cut-out of the window told wwf.org.uk that the mouse had left, and its menu shut. The whole window is pictured without one now. This probably caused one of the eight wrong claims (WWF's "Learn" menu "for the mouse only"): it came only in a run with such pictures, and is gone.
+- Every claim, verdict and answer, with the question and the cards: [`moments.json`](../results/phase4/moments.json).
+
+### Haiku first, Sonnet on its doubts (24.12, late night; blind)
+
+The idea from the trial above, on eight home pages never used here (nationalrail.co.uk, dw.com, vam.ac.uk, edinburghzoo.org.uk, helsinki.fi, bbcgoodfood.com, wien.gv.at, ordnancesurvey.co.uk). Question, rule cards and decision rule were frozen before the sites were audited; the two cards Haiku had misread were made clearer first. 53 claims: 33 right, 12 petty, 8 wrong (15%). Subagents only, no API call.
+
+| Thrown out by | Wrong (of 8) | Right (of 33) | Petty (of 12) |
+|---|--:|--:|--:|
+| **Both steps, the frozen rule** (Haiku says wrong, Sonnet does not say right) | **2** | **1** | 3 |
+| Haiku alone | 2 | 4 | 3 |
+| Sonnet alone, every claim | 7 | 2 | 4 |
+
+- **It failed, so it is not built in.** Asked for beforehand: no right claim lost and a third of the wrong ones gone. The second reader does save three of the four right claims Haiku would have lost, but it cannot bring back the wrong ones Haiku lets pass: Haiku called four of the eight right, and was unsure of two.
+- **Sonnet alone caught most, but is not safe either.** Over both trials it threw out 9 of 16 wrong claims and 2 of 69 right ones; Haiku 6 of 16 and 7 of 69.
+- **It saves nothing yet:** Haiku and the second reader used about 339,000 tokens together, Sonnet alone on every claim 142,000. These count the agents' own overhead, and Haiku's tokens cost less.
+- **The clearer cards did not help Haiku:** 3 of 36 right claims lost before, 4 of 33 now.
+- **Again the largest cause needs no AI.** Three of the eight come from one fault: dw.com leaves out the layout of parts that are off screen (`content-visibility: auto`), and axe-core then takes the footer's background for text that is not on it.
+- Every claim, verdict and answer: [`two-step.json`](../results/phase4/two-step.json).
+
 What disabled people themselves name, and which of it the audit finds: [`docs/what-people-say.md`](../../docs/what-people-say.md).
 
 ## Real sites with `--deep`

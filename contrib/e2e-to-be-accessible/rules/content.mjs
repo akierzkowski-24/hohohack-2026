@@ -6,6 +6,7 @@
 // 'fail' is kept for what the page itself proves; everything that rests on a guess is 'review'.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { moments } from './moments.mjs';
 
 const require = createRequire(new URL('../../../package.json', import.meta.url));
 const web = pathToFileURL(require.resolve('@e2e-dev/web/engine')); // the reader the 24 rules use, so names agree
@@ -862,7 +863,7 @@ async function formErrors(page, { signal } = {}) {
         await page.locator(`[data-content-probe="${index}-button"]`).click({ timeout: 800 }).catch(() => page.locator(`[data-content-probe="${index}-button"]`).evaluate((button) => button.click(), undefined, { timeout: 300 }).catch(() => {}));
         await page.waitForTimeout(450);
         const { findings: found } = await probe(afterSubmit, index, aborted, dialogs, round);
-        for (const f of found) if (!findings.some((g) => g.selector === f.selector && g.wcag === f.wcag)) findings.push({ rule: 'form-errors', ...f });
+        for (const f of found) if (!findings.some((g) => g.selector === f.selector && g.wcag === f.wcag)) findings.push(...await moments(page, [{ rule: 'form-errors', ...f }]));
       }
     }
   } finally {

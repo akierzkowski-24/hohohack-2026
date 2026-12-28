@@ -8,6 +8,7 @@
 // shortcut: Chromium only (screenshots come over CDP); use page.screenshot when another browser is audited.
 import { inflateSync } from 'node:zlib';
 import { inPage } from './content.mjs';
+import { moment, moments, wanted } from './moments.mjs';
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -217,7 +218,9 @@ export async function pastBanner(page) {
     const about = new RegExp(cookie, 'i'), AGREE = /^(i |yes, |alle |tout )?(accept|agree|allow|akcept|zgadzam|zezw|zustimm|akzeptier|accepter|aceptar|accetta|ok$|got it)/i; // a header may well link to the cookie policy
     const boxes = k.all(document.body).filter((el) => (el.matches('dialog[open], [role=dialog], [aria-modal=true]') || /fixed|absolute/.test(getComputedStyle(el).position)) && k.seen(el));
     const banner = boxes.filter((el) => (el.matches('dialog, [role=dialog], [aria-modal=true]') || getComputedStyle(el).position === 'fixed') && about.test(`${el.textContent} ${el.shadowRoot?.textContent ?? ''} ${el.id} ${el.getAttribute('class')} ${el.getAttribute('title') ?? ''}`) && k.words(el).length < 6000 && !el.matches('header, nav') && !el.querySelector('main, nav, header, [role=navigation], h1 ~ article') && k.all(el).concat(el.shadowRoot ? k.all(el.shadowRoot) : []).some((n) => n.matches('button, [role=button], a, input[type=button]') && AGREE.test(k.label(n))) && !k.all(el).some((n) => n.matches('input[type=search], button, [role=button]') && (n.type === 'search' || /^(menu|search|szukaj|suche|recherche[r]?|buscar)$/i.test(k.label(n)))));
-    const sheets = boxes.filter((el) => k.words(el) === '' && el.getBoundingClientRect().width >= innerWidth * 0.9 && el.getBoundingClientRect().height >= innerHeight * 0.9);
+    // On top at most of the window's edges: a decoration that size lies behind the words, or lets the mouse through.
+    const onTop = (el) => [[0.02, 0.5], [0.98, 0.5], [0.5, 0.02], [0.5, 0.98], [0.02, 0.98]].filter(([x, y]) => el.contains(document.elementFromPoint(innerWidth * x, innerHeight * y))).length >= 3;
+    const sheets = boxes.filter((el) => k.words(el) === '' && el.getBoundingClientRect().width >= innerWidth * 0.9 && el.getBoundingClientRect().height >= innerHeight * 0.9 && onTop(el));
     // Its dimming sheet may stay when what the banner sends is held back.
     if (!banner.length && !sheets.some((el) => k.paints(el))) return;
     for (const el of [...banner, ...sheets]) { if (el.matches('dialog:modal')) el.close(); el.style.setProperty('display', 'none', 'important'); }
@@ -436,7 +439,8 @@ async function sight(t, bag, { fresh = false, when = '' } = {}) {
         const key = `${r.x.v.name?.frame} ${r.x.sig}`, known = bag.get(key);
         if (known) { known.ids.add(r.x.id); continue; }
         const names = await ask(r.x.v.frame, (k, id) => (k.el(id)?.isConnected ? k.about(k.el(id)) : null), r.x.id).catch(() => null);
-        if (names) bag.set(key, { ids: new Set([r.x.id]), wcag: r.wcag, about: { ...names, ...r.x.v.name }, detail: r.detail, when, certainty: r.certainty });
+        const shot = names && !r.x.v.name ? await moment(page, names.selector, { near: true }) : undefined;
+        if (names) bag.set(key, { ids: new Set([r.x.id]), wcag: r.wcag, about: { ...names, ...r.x.v.name, shot }, detail: r.detail, when, certainty: r.certainty });
       }
     }
   } finally { await setStyle(list, 'freeze'); }
@@ -644,6 +648,13 @@ async function tellCuts(t, [before, during, after], { wcag, when, fix }) {
   }
 }
 
+/** What was cut is told once the page is whole again: this makes the same change once more, for the pictures. The page is not used after it. */
+async function seenAgain({ page, out, end }, change) {
+  if (!out.length || !wanted(page) || Date.now() > end) return;
+  await change();
+  await moments(page, out.filter((f) => !f.frame));
+}
+
 async function narrowCuts(t) {
   const { page, over } = t, size = page.viewportSize() ?? { width: 1280, height: 800 };
   const resize = async (to) => { await page.setViewportSize(to); await sleep(900); };
@@ -653,6 +664,7 @@ async function narrowCuts(t) {
   const during = await measureFits(page);
   await resize(size);
   await tellCuts(t, [before, during, await measureFits(page)], { wcag: '1.4.10', when: 'at 320 px width (400% zoom)', fix: 'let it wrap or shrink' });
+  await seenAgain(t, () => resize({ width: 320, height: 640 }));
 }
 
 // Icon fonts keep their own spacing: their glyphs are pictures.
@@ -667,6 +679,7 @@ async function spacingCuts(t) {
     const during = await measureFits(page);
     await spaced('');
     await tellCuts(t, [before, during, await measureFits(page)], { wcag: '1.4.12', when: 'with the text spacing of WCAG 1.4.12 (letters 0.12em, words 0.16em, lines 1.5)', fix: 'let its box grow with the text instead of a fixed size' });
+    await seenAgain(t, () => spaced(SPACING));
   };
   await again();
 }

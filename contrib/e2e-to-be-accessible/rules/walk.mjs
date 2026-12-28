@@ -10,6 +10,7 @@
 // shortcut: Chromium only (screenshots over CDP), main frame only; walk the frames too once an audit needs it.
 import { inflateSync } from 'node:zlib';
 import { inPage } from './content.mjs';
+import { moment } from './moments.mjs';
 
 const KEY = 'a11y.walk';
 const BUDGET = 23_000;
@@ -341,6 +342,7 @@ class Walker {
     const at = await inPage(this.page, `(k, [key, id]) => { const el = window[Symbol.for(key)].el(id); return { selector: k.locate(el), element: k.describe(el) }; }`, [KEY, id]);
     const finding = { rule, wcag, ...at, detail, certainty };
     this.findings.push(finding);
+    finding.shot = await moment(this.page, at.selector);
     return finding;
   }
 

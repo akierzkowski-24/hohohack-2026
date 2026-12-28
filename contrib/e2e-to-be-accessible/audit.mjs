@@ -25,6 +25,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { address } from './journey.mjs';
 import { pictures, webpage } from './webpage.mjs';
+import { keepPictures } from './rules/moments.mjs';
 import { changed } from './rules/pixels.mjs';
 
 const args = process.argv.slice(2);
@@ -316,6 +317,7 @@ async function deepAudit(url, known, frames = [], { rules = DEEP.flatMap((m) => 
         // The rules hold back every request that is not a GET; this does the same for a chat that talks over a WebSocket, in every frame.
         if (group.some((rule) => rule.mutates)) await context.addInitScript(() => { WebSocket.prototype.send = () => {}; });
         const page = await context.newPage();
+        if (process.env.HTML) keepPictures(page);
         const crashed = new Promise((_, fail) => { page.once('crash', () => fail(new Error('the tab crashed'))); }); // Playwright would wait for it for ever
         crashed.catch(() => {});
         const response = await visit(page);
@@ -563,7 +565,12 @@ try {
       if (review?.length) console.log(byHand(review));
       const advice = strictly || (selfTest && url.endsWith('/strict')) ? await strictAudit(url, findings) : undefined;
       if (advice) console.log(`\n  Stricter than the law asks (${advice.strict.length}${advice.complete ? '' : ' so far'}), not counted above:${report(advice.strict, []).split('\n').slice(1).join('\n')}`);
-      if (process.env.HTML) for (const [f, shot] of await pictures(page, [findings, review ?? [], advice?.strict ?? []].flatMap((list) => kindsOf(list).map(([first]) => first)))) shots.set(f, shot);
+      if (process.env.HTML) {
+        const firsts = [findings, review ?? [], advice?.strict ?? []].flatMap((list) => kindsOf(list).map(([first]) => first));
+        for (const f of firsts) if (f.shot) shots.set(f, f.shot); // from the moment itself
+        for (const [f, shot] of await pictures(page, firsts.filter((f) => !f.shot))) shots.set(f, shot);
+        for (const f of [...findings, ...review ?? []]) delete f.shot; // the JSON is for words
+      }
       results.push({ url, title, viewport, complete: unfinished.length === 0, unfinished, findings, ...((deep || review.length > 0) && { review }), ...(advice && { strict: advice.strict }), info });
       if (selfTest) for (const f of findings) assert.equal(await (f.frame?.split(' >>> ') ?? []).reduce((scope, part) => scope.frameLocator(part), page).locator(f.selector).count(), 1, `${f.selector} finds one element`);
     } catch (err) {
