@@ -20,6 +20,7 @@ jobs:
           - node contrib/e2e-to-be-accessible/rules/behaviour.test.mjs
           - node contrib/e2e-to-be-accessible/rules/content.test.mjs
           - node contrib/e2e-to-be-accessible/rules/visual.test.mjs
+          - node contrib/e2e-to-be-accessible/rules/ahead.test.mjs
           - node contrib/e2e-to-be-accessible/rules/frame.test.mjs
           - node contrib/e2e-to-be-accessible/rules/walk.test.mjs
           - node contrib/e2e-to-be-accessible/rules/opened.test.mjs

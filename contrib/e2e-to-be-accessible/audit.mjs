@@ -25,6 +25,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { address } from './journey.mjs';
 import { pictures, webpage } from './webpage.mjs';
+import { nothingAhead } from './rules/ahead.mjs';
 import { keepPictures } from './rules/moments.mjs';
 import { changed } from './rules/pixels.mjs';
 
@@ -319,6 +320,7 @@ async function deepAudit(url, known, frames = [], { rules = DEEP.flatMap((m) => 
         // The rules hold back every request that is not a GET; this does the same for a chat that talks over a WebSocket, in every frame.
         if (group.some((rule) => rule.mutates)) await context.addInitScript(() => { WebSocket.prototype.send = () => {}; });
         const page = await context.newPage();
+        if (group.some((rule) => rule.mutates)) await nothingAhead(page);
         if (process.env.HTML) keepPictures(page);
         const crashed = new Promise((_, fail) => { page.once('crash', () => fail(new Error('the tab crashed'))); }); // Playwright would wait for it for ever
         crashed.catch(() => {});
