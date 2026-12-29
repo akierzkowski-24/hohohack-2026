@@ -11,6 +11,12 @@ BROKEN_PORT="${BROKEN_PORT:-4610}"; FIXED_PORT="${FIXED_PORT:-4611}"
 PNPM="npx -y pnpm@12.3.4"
 mkdir -p "$WORK"
 
+PATCH_ID="$(git hash-object "$HERE"/0001-*.patch)"
+if [ -f "$WORK/e2e/.patched" ] && [ "$(cat "$WORK/e2e/.patched")" != "$PATCH_ID" ]; then
+  # Not deleted here: the rules are edited in that checkout, so it may hold unsaved work.
+  echo ".contrib-demo/e2e was built from another version of the patch, so it would test old rules. Save what you changed there, delete the folder and run this again." >&2
+  exit 1
+fi
 if [ ! -f "$WORK/e2e/.patched" ]; then
   echo "== 1/4 e2e framework at $E2E_BASE + our patch"
   rm -rf "$WORK/e2e"
@@ -19,7 +25,7 @@ if [ ! -f "$WORK/e2e/.patched" ]; then
   git -C "$WORK/e2e" apply "$HERE"/0001-*.patch
   (cd "$WORK/e2e" && $PNPM install --frozen-lockfile >/dev/null && $PNPM build >/dev/null)
   (cd "$WORK/e2e/apps/testbed" && npx -y @e2e-dev/web install chromium >/dev/null 2>&1 || node node_modules/e2e/dist/cli/bin.js install chromium >/dev/null 2>&1 || true)
-  touch "$WORK/e2e/.patched"
+  echo "$PATCH_ID" > "$WORK/e2e/.patched"
 else
   echo "== 1/4 e2e framework already built in .contrib-demo/e2e"
 fi

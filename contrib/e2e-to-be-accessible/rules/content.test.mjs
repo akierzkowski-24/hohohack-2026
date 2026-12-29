@@ -114,6 +114,8 @@ const CASES = [
     form(`<div id=s tabindex=-1></div>${email('', '<p id=m></p>')}`, onSubmit("m.textContent='Enter an email with an @';e.setAttribute('aria-describedby','m');s.innerHTML='<h2>There is a problem</h2><a href=#e>Enter an email with an @</a>';s.focus()"))],
   ['form-errors', 'message not announced', form(email('aria-describedby=m', '<p id=m></p>'), onSubmit("m.textContent='Enter an email with an @'")), 'fail', '4.1.3',
     form(email('aria-describedby=m', '<p id=m></p>'), onSubmit("m.textContent='Enter an email with an @';e.focus()"))],
+  ['form-errors', 'message beside a field while the form waits for an answer', '', '', '',
+    form(`<p role=status id=s></p>${email('', '<p id=m></p>')}`, "let busy;e.onchange=()=>{m.textContent=/@/.test(e.value)?'':'Enter an email with an @';e.setAttribute('aria-invalid',!!m.textContent);e.setAttribute('aria-describedby','m')};f.onsubmit=async(ev)=>{ev.preventDefault();if(busy)return;busy=true;await fetch('/send',{method:'POST'});s.textContent='Correct the marked fields and send again';busy=false}")],
   ['form-errors', 'says only invalid', form(email('aria-describedby=m', '<p id=m role=alert></p>'), onSubmit("m.textContent='Invalid value'")), 'fail', '3.3.3',
     form(email('aria-describedby="h m"', '<p id=h>For example ann@fern.shop</p><p id=m role=alert></p>'), onSubmit("m.textContent='Invalid value'"))],
   ['form-errors', 'refuses a good date without a reason', day("'Sorry, that pickup date is not available.'"), 'fail', '3.3.3',

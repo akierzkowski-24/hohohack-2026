@@ -853,6 +853,7 @@ async function formErrors(page, { signal } = {}) {
   try {
     const { out: count } = await probe(`(k, [key]) => (${findForms})(k, key)`);
     for (let index = 0; index < Math.min(count, 5); index++) {
+      let held = false; // a form still waiting for the answer we held back does not send again, so what it leaves out later says nothing about it
       for (const round of ['empty', 'wrong', 'refused']) { // as it is, then with every value wrong, then with a well-formed date the page may still refuse
         if (signal?.aborted || Date.now() > ends) return Object.assign(findings, { incomplete: true });
         aborted = false; dialogs.length = 0;
@@ -864,7 +865,7 @@ async function formErrors(page, { signal } = {}) {
         }
         await page.locator(`[data-content-probe="${index}-button"]`).click({ timeout: 800 }).catch(() => page.locator(`[data-content-probe="${index}-button"]`).evaluate((button) => button.click(), undefined, { timeout: 300 }).catch(() => {}));
         await page.waitForTimeout(450);
-        const { findings: found } = await probe(afterSubmit, index, aborted, dialogs, round);
+        const { findings: found } = await probe(afterSubmit, index, held ||= aborted, dialogs, round);
         for (const f of found) if (!findings.some((g) => g.selector === f.selector && g.wcag === f.wcag)) findings.push(...await moments(page, [{ rule: 'form-errors', ...f }]));
       }
     }

@@ -1,4 +1,4 @@
-From ba65b8f19e7e7711f8323c763e916eca729ce4fc Mon Sep 17 00:00:00 2001
+From 1cc27295ec4e7081164b30b91dd69920d72b8cf7 Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 20:50:56 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -13,14 +13,14 @@ and digit and `on-input` changes each select. `{ rules }` runs a subset.
  docs/reference/expect.mdx                     |  118 +
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   33 +
- packages/web/src/accessibility.ts             | 2540 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 2542 +++++++++++++++++
  packages/web/src/browser.ts                   |   46 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   | 1051 +++++++
+ .../tests/integration/accessibility.test.ts   | 1065 +++++++
  .../skills/e2e/references/writing-tests.md    |   17 +
  skills/e2e/references/writing-tests.md        |   17 +
- 11 files changed, 3840 insertions(+), 2 deletions(-)
+ 11 files changed, 3856 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -238,10 +238,10 @@ index d2b7ad661..0a3257ec8 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..5b311b8f8
+index 000000000..03c889438
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,2540 @@
+@@ -0,0 +1,2542 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -1897,6 +1897,8 @@ index 000000000..5b311b8f8
 +    // An error message tied to a field marked invalid is read with that field.
 +    const tied = dom.queryAll(document.body, '[aria-invalid=true]')
 +      .flatMap((field) => [...dom.named(field, field.getAttribute('aria-describedby')), ...dom.named(field, field.getAttribute('aria-errormessage'))]);
++    /** Whether every word in it is such a message, as in a list of them. */
++    const onlyTied = (node: Node): boolean => tied.includes(node as Element) || (node instanceof Element ? dom.childrenOf(node).every(onlyTied) : node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim() === '');
 +    for (const changed of history.changed) {
 +      const element = changed.deref();
 +      if (element === undefined || !element.isConnected || !shown(element) || dom.closest(element, 'head, script, style, template, [role=tabpanel]') !== null) continue;
@@ -1905,7 +1907,7 @@ index 000000000..5b311b8f8
 +      // A message, not a control or a list of them that the page drew again.
 +      if (element.matches(INTERACTIVE) || dom.queryAll(element, INTERACTIVE).length > 0 || dom.closest(element, NATIVE) !== null) continue;
 +      if (dom.closest(element, LIVE) !== null || dom.closest(element, '[aria-hidden=true]') !== null || dom.contains(element, dom.activeElement())) continue;
-+      if (tied.some((message) => dom.contains(message, element))) continue;
++      if (tied.some((message) => dom.contains(message, element)) || onlyTied(element)) continue;
 +      add('status-messages', '4.1.3', element, 'changed in answer to the user outside any live region, so a screen reader says nothing; give it role="status" or aria-live');
 +    }
 +  }
@@ -2887,10 +2889,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..f3d199a54
+index 000000000..06a38f48c
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,1051 @@
+@@ -0,0 +1,1065 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -3230,6 +3232,20 @@ index 000000000..f3d199a54
 +      <script>let n = 0; const timer = setInterval(() => { promo.textContent = ['Free shipping from $50', 'Gift wrap for every order'][++n % 2]; }, 100);</script></main>`);
 +    await page.getByRole('button', { name: 'Add socks' }).click();
 +    await expectation().toBeAccessible({ rules: ['status-messages', 'motion'] });
++  });
++
++  it('spares a list of messages that are each tied to their field, but not a list that says more', async () => {
++    const markup = (more: string) => `<!doctype html><html lang="en"><title>Contact</title><main><h1>Contact</h1>
++      <p role="status" id="sum"></p><ul id="list"></ul><input id="mail" aria-label="Email"><input id="town" aria-label="Town">
++      <button onclick="sum.textContent = 'Correct the marked fields'; list.innerHTML = '<li id=m1>Enter an email with an @</li><li id=m2>Enter a town</li>${more}';
++        mail.setAttribute('aria-describedby', 'm1'); town.setAttribute('aria-describedby', 'm2'); for (const field of [mail, town]) field.setAttribute('aria-invalid', 'true')">Send</button></main>`;
++    let page = await load(markup(''));
++    await page.getByRole('button', { name: 'Send' }).click();
++    await expectation().toBeAccessible({ rules: ['status-messages'] });
++    page = await load(markup('<li>We are closed today</li>'));
++    await page.getByRole('button', { name: 'Send' }).click();
++    const message = await failure(expectation().toBeAccessible({ rules: ['status-messages'], timeout: 2_000 }));
++    expect(message).toContain('4.1.3 status-messages: ');
 +  });
 +
 +  it('names a second address with no "same as" option, a select that opens a dialog, and a single-key shortcut', async () => {
