@@ -237,7 +237,12 @@ function toMeasure(k, { whole, fresh }) {
   const want = (el) => k.seen(el) && (!fresh || !S.before.has(el));
   if (!whole) k.style('probe', '* { pointer-events: auto !important; }');
   const modal = k.all().filter((el) => el.matches('dialog:modal')).at(-1);
-  const sheets = k.all(document.body).filter((el) => { const s = getComputedStyle(el); if (!/fixed|absolute/.test(s.position)) return false; const r = el.getBoundingClientRect(), a = k.rgba(s.backgroundColor)[3] * Number(s.opacity); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9 && ((a > 0.05 && a < 1) || s.backdropFilter !== 'none') && k.seen(el); });
+  // The dimming may be painted by ::before or ::after of a box that has no colour of its own.
+  const dims = (s, width, height) => { const a = k.rgba(s.backgroundColor)[3] * Number(s.opacity); return /fixed|absolute/.test(s.position) && width >= innerWidth * 0.9 && height >= innerHeight * 0.9 && ((a > 0.05 && a < 1) || s.backdropFilter !== 'none'); };
+  const sheets = k.all(document.body).filter((el) => {
+    const r = el.getBoundingClientRect();
+    return (dims(getComputedStyle(el), r.width, r.height) || ['::before', '::after'].some((part) => { const s = getComputedStyle(el, part); return s.content !== 'none' && s.display !== 'none' && dims(s, parseFloat(s.width), parseFloat(s.height)); })) && k.seen(el);
+  });
   const stack = (x, y) => { let list = document.elementsFromPoint(x, y); for (let n = 0; n < 5 && list[0]?.shadowRoot; n += 1) { const inner = list[0].shadowRoot.elementsFromPoint(x, y).filter((el) => !list.includes(el)); if (!inner.length) break; list = [...inner, ...list]; } return list; };
   /** Under a dimming sheet it is out of use for now; `bare` also asks that nothing solid lies on top. */
   const inUse = (el, r, bare) => {
@@ -550,6 +555,7 @@ async function openedLooks(t) {
 
 /** For every text and every filled field: how much of it is cut away, by what, and what would make that harmless. */
 function fits(k, edge) {
+  const ARROW = /^(go to |show )?(the )?(next|prev(ious)?|nast[eę]pn\w*|poprzedni\w*|weiter|zur[uü]ck|n[aä]chst\w*|vorherig\w*|suivante?|pr[eé]c[eé]dente?|siguiente|anterior)( (slide|item)s?)?$/i;
   const page = document.scrollingElement, locked = /hidden|clip/.test(getComputedStyle(document.documentElement).overflowX + getComputedStyle(document.body).overflowX);
   const reach = locked || page.scrollWidth <= innerWidth ? edge.right : Infinity, kinds = new Map(), out = [];
   const all = k.leaves().slice(0, 2500), said = new Map();
@@ -581,7 +587,9 @@ function fits(k, edge) {
     let lost = 0, visible = 0, wide = 0;
     kept.forEach((q, n) => { const r = lines[n], w = Math.max(0, q.r - q.l), h = Math.max(0, q.b - q.t); visible += w * h; if (h < r.height * 0.55 || w === 0) lost += r.width; else if (w < r.width - (how === 'ellipsis' ? 1.5 : Math.max(5, size * 0.45))) lost += r.width - w; wide += r.width; });
     // One of a row of boxes that slide by is meant to be cut.
-    const row = chain.slice(0, 7).some((n) => { const r = n.getBoundingClientRect(), p = n.parentElement; return p && p.children.length >= 3 && p.scrollWidth > (by ?? p).getBoundingClientRect().width * 1.3 && [...p.children].filter((c) => Math.abs(c.getBoundingClientRect().top - r.top) < 4 && c.getBoundingClientRect().width > 0).length >= 3 && r.width > 60; });
+    const steps = by && chain.slice(chain.indexOf(by) + 1).filter((n) => n !== document.body).slice(0, 3).some((n) => [...n.querySelectorAll('button, [role=button]')].some((b) => !by.contains(b) && k.seen(b) && ARROW.test(k.label(b))));
+    const many = steps ? 2 : 3;
+    const row = chain.slice(0, 7).some((n) => { const r = n.getBoundingClientRect(), p = n.parentElement; return p && p.children.length >= many && p.scrollWidth > (by ?? p).getBoundingClientRect().width * 1.3 && [...p.children].filter((c) => Math.abs(c.getBoundingClientRect().top - r.top) < 4 && c.getBoundingClientRect().width > 0).length >= many && r.width > 60; });
     const text = k.words(el), sig = k.sig(el);
     kinds.set(sig, (kinds.get(sig) ?? 0) + 1);
     const more = by && [...(by.parentElement?.querySelectorAll('button, summary, [role=button], [aria-expanded], label[for]') ?? [])].some((n) => !n.contains(el) && !by.contains(n) && k.seen(n) && /more|less|expand|show|read|więcej|rozwiń|pokaż|czytaj|mehr|plus|más|altro/i.test(k.label(n)));

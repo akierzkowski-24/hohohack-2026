@@ -215,6 +215,22 @@ Repaired on 31.12, each seen gone on the live site: a brand-red submit button ta
 
 Not repaired: focus hidden while a cookie window loads (bbcgoodfood.com).
 
+### Measured again on new sites (31.12)
+
+Rules frozen (`cce0c99`, after all repairs above), `--deep`, on nine sites that appear nowhere else here. The list was fixed before any result was seen, with spare sites added as others refused us (nine did). Four Sonnet checkers, each with its own sites, tried every firm claim in a browser without being told the rule.
+
+| | Claims | Right | Petty | Wrong |
+|---|---|---|---|---|
+| Repaired rules, 24.12 | 71 | 46 | 13 | 12 (17%) |
+| **Nine new sites, 31.12** | 94 | 63 | 13 | **18 (19%)** |
+
+- **The repairs since 24.12 did not lower the share on new sites**, as before. With samples this small, 19% may as well be 12% or 28%, so it is no proof of getting worse either.
+- **This time ten of the 18 came from three causes**, which are repaired since, each with a test that fails on the old rules: the next slide of a carousel called "cut off" (4, on one site with named arrows beside it, repaired; on gdansk.pl the arrows are gone at that width, so that one stays), large text taken for a heading (3: a figure whose sentence goes on below it, a temperature, a line kept for screen readers alone), and colours read through a cookie window's dimming that `::before` paints (3).
+- The other eight have eight causes. No new blind number exists for the rules after these repairs.
+- **"Not finished":** on most of these sites a rule or two ran out of time. Part of it was our own load (redcross.org.uk finishes when nothing else runs). `controls`, `moving-around` and `messages` now get up to 46 s in place of 23. In a trial with slightly longer limits on five of the sites, 12 of 15 checks finished in place of 8, for at most 10 s more each.
+- **ceneo.pl** answered with Cloudflare's bot check, and the audit judged that page. It now says that it did not see the site.
+- Every claim and verdict: [`new-sites.json`](../results/phase4/new-sites.json).
+
 What disabled people themselves name, and which of it the audit finds: [`docs/what-people-say.md`](../../docs/what-people-say.md).
 
 ## Real sites with `--deep`

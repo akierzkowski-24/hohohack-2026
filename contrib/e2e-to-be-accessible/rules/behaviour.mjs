@@ -1110,11 +1110,11 @@ async function silentMessage(t) {
   }
 }
 
-// At most 23 s each, on a page that keeps every check busy.
+// At most 46 s each, on a page that keeps every check busy: the caller stops a rule at 60 s and drops what it found, and a page is loaded again between checks.
 export const rules = [
-  rule('controls', '2.1.1, 4.1.2, 2.4.3', [7_000, deadKeys], [7_000, silentState], [9_000, openers]), // keyboard-activation, state-not-exposed, dialog-focus, dialog-background, dialog-return, popup-order, popup-keyboard, focus-lost
-  rule('moving-around', '2.1.2, 3.2.1, 2.4.3, 2.4.7, 2.5.2, 1.4.13, 2.5.7', [7_000, tabWalk], [9_000, hoverContent], [4_000, dragOnly], [5_000, pointerCancel]), // keyboard-trap, focus-moves, focus-unseen, focus-order-visual, hover-content, hover-only, drag-only, pointer-cancel
-  rule('messages', '4.1.3', [7_000, silentMessage]), // silent-message
+  rule('controls', '2.1.1, 4.1.2, 2.4.3', [16_000, deadKeys], [14_000, silentState], [16_000, openers]), // keyboard-activation, state-not-exposed, dialog-focus, dialog-background, dialog-return, popup-order, popup-keyboard, focus-lost
+  rule('moving-around', '2.1.2, 3.2.1, 2.4.3, 2.4.7, 2.5.2, 1.4.13, 2.5.7', [14_000, tabWalk], [16_000, hoverContent], [6_000, dragOnly], [8_000, pointerCancel]), // keyboard-trap, focus-moves, focus-unseen, focus-order-visual, hover-content, hover-only, drag-only, pointer-cancel
+  rule('messages', '4.1.3', [30_000, silentMessage]), // silent-message
 ];
 
 /**

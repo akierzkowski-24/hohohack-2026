@@ -38,7 +38,7 @@ You get one report a site, sorted by [WCAG 2.2](https://www.w3.org/TR/WCAG22/) c
 
 | Option | What it does |
 |---|---|
-| `--deep` | Also uses the page: opens dialogs, fills forms, zooms, measures contrast from pixels, reads up to three linked PDFs and reports those without tags. Takes one to two minutes a page. On 16 unseen sites about one in six kinds of finding was wrong |
+| `--deep` | Also uses the page: opens dialogs, fills forms, zooms, measures contrast from pixels, reads up to three linked PDFs and reports those without tags. Takes one to two minutes a page. On unseen sites nearly one in five kinds of finding was wrong (last count: 18 of 94) |
 | `--ai` | `--deep`, then Claude Haiku reads an outline of the page for what no rule can judge. Adds to the list to check by hand. Needs `ANTHROPIC_API_KEY`; about a tenth of a cent a page at the list price |
 | `--strict` | Adds what the law does not ask for: WCAG level AAA (44 px targets, stronger contrast and focus marks, easy reading), the system's setting for less motion, and three things people in forums complain about: small or thin text, fixed bars that fill a zoomed window, pages that never end ([what people say](docs/what-people-say.md)). Listed apart, never counted |
 | `PHONE=1` | Audits a phone-sized window |
@@ -93,6 +93,7 @@ Seen on 23.12.2026; sites change. All results, and three claims we had to take b
 | 12 home pages the rules had never seen | **87% of findings were right** (321 real, 46 false alarms, 3 not confirmed) |
 | 9 more unseen pages, full `--deep` report, 24 December | 10% false alarms (345 real, 40 false, 30 undecided; [details](evals/results/fresh/RESULTS.md)). Counts every finding, before the newest rules |
 | 16 unseen sites, the merged rules with `--deep`, 24 December | 16-18% of the kinds of finding were wrong (12 of 71 after the last repairs; the sample is small, so 10% or 27% is possible too). Repairing 14 causes did not lower it on new sites ([details](evals/competition/RESULTS.md)) |
+| 9 more unseen sites, `--deep`, 31 December | 19% wrong (18 of 94; 12% or 28% is possible too), so no better yet. Three causes behind ten of the 18 are repaired since, not measured again ([details](evals/competition/RESULTS.md#measured-again-on-new-sites-3112)) |
 | 48 barriers, each on a bad page and a fixed twin, with `--deep` | 31 caught, 1 false alarm. The best of ten other tools caught 7, axe-core 5 |
 | The half of those 48 we never tuned on | 11 of 24. This is the number to expect on new barriers of this kind |
 | W3C's own examples (225, without `--deep`) | 64 of 110 failures caught, 17 of 115 good pages wrongly failed. axe-core: 57 and 1 |

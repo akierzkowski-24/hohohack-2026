@@ -782,13 +782,15 @@ function layoutState(L) {
   // On the next slide, which sticks out of the box that cuts it, with arrows beside the row that are there to use: not lost.
   // Without such arrows the slide is out of reach for whoever cannot swipe.
   const slide = (chain, clipper) => {
-    const item = chain.slice(0, chain.indexOf(clipper)).findLast((node) => { const r = node.getBoundingClientRect(); return [...(node.parentElement?.children ?? [])].filter((other) => { const q = other.getBoundingClientRect(); return q.width > 0 && Math.abs(q.top - r.top) < 4; }).length >= 3; });
+    const NAMED = /^(go to |show )?(the )?(next|prev(ious)?|nast[eę]pn\w*|poprzedni\w*|weiter|zur[uü]ck|n[aä]chst\w*|vorherig\w*|suivante?|pr[eé]c[eé]dente?|siguiente|anterior)( (slide|item)s?)?$/i;
+    const item = chain.slice(0, chain.indexOf(clipper)).findLast((node) => { const r = node.getBoundingClientRect(); return [...(node.parentElement?.children ?? [])].filter((other) => { const q = other.getBoundingClientRect(); return q.width > 0 && Math.abs(q.top - r.top) < 4; }).length >= 2; });
+    const many = item && item.parentElement.children.length >= 3; // two beside each other may be any two columns, so their arrows must say what they are
     if (!item) return false;
     const r = item.getBoundingClientRect(), cut = clipper.getBoundingClientRect();
     if (r.right <= cut.right + 4 && r.left >= cut.left - 4) return false;
     for (let around = L.up(item), n = 0; around && around !== document.body && n < 5; around = L.up(around), n += 1) {
       if (around.getBoundingClientRect().height > cut.height + 260) break;
-      if ([...around.querySelectorAll('button, [role=button]')].some((b) => L.usable(b) && L.says(b).length <= 2 && !item.parentElement.contains(b))) return true;
+      if ([...around.querySelectorAll('button, [role=button]')].some((b) => L.usable(b) && ((many && L.says(b).length <= 2) || NAMED.test((b.getAttribute('aria-label') ?? b.textContent).trim())) && !item.parentElement.contains(b))) return true;
     }
     return false;
   };
