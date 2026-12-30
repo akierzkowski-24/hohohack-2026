@@ -1,4 +1,4 @@
-From 1cc27295ec4e7081164b30b91dd69920d72b8cf7 Mon Sep 17 00:00:00 2001
+From 5ccf0a4e906ab929857ef0455575cb619203a4af Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 20:50:56 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -13,14 +13,14 @@ and digit and `on-input` changes each select. `{ rules }` runs a subset.
  docs/reference/expect.mdx                     |  118 +
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   33 +
- packages/web/src/accessibility.ts             | 2542 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 2569 +++++++++++++++++
  packages/web/src/browser.ts                   |   46 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   | 1065 +++++++
+ .../tests/integration/accessibility.test.ts   | 1076 +++++++
  .../skills/e2e/references/writing-tests.md    |   17 +
  skills/e2e/references/writing-tests.md        |   17 +
- 11 files changed, 3856 insertions(+), 2 deletions(-)
+ 11 files changed, 3894 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -238,10 +238,10 @@ index d2b7ad661..0a3257ec8 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..03c889438
+index 000000000..689744b1c
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,2542 @@
+@@ -0,0 +1,2569 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -989,6 +989,8 @@ index 000000000..03c889438
 +   * drawn "&" or "+", and the sign in a size as in "100x135 cm" is no word.
 +   */
 +  const words = (text: string) => text.toLowerCase().replace(/(?<=[\p{L}\p{N}])(\s*&\s*|\s+\+\s+)(?=\p{L})|(?<![\p{L}\p{N}])(and|und|oraz|i)(?![\p{L}\p{N}])/gu, ' and ').replace(/(?<=\d)\s*[x×]\s*(?=\d)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
++  const queryAll = <E extends Element = Element>(from: Element, selector: string): E[] =>
++    (plain() ? [...from.querySelectorAll<E>(selector)] : descendants(from).filter((element): element is E => element.matches(selector)));
 +  return {
 +    words,
 +    /** Where a link leads, whatever place on that page it names; undefined for what is no link to a page or to a place on this one. */
@@ -996,6 +998,21 @@ index 000000000..03c889438
 +      if (!(element instanceof HTMLAnchorElement) || !/^https?:$/.test(element.protocol) || element.getAttribute('href') === '#') return undefined;
 +      const [page] = element.href.split('#');
 +      return page === location.href.split('#')[0] ? element.href : page;
++    },
++    /** Whether the carousel around `element` has the controls that `enough` asks for: arrows and numbered dots, known by their names. */
++    inCarousel: (element: Element, nameOf: (control: Element) => string, enough: (arrows: Element[], dots: Element[], carousel: Element) => boolean): boolean => {
++      const ARROW = /^(go to |show )?(the )?(next|prev(ious)?|nast[eę]pn\w*|poprzedni\w*|dalej|wstecz|weiter|zur[uü]ck|n[aä]chst\w*|vorherig\w*|suivante?|pr[eé]c[eé]dente?|siguiente|anterior)\b/i;
++      let carousel = parentOf(element);
++      for (let depth = 0; depth < 5 && carousel !== null && !carousel.matches('body, main, [role=main]'); depth += 1, carousel = parentOf(carousel)) {
++        const controls = queryAll(carousel, 'button, [role=button], [role=tab]').filter((control) => control.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && control.getBoundingClientRect().width > 1)
++          .map((control) => ({ control, name: nameOf(control).trim() }));
++        // "Slide 1", "Slide 2": alike but for the number. A bare number or a page is a place of its own in a long list, which arrows do not replace.
++        const numbered = controls.filter(({ name }) => /\d/.test(name) && /\p{L}/u.test(name) && !/page|stron|seite|p[aá]gina/i.test(name));
++        const dots = numbered.filter(({ name }) => numbered.filter((other) => other.name.replace(/\d+/g, '#') === name.replace(/\d+/g, '#')).length > 1);
++        if (new Set(dots.map(({ name }) => name)).size < dots.length) return false; // a second carousel
++        if (enough(controls.filter(({ name }) => ARROW.test(name)).map(({ control }) => control), dots.map(({ control }) => control), carousel)) return true;
++      }
++      return false;
 +    },
 +    /** What a control shows, when its accessible name leaves out the label in it; undefined when the name has it. `sources` hold the text: the control, or its labels. */
 +    unsaidLabel: (element: Element, accessibleName: string, sources: Element[] = [element]): string | undefined => {
@@ -1081,8 +1098,7 @@ index 000000000..03c889438
 +    closest,
 +    contains,
 +    textOf,
-+    queryAll: <E extends Element = Element>(from: Element, selector: string): E[] =>
-+      (plain() ? [...from.querySelectorAll<E>(selector)] : descendants(from).filter((element): element is E => element.matches(selector))),
++    queryAll,
 +    named,
 +    /** The element with focus itself, not the host the document answers with. */
 +    activeElement: (): Element | null => {
@@ -1641,7 +1657,7 @@ index 000000000..03c889438
 +  }
 +
 +  if (arg.rules.includes('errors')) {
-+    const fields = dom.queryAll(document.body, 'input:not([type=hidden]), select, textarea').filter((field) => shown(field));
++    const fields = dom.queryAll(document.body, 'input:not([type=hidden i], [type=submit i], [type=button i], [type=reset i], [type=image i]), select, textarea').filter((field) => shown(field));
 +    const hue = (value: string) => {
 +      const color = rgba(value);
 +      if (color === undefined || color[3] === 0) return undefined;
@@ -1993,6 +2009,11 @@ index 000000000..03c889438
 +    const hidden = dom.closest(element, '[aria-hidden=true]');
 +    let scope = hidden === null ? null : dom.parentOf(hidden);
 +    for (let depth = 0; depth < 3 && scope !== null && !scope.matches('body, main, [role=main]'); depth += 1, scope = dom.parentOf(scope)) if (holdsFocus(scope, hidden!)) return true;
++    // The blank layer a player lays over its film does what the play button on it does. The film itself may be parked until it plays, as YouTube's is.
++    const layer = element.getBoundingClientRect();
++    const onLayer = (other: Element) => { const { x, y, width, height } = other.getBoundingClientRect(); return x + width / 2 > layer.left && x + width / 2 < layer.right && y + height / 2 > layer.top && y + height / 2 < layer.bottom; };
++    if (dom.textOf(element).trim() === '' && dom.queryAll(document.body, 'video').length > 0
++      && dom.queryAll(document.body, NATIVE).some((control) => focusable(control) && onLayer(control) && shown(control) && /\b(play|pause|abspielen|lire|lecture|reproducir)\b|odtw[oó]rz|wstrzymaj/i.test(semantics(control)?.name ?? ''))) return true;
 +    // A roving tab stop: of the like items side by side, one holds the control Tab reaches and the rest one the arrow keys do.
 +    const item = dom.parentOf(element);
 +    const list = item === null ? null : dom.parentOf(item);
@@ -2108,6 +2129,9 @@ index 000000000..03c889438
 +    // A role on a mere wrapper takes no function from the keyboard. That it is the wrong role is another matter.
 +    if (widget && !clickable(element) && onlyHolds(element)) return undefined;
 +    if (besideKeyboard(element) || drawsControl(element) || movesRow(element) || opensNearbyLink(element)) return undefined;
++    // A strip that can also be moved by the arrows or the dots of its carousel.
++    if (dragged && !takesClick(element) && dom.inCarousel(element, (control) => semantics(control)?.name ?? '', (arrows, dots, carousel) => [...arrows, ...dots].some(focusable)
++      && dom.queryAll(carousel, '*').filter((other) => outermost(other, drag)).length === 1)) return undefined;
 +    if (dragged && !takesClick(element)) return ['2.1.1, 2.5.7', 'works only by dragging; give it keys and a single-click alternative'];
 +    if (tooltip && !takesClick(element)) return ['2.1.1, 1.4.13', 'shows content on hover but cannot take keyboard focus'];
 +    return ['2.1.1', widget ? 'has a widget role but cannot take keyboard focus' : 'takes a click but cannot take keyboard focus'];
@@ -2241,7 +2265,10 @@ index 000000000..03c889438
 +    }
 +    // The exception for an equivalent: another link on the page to the same address that is large enough or has the room.
 +    const roomy = new Set(targets.filter((box) => !cramped.has(box)).map((box) => dom.address(box.element)));
++    // And the arrows of a carousel, for its dots.
++    const spacious = new Set(targets.filter((box) => !cramped.has(box)).map((box) => box.element));
 +    for (const box of cramped) {
++      if (dom.inCarousel(box.element, (control) => semantics(control)?.name ?? '', (arrows, dots) => dots.includes(box.element) && arrows.some((arrow) => spacious.has(arrow)))) continue;
 +      if (dom.address(box.element) === undefined || !roomy.has(dom.address(box.element))) add('target-size', '2.5.8', box.element, `is ${Math.round(box.width)}x${Math.round(box.height)} px, under 24x24 and closer than 24 px to another target`);
 +    }
 +    restore();
@@ -2889,10 +2916,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..06a38f48c
+index 000000000..7a9039a7d
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,1065 @@
+@@ -0,0 +1,1076 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -3835,6 +3862,17 @@ index 000000000..06a38f48c
 +    const big = (href: string) => `<a href="${href}" style="display: block; height: 37px">Kielce</a>`;
 +    const choice = (label: string) => `<${label} style="display: block; cursor: pointer; width: 160px; height: 30px"><div role="checkbox" aria-checked="false" aria-label="Lego" tabindex="0" style="width: 13px; height: 13px; border: 1px solid"></div></${label}><button style="display: block; height: 30px; margin-top: -14px">Next</button>`;
 +    await tellsApart('target-size', [[footer(big('/kielce?a=1')), footer(big('/kielce?a=2')), 'link "Kielce"'], [choice('label').replace('margin-top: -14px', ''), choice('section'), 'checkbox "Lego"']]);
++    // The arrows of a carousel do what its dots do, when they are easy to hit and the dots stand for slides.
++    const dots = (arrow: number, word = 'Slide', more = '') => `<section><div style="height: 60px">Winter sale</div><button aria-label="Next" style="width: ${arrow}px; height: ${arrow}px; padding: 0; border: 0"></button>${more}
++      <div style="display: flex; gap: 2px; margin-top: 40px"><button aria-label="${word} 1" style="width: 10px; height: 10px; padding: 0; border: 0"></button><button aria-label="${word} 2" style="width: 30px; height: 30px; padding: 0; border: 0"></button></div></section>`;
++    await tellsApart('target-size', [[dots(40), dots(40).replace('Next', 'Share'), 'button "Slide 1"'], [dots(40), dots(40, 'Page'), 'button "Page 1"'], [dots(40), dots(40, 'Slide', '<button aria-label="Slide 1">Other</button>'), 'button "Slide 1"']]);
++    const strip = (controls: string) => `<section><div style="cursor: grab; height: 60px">Winter sale</div>${controls}</section>`;
++    await tellsApart('keyboard', [[strip('<button aria-label="Next">›</button>'), strip('<button aria-label="Share">s</button>'), 'works only by dragging'],
++      [strip('<button aria-label="Next">›</button>'), strip('<button aria-label="Next" disabled>›</button>'), 'works only by dragging']]);
++    const player = (button: string) => `<div style="position: relative; width: 400px; height: 200px"><video style="position: absolute; top: -900px; width: 400px; height: 200px"></video><div id="cover" style="position: absolute; inset: 0"></div>${button}</div><script>cover.onclick = () => { document.title = 'Plays'; }</script>`;
++    const play = (name: string) => `<button aria-label="${name}" style="position: absolute; left: 170px; top: 70px; width: 60px; height: 60px"></button>`;
++    await tellsApart('keyboard', [[player(play('Play video')), player(''), 'takes a click'], [player(play('Play video')), player(play('Share')), 'takes a click']]);
++    await tellsApart('errors', [['<input aria-label="City" style="border: 1px solid #888"><input type="submit" value="Search" style="border: 1px solid #e50000">', '<input aria-label="City" style="border: 1px solid #888"><input aria-label="Street" style="border: 1px solid #e50000">', 'textbox "Street"']]);
 +    const lit = (script: string) => `<div style="height: 2000px"></div><p id="dim" style="opacity: .2; transition: opacity .3s">Complex tasks become easy</p><div style="height: 900px"></div><script>${script}</script>`;
 +    // A slide lights up in full view; one half in view stays faint for whoever scrolls down to it.
 +    const slides = (width: number) => `<div style="height: 1000px"></div><div style="width: ${width}px; overflow: auto; display: flex"><p style="flex: 0 0 200px">First</p><p id="slide" style="flex: 0 0 200px; opacity: .3">Fourth</p></div><script>new IntersectionObserver(([one]) => { slide.style.opacity = one.intersectionRatio > .9 ? 1 : .3; }, { threshold: [0, .9] }).observe(slide);</script>`;

@@ -211,7 +211,9 @@ Seven causes behind wrong claims of the two trials, each with a test that fails 
 | wwf.org.uk: "Confirm My Choices" looks chosen | "Reject All" had put both buttons away | buttons that are gone are not compared |
 | nationalgallery.org.uk: `aria-expanded=false`, but shown | the closed panel is parked above the page | what no scrolling reaches is not shown (in the patch) |
 
-Not repaired: focus hidden while a cookie window loads (bbcgoodfood.com), a small link's spacing and a layer over a YouTube player (both wwf.org.uk).
+Repaired on 31.12, each seen gone on the live site: a brand-red submit button taken for an error (polregio.pl), carousel dots with large arrows beside them (coursera.org, trello.com), a carousel that can be dragged but also has dots (trello.com), and the blank layer over a YouTube film (wwf.org.uk). The small link's spacing (wwf.org.uk) is no longer reported.
+
+Not repaired: focus hidden while a cookie window loads (bbcgoodfood.com).
 
 What disabled people themselves name, and which of it the audit finds: [`docs/what-people-say.md`](../../docs/what-people-say.md).
 

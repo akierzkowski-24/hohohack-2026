@@ -105,5 +105,5 @@ For whoever owns the patch: on 225 W3C ACT examples our 24 rules wrongly failed 
 2. **Haiku on doubtful findings**: done for pictures and vague links; it wrongly accused nothing in 36. The other doubtful ones are mostly text cut off when enlarged, which needs before and after pictures.
 3. ~~The training barriers `opened.mjs` misses~~: 28 of 32 caught since the afternoon of 24.12 (16 before). The cause was not time, as this line used to say, but blind spots; see `RESULTS.md`. Open: chosen days in a calendar, errors of a form outside `<form>`.
 4. Complaints nothing here covers: dense layout, glaring pages, charts by colour. PDFs without tags (`--deep`) and motion tied to scrolling (`--strict`) are covered since the evening of 24.12, in `rules/documents.mjs`.
-   Known false alarms: small carousel dots beside large controls that do the same (`target-size`), a colour read while the theme changes, a brand-red button taken for an error.
+   Known false alarms: small carousel dots beside large tabs that do the same (beside large arrows they are excused since 31.12), a colour read while the theme changes, focus under a cookie window that arrives while Tab walks the page.
 5. A paid `--ai` call only if the user asks for one. The user said no to it on 24.12.

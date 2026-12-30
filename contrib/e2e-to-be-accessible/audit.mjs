@@ -99,7 +99,8 @@ async function readAxe(read, locate, tree, { tags, secureFieldSelector, framed }
     'color-contrast': (element) => { let node = element; while (node !== null && Number(getComputedStyle(node).opacity) === 1) node = dom.parentOf(node); return node !== null; },
     // A keyboard-only button (pointer-events: none, as in Apple's menu) is no pointer target. A small link is excepted when a second one to the same address is easy to hit.
     'target-size': (element, message) => getComputedStyle(element).pointerEvents === 'none' || (/obscured/.test(message) ? freeInMiddle(element) && roomy(element) : roomy(element))
-      || (dom.address(element) !== undefined && targets.some(({ element: other }) => other !== element && dom.address(other) === dom.address(element) && roomy(other))),
+      || (dom.address(element) !== undefined && targets.some(({ element: other }) => other !== element && dom.address(other) === dom.address(element) && roomy(other)))
+      || dom.inCarousel(element, nameOf, (arrows, dots) => dots.includes(element) && arrows.some(roomy)),
   };
   const plain = (element) => element.matches('li, div, span') && !element.hasAttribute('role') && element.tabIndex < 0;
   // Whether every way down from `element` leads through plain boxes to `wanted`, as from a tab list through its li to each tab.
@@ -427,6 +428,7 @@ const AXE_TEST = [
   ['role-img-alt', '', '<a href="/f" aria-label="Facebook"><span role="img" style="display:block;width:30px;height:30px"></span></a>', '<div role="img" style="width:30px;height:30px"></div>'],
   ['link-name', '', '<a href="/t" aria-owns="owned" style="display:block;width:30px;height:30px"></a><span id="owned">Technology</span>', '<a href="/t" aria-owns="gone" style="display:block;width:30px;height:30px"></a>'],
   ['nested-interactive', '', '<details><summary><a href="/p">Properties</a></summary></details>', '<div role="button" tabindex="0">Menu <a href="/p">Properties</a></div>'],
+  ['target-size', '', ...['Slide', 'Page'].map((word) => `<section style="margin:40px 0"><button aria-label="Next" style="width:40px;height:40px"></button><div style="height:40px"></div>${[1, 2].map((n) => `<button aria-label="${word} ${n}" ${small}></button>`).join('')}</section>`)],
   ['target-size', '', `<a href="/kielce" style="display:block;height:37px">Kielce</a><div style="height:40px"></div><a href="/kielce#top" ${small}>Kielce</a><button style="display:block;margin:0;height:30px">Next</button>`, `<a href="/lublin" ${small}>Lublin</a><button style="display:block;margin:0;height:30px">Next</button>`],
   ['target-size', '', '<nav style="font:11px/13px sans-serif;margin:40px 0"><a href="/1" style="display:inline-block;width:66px">Tribunas</a><a href="/2" style="display:inline-block;width:72px">Columnas</a></nav>', '<nav style="font:11px/13px sans-serif;margin:40px 0"><a href="/3" style="display:block;width:66px">46081</a><a href="/4" style="display:block;width:66px">46082</a></nav>'],
   // Half under a sticky button until it is scrolled to; half under a button wherever it is.
