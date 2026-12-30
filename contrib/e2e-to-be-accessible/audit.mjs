@@ -461,8 +461,9 @@ const errors = selfTest && createServer((req, res) => {
   }
   // A block page that answers 200 with no title, as lot.com's does.
   if (req.url === '/denied') return res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><html><title></title><body><h2>Access to the website has been denied due to security policy.</h2><p>Event ID: 1234567890. Your IP address: 192.0.2.1</p><button></button></body>');
-  // DataDome's bot check, with enough text to pass for a page. The type keeps the self-test off the network.
-  if (req.url === '/datadome') return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Tickets</title><p>${'Please wait while we look at your request. '.repeat(2)}</p><script type="text/plain" src="https://ct.captcha-delivery.com/c.js"></script>`);
+  // A bot check by DataDome or Cloudflare, with enough text to pass for a page. The type keeps the self-test off the network.
+  const checker = { '/datadome': 'ct.captcha-delivery.com/c.js', '/turnstile': 'challenges.cloudflare.com/turnstile/v0/api.js' }[req.url];
+  if (checker) return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Tickets</title><p>${'Please wait while we look at your request. '.repeat(2)}</p><script type="text/plain" src="https://${checker}"></script>`);
   // Focus on the first link is shown on the button of its card, on the second nowhere.
   if (req.url === '/ring') return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Courses</title><style>a:focus { outline: none } #card:has(a:focus-visible) span { outline: 3px solid #000 }</style><main><h1>Courses</h1><p>${'Learn something new. '.repeat(5)}</p><div id=card><h2><a id=shown href="#a">Baking bread at home</a></h2><p><span>Learn more</span></p></div><h2><a id=unseen href="#b">Growing roses</a></h2></main>`);
   if (req.url === '/strict') return res.writeHead(200, { 'content-type': 'text/html' }).end(STRICT_TEST);
@@ -484,7 +485,7 @@ const errors = selfTest && createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 if (errors) await new Promise((done) => { errors.on('listening', done); });
 const local = errors && `http://127.0.0.1:${errors.address().port}`;
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/axe`, `${local}/framed`, `${local}/harmless`, ...['agree', 'differ'].flatMap((site) => [1, 2].map((n) => `http://${site}.localhost:${errors.address().port}/site${n}`)), `${local}/strict`, `${local}/ring`] : args.filter((arg) => !arg.startsWith('-')).map(address);
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/axe`, `${local}/framed`, `${local}/harmless`, ...['agree', 'differ'].flatMap((site) => [1, 2].map((n) => `http://${site}.localhost:${errors.address().port}/site${n}`)), `${local}/strict`, `${local}/ring`, `${local}/turnstile`] : args.filter((arg) => !arg.startsWith('-')).map(address);
 if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
 if (ai && !process.env.ANTHROPIC_API_KEY) { console.error('--ai needs ANTHROPIC_API_KEY'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
@@ -538,8 +539,8 @@ try {
           // A bot check or an error page is not the site: say so rather than report it clean.
           const text = await page.evaluate(() => document.body?.innerText.trim() ?? '');
           const blocked = text.length < 1000 && /security check|just a moment|captcha|robot|access denied|access to (?:the|this) (?:web)?(?:site|page) (?:has been|is|was) (?:denied|blocked)|can.t be reached|unusual traffic|verify you are/i.test(`${await page.title()} ${text}`);
-          // DataDome answers 200 with next to no text, and its check in an iframe or script of its own.
-          const checked = text.length < 200 && await page.evaluate(() => [...document.querySelectorAll('iframe[src], script[src]')].some((node) => /^https?:\/\/([\w-]+\.)*captcha-delivery\.com\//.test(node.src)));
+          // Some answer 200 with next to no text, and the check of DataDome or Cloudflare in an iframe or script.
+          const checked = text.length < 200 && await page.evaluate(() => [...document.querySelectorAll('iframe[src], script[src]')].some((node) => /^https?:\/\/(([\w-]+\.)*captcha-delivery\.com|challenges\.cloudflare\.com)\//.test(node.src)));
           if (status >= 400 || text.length < 50 || blocked || checked) throw new Error(`the page is a bot check, an error page or empty (HTTP ${status}, ${text.length} characters: ${JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 60))})`);
           title = await page.title();
           const audited = await auditPage(page);
@@ -607,7 +608,7 @@ if (selfTest) {
   assert.deepEqual(results[4].findings?.map((f) => f.rule), ['name'], `a page that reloads once is audited after it: ${results[4].error}`);
   assert.match(results[5].error ?? 'audited', /keeps navigating/, 'a page that never settles is not audited');
   assert.match(results[6].error ?? 'audited', /bot check/, 'a block page that answers 200 is not audited');
-  assert.match(results[7].error ?? 'audited', /bot check/, 'a page with next to no text and a DataDome script is not audited');
+  for (const at of [7, -1]) assert.match(results.at(at).error ?? 'audited', /bot check/, 'a page with next to no text and the script of a bot check is not audited');
   const { findings: counted, review } = results[8];
   const at = (list, rule, id) => list.filter((f) => (f.axeRule ?? f.rule) === rule && new RegExp(`^#${id}(?!\\d)`).test(f.selector)).length;
   for (const [i, [rule, outcome]] of AXE_TEST.entries()) {
