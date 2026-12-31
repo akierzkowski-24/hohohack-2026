@@ -1,4 +1,4 @@
-From 0c21972acc11295168a2235df19b53428a1ce262 Mon Sep 17 00:00:00 2001
+From 7d866dab9b3175b0eb799cec877fcd0530259fe0 Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 20:50:56 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -13,14 +13,14 @@ and digit and `on-input` changes each select. `{ rules }` runs a subset.
  docs/reference/expect.mdx                     |  118 +
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   33 +
- packages/web/src/accessibility.ts             | 2579 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 2620 +++++++++++++++++
  packages/web/src/browser.ts                   |   46 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   | 1083 +++++++
+ .../tests/integration/accessibility.test.ts   | 1098 +++++++
  .../skills/e2e/references/writing-tests.md    |   17 +
  skills/e2e/references/writing-tests.md        |   17 +
- 11 files changed, 3911 insertions(+), 2 deletions(-)
+ 11 files changed, 3967 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -238,10 +238,10 @@ index d2b7ad661..0a3257ec8 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..67ba9a5d7
+index 000000000..86e91f0aa
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,2579 @@
+@@ -0,0 +1,2620 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -999,8 +999,8 @@ index 000000000..67ba9a5d7
 +      const [page] = element.href.split('#');
 +      return page === location.href.split('#')[0] ? element.href : page;
 +    },
-+    /** Whether the carousel around `element` has the controls that `enough` asks for: arrows and numbered dots, known by their names. */
-+    inCarousel: (element: Element, nameOf: (control: Element) => string, enough: (arrows: Element[], dots: Element[], carousel: Element) => boolean): boolean => {
++    /** Whether the carousel around `element` has the controls that `enough` asks for: arrows and numbered dots, known by their names, and tabs, one for each dot and side by side. */
++    inCarousel: (element: Element, nameOf: (control: Element) => string, enough: (arrows: Element[], dots: Element[], carousel: Element, tabs: Element[]) => boolean): boolean => {
 +      const ARROW = /^(go to |show )?(the )?(next|prev(ious)?|nast[eę]pn\w*|poprzedni\w*|dalej|wstecz|weiter|zur[uü]ck|n[aä]chst\w*|vorherig\w*|suivante?|pr[eé]c[eé]dente?|siguiente|anterior)\b/i;
 +      let carousel = parentOf(element);
 +      for (let depth = 0; depth < 5 && carousel !== null && !carousel.matches('body, main, [role=main]'); depth += 1, carousel = parentOf(carousel)) {
@@ -1010,7 +1010,11 @@ index 000000000..67ba9a5d7
 +        const numbered = controls.filter(({ name }) => /\d/.test(name) && /\p{L}/u.test(name) && !/page|stron|seite|p[aá]gina/i.test(name));
 +        const dots = numbered.filter(({ name }) => numbered.filter((other) => other.name.replace(/\d+/g, '#') === name.replace(/\d+/g, '#')).length > 1);
 +        if (new Set(dots.map(({ name }) => name)).size < dots.length) return false; // a second carousel
-+        if (enough(controls.filter(({ name }) => ARROW.test(name)).map(({ control }) => control), dots.map(({ control }) => control), carousel)) return true;
++        const arrows = controls.filter(({ name }) => ARROW.test(name));
++        const others = controls.filter((one) => !dots.includes(one) && !arrows.includes(one));
++        const tabs = others.map(({ control }) => others.filter((other) => parentOf(other.control) === parentOf(control)))
++          .find((set) => set.length === dots.length && new Set(set.map(({ name }) => name)).size === set.length) ?? [];
++        if (enough(arrows.map(({ control }) => control), dots.map(({ control }) => control), carousel, tabs.map(({ control }) => control))) return true;
 +      }
 +      return false;
 +    },
@@ -1612,6 +1616,25 @@ index 000000000..67ba9a5d7
 +    for (let depth = 0; depth < 4 && holder !== null && dom.textOf(holder).trim() === text; depth += 1) holder = dom.parentOf(holder);
 +    return holder !== null && new RegExp(`^${text}\\s*${text}\\p{L}`, 'u').test(dom.textOf(holder).trim());
 +  };
++  /** Whether a solid box beside an element lies on its text, as the knob of a switch does on the word for the other state. */
++  const underSibling = (element: Element): boolean => {
++    const { position, zIndex } = getComputedStyle(element);
++    if (position !== 'static') return false;
++    // Only an item of a flex box or a grid is lifted by its z-index without being positioned.
++    const above = /flex|grid/.test(getComputedStyle(dom.parentOf(element)!).display) ? Number(zIndex) || 0 : 0;
++    const range = document.createRange();
++    range.selectNodeContents(element);
++    const text = range.getBoundingClientRect();
++    const siblings = dom.childrenOf(dom.parentOf(element)!);
++    return siblings.slice(siblings.indexOf(element) + 1).some((other) => {
++      if (!(other instanceof Element)) return false;
++      const style = getComputedStyle(other);
++      if (style.position !== 'absolute' || (Number(style.zIndex) || 0) < above || Number(style.opacity) < 1 || (rgba(style.backgroundColor)?.[3] ?? 0) < 1 || !painted(other)) return false;
++      const box = other.getBoundingClientRect();
++      const middle = (text.top + text.bottom) / 2;
++      return box.left <= text.left && box.right >= text.right && box.top < middle && box.bottom > middle && box.height >= text.height / 2;
++    });
++  };
 +  /** What is wrong with the contrast of an element's own text, or undefined. */
 +  const faint = (element: Element): string | undefined => {
 +    const text = ownText(element);
@@ -1631,7 +1654,7 @@ index 000000000..67ba9a5d7
 +      return [...range.getClientRects()].some((r) => r.width > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top);
 +    })) return undefined;
 +    // Nor has text a parent's clipped box leaves out: a slide waiting its turn, a list of words that rolls by.
-+    if (clippedAway(element)) return undefined;
++    if (clippedAway(element) || underSibling(element)) return undefined;
 +    const color = rgba(style.webkitTextFillColor || style.color);
 +    // Transparent letters show what is clipped to them, a gradient as a rule.
 +    if (color === undefined || color[3] === 0) return undefined;
@@ -2019,8 +2042,16 @@ index 000000000..67ba9a5d7
 +    const hidden = dom.closest(element, '[aria-hidden=true]');
 +    let scope = hidden === null ? null : dom.parentOf(hidden);
 +    for (let depth = 0; depth < 3 && scope !== null && !scope.matches('body, main, [role=main]'); depth += 1, scope = dom.parentOf(scope)) if (holdsFocus(scope, hidden!)) return true;
-+    // The blank layer a player lays over its film does what the play button on it does. The film itself may be parked until it plays, as YouTube's is.
 +    const layer = element.getBoundingClientRect();
++    // A drawn layer over a control of its size, such as the credit on a photo that opens: the mouse gets to the control through it alone, and it says nothing to a screen reader.
++    const drawn = dom.childrenOf(element).every((child) => (child instanceof Element ? child.matches('[aria-hidden=true]') || dom.textOf(child).trim() === '' : (child.textContent ?? '').trim() === ''));
++    if (drawn && layer.width > 0 && layer.height > 0 && dom.childrenOf(dom.parentOf(element)!).some((other) => {
++      if (!(other instanceof Element) || other === element || !other.matches(NATIVE) || !focusable(other) || !shown(other)) return false;
++      const box = other.getBoundingClientRect();
++      const shared = Math.max(0, Math.min(box.right, layer.right) - Math.max(box.left, layer.left)) * Math.max(0, Math.min(box.bottom, layer.bottom) - Math.max(box.top, layer.top));
++      return shared >= 0.9 * Math.max(box.width * box.height, layer.width * layer.height);
++    })) return true;
++    // The blank layer a player lays over its film does what the play button on it does. The film itself may be parked until it plays, as YouTube's is.
 +    const onLayer = (other: Element) => { const { x, y, width, height } = other.getBoundingClientRect(); return x + width / 2 > layer.left && x + width / 2 < layer.right && y + height / 2 > layer.top && y + height / 2 < layer.bottom; };
 +    if (dom.textOf(element).trim() === '' && dom.queryAll(document.body, 'video').length > 0
 +      && dom.queryAll(document.body, NATIVE).some((control) => focusable(control) && onLayer(control) && shown(control) && /\b(play|pause|abspielen|lire|lecture|reproducir)\b|odtw[oó]rz|wstrzymaj/i.test(semantics(control)?.name ?? ''))) return true;
@@ -2275,10 +2306,11 @@ index 000000000..67ba9a5d7
 +    }
 +    // The exception for an equivalent: another link on the page to the same address that is large enough or has the room.
 +    const roomy = new Set(targets.filter((box) => !cramped.has(box)).map((box) => dom.address(box.element)));
-+    // And the arrows of a carousel, for its dots.
++    // And the arrows of a carousel or its tabs, for its dots.
 +    const spacious = new Set(targets.filter((box) => !cramped.has(box)).map((box) => box.element));
 +    for (const box of cramped) {
-+      if (dom.inCarousel(box.element, (control) => semantics(control)?.name ?? '', (arrows, dots) => dots.includes(box.element) && arrows.some((arrow) => spacious.has(arrow)))) continue;
++      if (dom.inCarousel(box.element, (control) => semantics(control)?.name ?? '', (arrows, dots, _, tabs) => dots.includes(box.element)
++        && (arrows.some((arrow) => spacious.has(arrow)) || (tabs.length > 0 && tabs.every((tab) => spacious.has(tab)))))) continue;
 +      if (dom.address(box.element) === undefined || !roomy.has(dom.address(box.element))) add('target-size', '2.5.8', box.element, `is ${Math.round(box.width)}x${Math.round(box.height)} px, under 24x24 and closer than 24 px to another target`);
 +    }
 +    restore();
@@ -2408,7 +2440,7 @@ index 000000000..67ba9a5d7
 +  const key = Symbol.for('e2e.accessibility.walk');
 +  type Walk = {
 +    id: string; active: Element | null; selection: [number, number, 'forward' | 'backward' | 'none' | undefined] | Range | null; scroll: [number, number];
-+    marker?: Element; still: CSSStyleSheet; stops: Element[]; covered: Set<Element>; steady: Set<Element>; at: string; trapped: Element[]; passed: Set<Element>; idle: number; stays: number; repeats: number; before: Map<Element, string>;
++    marker?: Element; still: CSSStyleSheet; stops: Element[]; covered: Set<Element>; steady: Set<Element>; at: string; trapped: Element[]; passed: Set<Element>; idle: number; stays: number; repeats: number; before: Map<Element, string>; fixed: Set<Element>;
 +  };
 +  const EDGES = ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'box-shadow', 'border-top-color', 'border-bottom-color', 'border-top-width', 'background-color'];
 +  const PROPERTIES = [...EDGES, 'color', 'text-decoration-line', 'transform'];
@@ -2543,11 +2575,12 @@ index 000000000..67ba9a5d7
 +    } else if ((active as HTMLElement | null)?.isContentEditable && (getSelection()?.rangeCount ?? 0) > 0) selection = getSelection()!.getRangeAt(0).cloneRange();
 +    // How every element Tab can reach looks before the walk focuses it.
 +    const before = new Map([document.documentElement, ...dom.queryAll(document.documentElement, '*')].filter((element) => element instanceof HTMLElement && element.tabIndex >= 0).map((element) => [element, look(element)] as const));
++    const fixed = new Set(dom.queryAll(document.documentElement, '*').filter((element) => getComputedStyle(element).position === 'fixed' && element.checkVisibility({ visibilityProperty: true, opacityProperty: true })));
 +    // A smooth scroll would still be on its way when the stop it leads to is looked at.
 +    const still = new CSSStyleSheet();
 +    still.replaceSync('* { scroll-behavior: auto !important; }');
 +    for (const root of dom.roots) root.adoptedStyleSheets = [...root.adoptedStyleSheets, still];
-+    const started: Walk = { still, id, active, selection, scroll: [window.scrollX, window.scrollY], stops: [], covered: new Set(), steady: new Set(), at: '', trapped: [], passed: new Set(), idle: 0, stays: 0, repeats: 0, before };
++    const started: Walk = { still, id, active, selection, scroll: [window.scrollX, window.scrollY], stops: [], covered: new Set(), steady: new Set(), at: '', trapped: [], passed: new Set(), idle: 0, stays: 0, repeats: 0, before, fixed };
 +    Reflect.set(window, key, started);
 +    // A page that put focus in a dialog (a consent banner, often in an iframe) starts the keyboard user there:
 +    // the walk does too, so a dialog that holds focus is not read as the page behind it hiding focus.
@@ -2560,6 +2593,14 @@ index 000000000..67ba9a5d7
 +  const found = Reflect.get(window, key) as Walk | undefined;
 +  const walk = found?.id === id ? found : undefined;
 +  if (walk === undefined) return phase === 'compare' ? [] : phase === 'stop' ? { at: 'lost' } : 'gone';
++  /** Whether what covers a stop is a consent window that opened while the walk was under way: it comes before the page for a person, who answers it first. */
++  const cameLate = (over: Element): boolean => {
++    let layer: Element | undefined;
++    for (let node: Element | null = over; node !== null; node = dom.parentOf(node)) if (getComputedStyle(node).position === 'fixed') layer = node;
++    if (layer === undefined || walk.fixed.has(layer)) return false;
++    const says = [layer, ...dom.queryAll(layer, 'iframe, [role=dialog]')].map((node) => `${node.id} ${node.getAttribute('class')} ${node.getAttribute('title')} ${node.getAttribute('aria-label')}`).join(' ');
++    return /cookie|consent|gdpr|privacy/i.test(`${says} ${dom.textOf(layer).slice(0, 1000)}`);
++  };
 +  /** Whether a new stop shows its focus. One that looks covered is asked about again until the page has come to rest: `last` settles it. */
 +  const judge = (element: Element, last: boolean) => {
 +    const over = cover(element);
@@ -2571,7 +2612,7 @@ index 000000000..67ba9a5d7
 +      if (!last && !rests) return { at: 'covered' };
 +      if (last) walk.steady.add(over);
 +      // Nobody can see whether it shows focus.
-+      walk.covered.add(element);
++      if (!cameLate(over)) walk.covered.add(element);
 +      return { at: 'next' };
 +    }
 +    if (element instanceof HTMLIFrameElement || showsCaret(element) || walk.before.get(element) !== look(element)) return { at: 'next' };
@@ -2926,10 +2967,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..d93c66012
+index 000000000..395025b49
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,1083 @@
+@@ -0,0 +1,1098 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -3874,6 +3915,12 @@ index 000000000..d93c66012
 +    ]);
 +  });
 +
++  it('does not blame the page for a consent window that opens while Tab walks it', async () => {
++    // A person answers the window before going on to the page.
++    const late = (words: string) => `<a href="/a">Recipes</a><a href="/b" onfocus="box.hidden = false" onblur="box.hidden = true">Baking</a><div id="box" hidden style="position: fixed; inset: 0; background: #fff"><p>${words}</p></div>`;
++    await tellsApart('focus-obscured', [[late('We use cookies'), late('Our offers'), 'covered whole']]);
++  });
++
 +  it('knows an exception and a passing moment from a defect', async () => {
 +    const footer = (first: string) => `<nav>${first}</nav><div style="height: 90px"></div><footer style="font: 14px/16px sans-serif"><a href="/kielce?a=1#top" style="display: block; width: 90px; height: 16px">Kielce</a><button style="display: block; height: 30px">Lublin</button></footer>`;
 +    const big = (href: string) => `<a href="${href}" style="display: block; height: 37px">Kielce</a>`;
@@ -3883,6 +3930,15 @@ index 000000000..d93c66012
 +    const dots = (arrow: number, word = 'Slide', more = '') => `<section><div style="height: 60px">Winter sale</div><button aria-label="Next" style="width: ${arrow}px; height: ${arrow}px; padding: 0; border: 0"></button>${more}
 +      <div style="display: flex; gap: 2px; margin-top: 40px"><button aria-label="${word} 1" style="width: 10px; height: 10px; padding: 0; border: 0"></button><button aria-label="${word} 2" style="width: 30px; height: 30px; padding: 0; border: 0"></button></div></section>`;
 +    await tellsApart('target-size', [[dots(40), dots(40).replace('Next', 'Share'), 'button "Slide 1"'], [dots(40), dots(40, 'Page'), 'button "Page 1"'], [dots(40), dots(40, 'Slide', '<button aria-label="Slide 1">Other</button>'), 'button "Slide 1"']]);
++    // So do its tabs, one for each dot.
++    const tabs = (names: string[], size = 40) => `<section><div>${names.map((name) => `<button style="display: block; width: 200px; height: ${size}px">${name}</button>`).join('')}</div><div style="display: flex; gap: 2px; margin-top: 40px">${[1, 2, 3].map((n) => `<button aria-label="Dot ${n}" style="width: ${n === 1 ? 10 : 30}px; height: ${n === 1 ? 10 : 30}px; padding: 0; border: 0"></button>`).join('')}</div></section>`;
++    await tellsApart('target-size', [[tabs(['Inbox', 'Boards', 'Planner']), tabs(['Inbox', 'Boards']), 'button "Dot 1"'], [tabs(['Inbox', 'Boards', 'Planner']), tabs(['Buy', 'Buy', 'Buy']), 'button "Dot 1"']]);
++    // The credit drawn over a photo that opens: the mouse meets the layer, the keyboard the button under it.
++    const photo = (credit: string, width = 200) => `<div style="position: relative; width: 200px; height: 200px"><button aria-label="View the harbour in full" style="width: ${width}px; height: 200px; padding: 0; border: 0"></button><div id="layer" style="position: absolute; inset: 0">${credit}</div></div><script>layer.onclick = () => { document.title = 'Open'; }</script>`;
++    await tellsApart('keyboard', [[photo('<span aria-hidden="true">Photo: M. Berg</span>'), photo('<span>Photo: M. Berg</span>'), 'takes a click'], [photo('<span aria-hidden="true">Photo: M. Berg</span>'), photo('<span aria-hidden="true">Photo: M. Berg</span>', 60), 'takes a click']]);
++    // The knob of a switch lies on the word for the state it is not in.
++    const knob = (left: number) => `<div style="position: relative; display: flex; width: 80px; height: 22px; font: 12px/22px sans-serif; background: #e9e9e9"><span style="width: 40px; z-index: 2; text-align: center; color: #fff">On</span><span style="width: 40px; z-index: 2; color: #333">Off</span><i style="position: absolute; left: ${left}px; top: 3px; width: 34px; height: 16px; z-index: 3; background: #2f2f5f"></i></div>`;
++    await tellsApart('contrast', [[knob(3), knob(43), '<span> "On"']]);
 +    const strip = (controls: string) => `<section><div style="cursor: grab; height: 60px">Winter sale</div>${controls}</section>`;
 +    await tellsApart('keyboard', [[strip('<button aria-label="Next">›</button>'), strip('<button aria-label="Share">s</button>'), 'works only by dragging'],
 +      [strip('<button aria-label="Next">›</button>'), strip('<button aria-label="Next" disabled>›</button>'), 'works only by dragging']]);

@@ -712,6 +712,21 @@ function twoTone(focused, plain) {
   return both >= all * 0.4;
 }
 
+/** Whether a ring lies right against a control that it stands out from, as a pink one round a white button on a dark bar. `box` is the control in the picture, in its pixels. */
+function againstControl(focused, plain, box) {
+  const { data, size, width, k } = focused, reach = Math.round(1.5 * k), changed = (i) => apart(data, i, plain.data, i) >= 6;
+  let all = 0, strong = 0;
+  for (let i = 0; i < data.length; i += size) {
+    const x = (i / size) % width, y = Math.floor(i / size / width);
+    if (x < box.x || x >= box.x + box.width || y < box.y || y >= box.y + box.height || changed(i)) continue;
+    const beside = [x - reach < box.x && i - reach * size, x + reach >= box.x + box.width && i + reach * size, y - reach < box.y && i - reach * width * size, y + reach >= box.y + box.height && i + reach * width * size].filter((j) => j !== false && j >= 0 && j < data.length);
+    if (!beside.length) continue;
+    all += 1;
+    if (beside.some((j) => changed(j) && ratio(luminance(data, i), luminance(data, j)) >= 2.95)) strong += 1;
+  }
+  return all > 0 && strong >= all * 0.8;
+}
+
 /** Tabs through the page and compares each control with and without focus: the ring must differ from what it is drawn on. */
 const focusContrast = (page, stop) => withCdp(page, async (cdp) => {
   const out = [], seen = new Set();
@@ -763,7 +778,8 @@ const focusContrast = (page, stop) => withCdp(page, async (cdp) => {
       if (strong >= 2.95) continue;
       const ring = inner < changes.length * 0.1;
       if (ring && twoTone(focused, plain)) continue;
-      out.push(...await moments(page, [finding('focus-contrast', '1.4.11', at.about, `shows keyboard focus with a change of only ${strong.toFixed(2)}:1 ${ring ? 'around it' : 'in its colours'}, under 3:1; use a darker or thicker outline`, ring ? 'fail' : 'review')], { near: true }));
+      const { k } = focused, stands = ring && strong >= 2 && againstControl(focused, plain, { x: (at.x - x) * k, y: (at.y - y) * k, width: at.width * k, height: at.height * k });
+      out.push(...await moments(page, [finding('focus-contrast', '1.4.11', at.about, `shows keyboard focus with a change of only ${strong.toFixed(2)}:1 ${ring ? 'around it' : 'in its colours'}, under 3:1${stands ? ', though the ring stands out from the control itself; check that it is easy to see' : '; use a darker or thicker outline'}`, ring && !stands ? 'fail' : 'review')], { near: true }));
     }
   } finally {
     await thaw(page).catch(() => undefined);
@@ -918,12 +934,17 @@ async function layoutLost(page, before, after, { rule, wcag, when }) {
     };
     // Nothing in it that is not still there under the same address.
     const linked = (top) => { const own = [top, ...top.querySelectorAll('a[href], button, input, select, textarea')].filter((n) => n.matches('a[href], button, input, select, textarea')); return own.length > 0 && own.every((n) => n.localName === 'a' && links.includes(n.href)) && own.map((n) => n.textContent).join('').replace(/\s/g, '') === (top.textContent ?? '').replace(/\s/g, ''); };
+    // The first lines of an article, whose title is still there to follow.
+    const teaser = (top) => {
+      const card = L.closest(L.up(top) ?? top, 'article, [role=article], li, [role=listitem]');
+      return !!card && !top.matches('button, input, select, textarea') && !top.querySelector('button, input, select, textarea') && [...card.querySelectorAll('a[href]')].some((a) => !top.contains(a) && L.visible(a) && a.textContent.trim() !== '' && (L.closest(a, 'h1, h2, h3, h4, h5, h6, [role=heading]') || a.querySelector('h1, h2, h3, h4, h5, h6, [role=heading]')));
+    };
     const gone = new Set(list.map((id) => L.el(id)).filter((el) => el?.isConnected && !L.visible(el) && !L.decor(el)));
     // Inside something else that is gone: report the outermost once.
     return [...new Set([...gone].map((el) => { let top = el; for (const node of L.chain(el)) if (node !== document.body && node !== document.documentElement && !node.checkVisibility() && node.getBoundingClientRect().width === 0) top = node; return top; }))]
-      .filter((el) => !L.closest(el, 'header, footer, nav, aside, [role=navigation], [role=banner]') && !linked(el) && !reworded(el) && arrow(el) !== 'scrolls').slice(0, 5).map((el) => ({ ...L.about(el), drags: arrow(el) === 'drags', text: (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), control: el.matches('a[href], button, input, select, textarea') || el.querySelector('a[href], button, input, select, textarea') !== null }));
+      .filter((el) => !L.closest(el, 'header, footer, nav, aside, [role=navigation], [role=banner]') && !linked(el) && !reworded(el) && arrow(el) !== 'scrolls').slice(0, 5).map((el) => ({ ...L.about(el), drags: arrow(el) === 'drags', teaser: !el.matches('a') && teaser(el), text: (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), control: el.matches('a[href], button, input, select, textarea') || el.querySelector('a[href], button, input, select, textarea') !== null }));
   }, [ids, fresh, after.controls.map((c) => c.href).filter(Boolean)]);
-  return hidden.map((h) => finding(rule, wcag, h, `${h.control ? 'and what it does' : `(${JSON.stringify(h.text)})`} disappears ${when} with nothing in its place${h.drags ? ', unless the row beside it can be dragged' : ''}; keep it, or put it behind a visible control`, after.opener || h.drags ? 'review' : 'fail'));
+  return hidden.map((h) => finding(rule, wcag, h, `${h.control ? 'and what it does' : `(${JSON.stringify(h.text)})`} disappears ${when} with nothing in its place${h.drags ? ', unless the row beside it can be dragged' : h.teaser ? ', unless the page its title leads to says it too' : ''}; keep it, or put it behind a visible control`, after.opener || h.drags || h.teaser ? 'review' : 'fail'));
 }
 
 async function resizeTo(page, width, height) {

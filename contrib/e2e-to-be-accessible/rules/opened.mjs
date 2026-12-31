@@ -409,6 +409,8 @@ async function open(v, c) {
   if (c.tag === 'input') await v.snap(); // such a field may open its window as soon as it has focus
   const focused = await v.focus(c.i);
   if (c.tag !== 'input') await v.snap();
+  // Focus alone may open it, and say so: then there is nothing left for Enter to open.
+  const byFocus = focused && c.before.expanded === 'false' && (await stateOf(v, c)).expanded === 'true';
   if (focused) await v.page.keyboard.press('Enter');
   const look = async (ms) => await seek(ms, true) ?? seek(0, false);
   const seek = (ms, wait) => v.until(ms, (k, W, [i, wait]) => {
@@ -426,7 +428,7 @@ async function open(v, c) {
   if (!got && !v.left && (await stateOf(v, c)).expanded === c.before.expanded && await v.click(c.i)) { got = await look(450); if (got) got.clicked = true; await v.page.mouse.move(1, 1); }
   if (got?.away) { await v.reload(); return null; }
   if (got) { await sleep(v.local ? 60 : 250); got.shot = await moment(v.page, c.selector); return got; }
-  await falseState(v, c);
+  if (!byFocus) await falseState(v, c);
   return null;
 }
 
@@ -490,6 +492,8 @@ async function checkOpened(v, c, got) {
     // Then it is a tooltip. One that focus brings up as well needs no state, nor one that came with the mouse on its way to click; one that waits for Enter does.
     if (hovered && (got.clicked || !await v.gone(got.i, 900) || !await v.focus(c.i) || await v.until(500, there, [got.i, got.title]))) return;
     if (hovered) how = 'the mouse';
+    // Still there after it was "closed": every press only draws the same list anew.
+    if (how === 'itself' && got.title && await v.until(300, (k, W, title) => [...W.seen()].some((n) => !W.base.has(n) && W.clean(n.innerText).slice(0, 50) === title), got.title)) return;
   }
   v.silent.add(c.g);
   await v.add('toggle-state', '4.1.2', { ...c, shot: got.shot }, stale ? `opens ${JSON.stringify(got.title)}, but aria-expanded stays "${after.expanded}", so a screen reader says it is still closed; change it to "true" when it opens`

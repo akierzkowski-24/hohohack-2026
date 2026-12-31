@@ -213,7 +213,7 @@ Seven causes behind wrong claims of the two trials, each with a test that fails 
 
 Repaired on 31.12, each seen gone on the live site: a brand-red submit button taken for an error (polregio.pl), carousel dots with large arrows beside them (coursera.org, trello.com), a carousel that can be dragged but also has dots (trello.com), and the blank layer over a YouTube film (wwf.org.uk). The small link's spacing (wwf.org.uk) is no longer reported.
 
-Not repaired: focus hidden while a cookie window loads (bbcgoodfood.com).
+Focus hidden while a cookie window loads (bbcgoodfood.com) was repaired later that day, see below.
 
 ### Measured again on new sites (31.12)
 
@@ -226,10 +226,32 @@ Rules frozen (`cce0c99`, after all repairs above), `--deep`, on nine sites that 
 
 - **The repairs since 24.12 did not lower the share on new sites**, as before. With samples this small, 19% may as well be 12% or 28%, so it is no proof of getting worse either.
 - **This time ten of the 18 came from three causes**, which are repaired since, each with a test that fails on the old rules: the next slide of a carousel called "cut off" (4, on one site with named arrows beside it, repaired; on gdansk.pl the arrows are gone at that width, so that one stays), large text taken for a heading (3: a figure whose sentence goes on below it, a temperature, a line kept for screen readers alone), and colours read through a cookie window's dimming that `::before` paints (3).
-- The other eight have eight causes. No new blind number exists for the rules after these repairs.
+- The other eight have eight causes, repaired too ("The single causes" below). No new blind number exists for the rules after these repairs.
 - **"Not finished":** on most of these sites a rule or two ran out of time. Part of it was our own load (redcross.org.uk finishes when nothing else runs). `controls`, `moving-around` and `messages` now get up to 46 s in place of 23. In a trial with slightly longer limits on five of the sites, 12 of 15 checks finished in place of 8, for at most 10 s more each.
 - **ceneo.pl** answered with Cloudflare's bot check, and the audit judged that page. It now says that it did not see the site.
 - Every claim and verdict: [`new-sites.json`](../results/phase4/new-sites.json).
+
+### The single causes (31.12)
+
+Every cause still open, each with a test that fails on the old rules. Again with the pages in view, so no new share of wrong findings.
+
+| Wrong claim | Cause | Now |
+|---|---|---|
+| eff.org: "Donate" for the mouse only | **after a reload the behaviour rules took one element for another**, as they went by numbers given before it | a number from before a reload names nothing, and the element is looked up again. The fault also made the rules skip menus, so real barriers were missed |
+| visitcopenhagen.com: focus not moved into "Close" | the dark sheet behind a menu is itself the button to close it, and was taken for a dialog | such a sheet is no dialog |
+| visitcopenhagen.com: photo credit for the mouse only | the layer lies over a button of the same size that does the same | left out when it says nothing to a screen reader |
+| nobelprize.org: `aria-expanded=false`, but shown | focus opens the menu and sets the state; the rule compared with the state before focus | what focus opens is not judged as always open |
+| gdansk.pl: "Powered by" and no name | the logo's link has its name in `title` | read |
+| visitscotland.com: "On" in white on grey | the knob of the switch lies on the word | text under a solid box beside it is not judged |
+| cam.ac.uk: faint focus ring | a pink ring is faint on the bar, but clear against the white button it touches | to check by hand, no longer a firm finding |
+| eff.org: first lines of an article gone at 320 px | the title still leads to the whole text | to check by hand |
+| trello.com: dots too small | as many large tabs beside them do the same | left out, in axe-core's findings too |
+| bbcgoodfood.com: focus hidden | the cookie window opened while Tab was already walking the page | a consent window that came later is not blamed on the page |
+
+Then the full audit again on these eight sites: every claim above is gone. bbcgoodfood.com and trello.com have no saved report from before to compare with. It also brought claims the old rules had not made, each looked at by hand:
+
+- **Right:** nobelprize.org's menu covers the page on hover and Escape does not close it; on gdansk.pl focus goes to slides 1,500 px beside the window.
+- **Wrong, repaired the same way:** a link drawn inside an SVG taken for hidden (cam.ac.uk), a list that is drawn anew at every press taken for one that opens and closes (gdansk.pl), and buttons blamed for staying out of view while the cookie window keeps the page from scrolling (bbcgoodfood.com).
 
 What disabled people themselves name, and which of it the audit finds: [`docs/what-people-say.md`](../../docs/what-people-say.md).
 

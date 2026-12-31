@@ -215,6 +215,8 @@ function silentPictures(k) {
 
   // Text that ends in the middle, where a picture takes over.
   const GOES_ON = /(^|\s)(go to|by|with|from|visit|on|to|at|via|and|or|of|the|our|our partner|przejdź do|do|od|przez|z|ze|we współpracy z|na|w|oraz|von|vom|bei|mit|zu|zum|zur|auf|und|der|die|das|par|avec|sur|chez|de|du|le|la|et|con|por|en|el|y|di|da|su|il|e|met|van|op|naar|door|com|em|af|av|med|och)$/i;
+  // A title names a link or a button that holds nothing to read.
+  const titled = (p) => { const own = p.closest('a[title], button[title]'); return !!own && clean(own.textContent) === '' && clean(own.title) !== ''; };
   const nameless = (p) => told(p) === '' && !(p.localName === 'svg' && p.querySelector('title'));
   for (const p of $$('img, svg')) {
     if (late()) break;
@@ -225,7 +227,7 @@ function silentPictures(k) {
     for (let i = 0; i < 3 && told(up) === '' && up.parentElement; i++) up = up.parentElement;
     const text = told(up);
     if (/^[®™©℠]$/.test(text)) { pile(`mark ${component(p)}`, '1.1.1', p, `is a logo without a text alternative: a screen reader is told only ${quote(text)}, the sign beside it; ${p.localName === 'img' ? 'put the name in alt' : 'add role="img" and aria-label with the name'}`); continue; }
-    if (words(text).length > 12 || !GOES_ON.test(text) || up.closest('[aria-label], [aria-labelledby]')) continue;
+    if (words(text).length > 12 || !GOES_ON.test(text) || up.closest('[aria-label], [aria-labelledby]') || titled(p)) continue;
     // The picture follows the text on the same line, and nothing readable comes after it.
     const range = document.createRange(), walker = document.createTreeWalker(up, NodeFilter.SHOW_TEXT);
     let tail = null;

@@ -33,10 +33,11 @@ const CASES = {
   },
   'silent-picture': {
     bad: [[page(`<p>Fern House <span arialabel="Free WiFi">${icon()}</span></p>`), 'fail'], [page(table(icon(), icon('M2 2l12 12M14 2L2 14'))), 'fail'], [page(table(`<i class="f icon-check" aria-hidden=true style="display:inline-block"></i>`, '')), 'fail'],
-      [page(`<a href=/plus>Go to ${pic('fern-plus')}</a>`), 'fail'], [page(`<section><p>Trusted by gardeners in Poland.</p><div class=logos>${['oak', 'elm', 'ash'].map((n) => pic(`logo-${n}`)).join('')}</div></section>`), 'fail'],
+      [page(`<a href=/plus>Go to ${pic('fern-plus')}</a>`), 'fail'], [page(`<a href=/plus title="Fern Plus">Go to ${pic('fern-plus')}</a>`), 'fail'], [page(`<section><p>Trusted by gardeners in Poland.</p><div class=logos>${['oak', 'elm', 'ash'].map((n) => pic(`logo-${n}`)).join('')}</div></section>`), 'fail'],
       [page(`<ul><li>${icon('M1 1', 'class=icon-check')} Backups<li>${icon('M2 2', 'class=icon-cross')} Support</ul>`), 'fail'], [page(`<div><svg width=130 height=32><path d="M0 0h130v32H0z"/></svg><span>®</span></div>`), 'fail']],
     good: [page(table(`${icon()}<span class=sr>Included</span>`, '<svg role=img aria-label="Not included" width=16 height=16><path d="M2 2l12 12"/></svg>')), page(`<table><tr><th>Product<th></tr><tr><td>Fern<td>${icon('M1 8h9')}</tr><tr><td>Moss<td>${icon('M1 8h9')}</tr></table>`),
       page(`<table><tr><th>Photo<th>Product</tr><tr><td>${pic('a')}<td>Fern</tr><tr><td>${pic('b')}<td>Moss</tr></table>`), page(`<p>Fern House <span arialabel="Free WiFi">${icon()}</span> Free WiFi</p><a href=/x>Go to ${icon()}</a><a href=/plus>Go to ${pic('p', 'alt="Fern Plus"')}</a>`),
+      page(`<div>Powered by <a href=/plus title="Fern Plus"><svg width=80 height=20 role=image><path d="M0 0h80v20H0z"/></svg></a></div>`),
       page(`<p>Trusted by Oakland, Elmwood and Ashford.</p><div class=logos>${['oakland', 'elmwood', 'ashford'].map((n) => pic(n)).join('')}</div>`), page(`<ul><li>${icon('M1 1', 'class=icon-car')} Parking<li>${icon('M2 2', 'class=icon-wifi')} WiFi</ul>`)],
   },
   'picture-twins': {

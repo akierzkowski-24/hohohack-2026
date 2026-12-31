@@ -144,7 +144,8 @@ function kit(key) {
 
   const noise = new Set();
   const noisy = (el) => { for (let n = el; n; n = up(n)) if (noise.has(n)) return true; return false; };
-  const list = [];
+  // Numbered from the clock, so that a number from before a reload names nothing now instead of another element.
+  const list = [], first = Date.now() * 1_000;
   const ids = new WeakMap();
   const everything = (root) => [...root.querySelectorAll('*')].flatMap((el) => (el.shadowRoot ? [el, ...everything(el.shadowRoot)] : [el]));
   const initial = new WeakSet(everything(document));
@@ -155,9 +156,9 @@ function kit(key) {
     landed: ({ x, y }) => { const hit = hitAt(x, y); return landed || !!aimed && !!hit && inside(aimed, hit); },
     active, inside, near, every, roots, stack, name, role, describe, clean, up, find, noisy, initial, hitAt, DIALOG, LIVE, NOW, focused,
     get last() { return last; }, get map() { return map; }, get base() { return base; },
-    el: (c) => { const el = list[c.i]; return el?.isConnected ? el : find(c.selector); },
+    el: (c) => { const el = list[c.i - first]; return el?.isConnected ? el : find(c.selector); },
     info: (el) => {
-      if (!ids.has(el)) { ids.set(el, list.length); list.push(el); }
+      if (!ids.has(el)) { ids.set(el, first + list.length); list.push(el); }
       const r = role(el), link = el.localName === 'a' && el.hasAttribute('href');
       const href = link ? el.getAttribute('href').trim() : '';
       const basket = BASKET.test(name(el)); // its id often says "buy"
@@ -170,7 +171,14 @@ function kit(key) {
       };
     },
     look: () => { map = scan(); return map; },
-    seen: (el) => map.has(el),
+    seen: (el) => {
+      if (map.has(el)) return true;
+      // The scan stops at a drawing; a link in one is seen where the drawing is.
+      let drawing = el.ownerSVGElement;
+      while (drawing?.ownerSVGElement) drawing = drawing.ownerSVGElement;
+      const r = drawing && map.has(drawing) && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ? el.getBoundingClientRect() : null;
+      return !!r && r.width > 1 && r.height > 1;
+    },
     snap: () => { observer.takeRecords(); map = scan(); left = ''; base = { map, dirty, loads: performance.getEntriesByType('resource').length, opened, scrolls, url: location.href, values: values(), live: live(), focus: active() }; focused.length = 0; },
     // What changed since snap(). `own` is the control being used: its own colours and icons are told apart from the rest.
     diff: (c) => {
@@ -257,7 +265,8 @@ function kit(key) {
       const cover = fresh.find((el) => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return /fixed|absolute/.test(cs.position) && r.width >= innerWidth * .9 && r.height >= innerHeight * .9 && !/^rgba\(.*, 0\)$|transparent/.test(cs.backgroundColor); });
       let box = fresh.find((el) => el.matches(DIALOG));
       const by = box ? 'role' : 'cover';
-      if (!box && cover) box = K.tabbables(cover).length ? cover : K.tops(fresh).find((el) => el !== cover && /fixed|absolute/.test(getComputedStyle(el).position) && K.tabbables(el).length);
+      // A sheet that is itself the button to close with is no window, only what lies behind the one that opened.
+      if (!box && cover) box = K.tabbables(cover).some((el) => el !== cover) ? cover : K.tops(fresh).find((el) => el !== cover && /fixed|absolute/.test(getComputedStyle(el).position) && K.tabbables(el).length);
       if (!box) return null;
       const modal = !!cover || box.matches('[aria-modal=true]') || box.matches(':modal');
       const close = K.tabbables(box).filter((el) => /^(button|link|)$/.test(role(el)) && !(el.localName === 'a' && el.matches('[href]:not([href^="#"])')));
@@ -808,7 +817,10 @@ async function trap(t, ring, step) {
 async function unseen(t, stops) {
   const suspects = await t.ask((K, stops) => {
     K.look();
-    return stops.filter((s) => { const el = K.el(s); return el && s.label && !s.frame && !/^(checkbox|radio|file)$/.test(el.type) && el.isConnected && !K.seen(el); });
+    // A window over the whole page that keeps it from scrolling, as for cookies, is answered first: what lies further down waits for that.
+    const still = getComputedStyle(document.body).position === 'fixed' || [document.documentElement, document.body].some((n) => /hidden|clip/.test(getComputedStyle(n).overflowY));
+    const front = still && K.every(K.DIALOG).find((n) => { const r = n.getBoundingClientRect(); return K.seen(n) && getComputedStyle(n).position === 'fixed' && r.width >= innerWidth * .9 && r.height >= innerHeight * .9; });
+    return stops.filter((s) => { const el = K.el(s); return el && s.label && !s.frame && !/^(checkbox|radio|file)$/.test(el.type) && el.isConnected && !K.seen(el) && (!front || K.inside(front, el)); });
   }, stops.filter((s) => s.label !== undefined));
   // The box of an inline link round a block has no size: what it holds is what people see.
   const look = (s) => t.ask((K, s) => { K.look(); const el = K.el(s), a = K.active(); return !!el && a === el && !K.seen(el) && !K.near(el, '[aria-hidden=true]') && ![...K.map].some(([n, at]) => n !== el && K.inside(el, n) && (at.text || n.matches('img, svg, video, canvas'))); }, s);
