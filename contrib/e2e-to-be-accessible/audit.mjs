@@ -290,17 +290,34 @@ const DEEP = deep ? await Promise.all(['behaviour', 'visual', 'content', 'frame'
 const PAGE_ONLY = new Set(DEEP.slice(4).flatMap((m) => m.rules.map((rule) => rule.id))); // shortcut: these rules look at the page, not at its iframes; drop a rule here once it is tested in one
 const TURNED_AWAY = 'the rules left when the site stopped letting us in (HTTP 429, too many visits; try again later)';
 const MAX_FRAMES = 3; // shortcut: only so many iframes with controls are used, as each rule loads the page again for each; raise it for a page made of iframes
+const MUTATING_BATCHES = [
+  ['behind-banner', 'chosen', 'looks-page', 'looks-spacing', 'looks-narrow'],
+  ['walk-forward', 'walk-back', 'focus-contrast'],
+  ['other-screens', 'looks-motion'],
+  ['hovered', 'pressed-names'],
+];
+function batchMutating(using) {
+  const byId = new Map(using.map((rule) => [rule.id, rule]));
+  const grouped = new Set(), groups = [];
+  for (const ids of MUTATING_BATCHES) {
+    const batch = ids.map((id) => byId.get(id)).filter(Boolean);
+    if (batch.length) { groups.push(batch); for (const r of batch) grouped.add(r.id); }
+  }
+  for (const rule of using) if (!grouped.has(rule.id)) groups.push([rule]);
+  return groups;
+}
 async function deepAudit(url, known, frames = [], { rules = DEEP.flatMap((m) => m.rules ?? []), limitMs = 60_000 } = {}) {
   const { framePage, PIXELS } = DEEP[3];
   const inFrames = (list) => DEEP[3].inFrames(list).filter((rule) => !PAGE_ONLY.has(rule.id));
   const reading = rules.filter((rule) => !rule.mutates), using = rules.filter((rule) => rule.mutates);
   const used = frames.filter((shown) => shown.used), unfinished = [];
-  const queue = [{ group: reading, frames }, ...using.map((rule) => ({ group: [rule] })), ...used.slice(0, MAX_FRAMES).flatMap(({ at }) => inFrames(using).map((rule) => ({ group: [rule], at })))];
+  const queue = [{ group: reading, frames }, ...batchMutating(using).map((group) => ({ group })), ...used.slice(0, MAX_FRAMES).flatMap(({ at }) => inFrames(using).map((rule) => ({ group: [rule], at })))];
   if (inFrames(using).length) unfinished.push(...used.slice(MAX_FRAMES).map(({ at }) => `using iframe ${at}`));
   const found = [];
   let info;
   const run = async (group, page, at, crashed) => {
-    for (const rule of group) {
+    for (const [i, rule] of group.entries()) {
+      if (group.length > 1 && i > 0 && rule.mutates) await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); }).catch(() => {});
       const name = `${rule.id}${at ? ` in iframe ${at}` : ''}`, stop = new AbortController();
       let timer, softTimer;
       try {
@@ -312,7 +329,7 @@ async function deepAudit(url, known, frames = [], { rules = DEEP.flatMap((m) => 
       } catch { unfinished.push(name); } finally { clearTimeout(softTimer); clearTimeout(timer); stop.abort(); }
     }
   };
-  // A page is loaded once for each rule that changes it, about 22 times: some sites then answer 429. Wait as asked, and if that does not help, stop visiting.
+  // A page is loaded once per batch of mutating rules (about 14 times total): some sites then answer 429. Wait as asked, and if that does not help, stop visiting.
   let refused = false;
   const visit = async (page) => {
     for (let tries = 0; ; tries += 1) {
@@ -512,6 +529,8 @@ function wording() {
   assert.equal(sarif.runs[0].results.length, 1);
   assert.equal(sarif.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri, 'https://example.com');
   assert.match(sarif.runs[0].results[0].message.text, /WCAG 1\.4\.3.*low contrast/);
+  const batched = batchMutating(['looks-narrow', 'controls', 'chosen', 'looks-page', 'walk-back', 'walk-forward', 'hovered', 'custom'].map((id) => ({ id, mutates: true })));
+  assert.deepEqual(batched.map((g) => g.map((r) => r.id)), [['chosen', 'looks-page', 'looks-narrow'], ['walk-forward', 'walk-back'], ['hovered'], ['controls'], ['custom']]);
 }
 /** Rules that hang, fail and stop short are named; the like of them that finish are not. */
 async function hangs() {

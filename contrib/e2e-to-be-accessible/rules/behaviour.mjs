@@ -329,6 +329,11 @@ class Hands {
     } finally { this.letNavigate = false; }
     await (this.local ? this.ready() : this.ready(1_500, STILL.has(this.page.url()) ? 300 : 1_500));
   }
+  /** Reloads only when the page differs from its clean snapshot on load. */
+  async cleanReset() {
+    if (this.fresh && await this.trace() === this.fresh) return;
+    await this.reset();
+  }
   ask(fn, arg = null) { return this.page.evaluate(`((K) => { if (!K) throw new Error('destroyed: the page replaced itself'); return (${fn})(K, ${JSON.stringify(arg)}); })(window[Symbol.for(${JSON.stringify(KEY)})])`); }
   wait(ms) { return new Promise((resolve) => { setTimeout(resolve, ms); }); }
   press(key) { return this.page.keyboard.press(key); }
@@ -338,7 +343,8 @@ class Hands {
     const all = (await this.ask((K, tabs) => K.controls(tabs).slice(0, 300).map(K.info), tabs)).filter((c) => this.ok(c) && filter(c));
     // One of each kind first, so a page of forty equal cards does not use up the time.
     const seen = {};
-    return all.map((c, n) => ({ c, n, turn: (seen[c.group] = (seen[c.group] ?? 0) + 1) })).sort((a, b) => a.turn - b.turn || a.n - b.n).map(({ c }) => c);
+    const ordered = all.map((c, n) => ({ c, n, turn: (seen[c.group] = (seen[c.group] ?? 0) + 1) })).sort((a, b) => a.turn - b.turn || a.n - b.n).map(({ c }) => c);
+    return this.local ? ordered : ordered.slice(0, 30);
   }
   async snap() { this.away = 0; await this.ask((K) => K.snap()); }
   async diff(c) { const d = await this.ask((K, c) => K.diff(c), c ?? null); return this.away ? { ...d, any: true, away: d.away || 'leaves the page' } : d; }
@@ -408,6 +414,7 @@ const rule = (id, wcag, ...checks) => ({
     const t = await new Hands(page, signal, 0).start();
     try {
       const fresh = await t.trace();
+      t.fresh = fresh;
       let left = 0;
       for (const [n, [budget, body]] of checks.entries()) {
         if (signal?.aborted || page.isClosed()) { t.short = true; break; }
@@ -665,7 +672,7 @@ async function openers(t) {
       const button = await t.ask((K, b) => { const el = K.el(b); return el ? K.info(el) : null; }, box.close);
       if (button && await t.focus(button)) { await t.press('Enter'); await leave(`its ${button.element}`); }
     }
-    await t.reset();
+    await t.cleanReset();
   }
 }
 
@@ -965,7 +972,7 @@ async function dragOnly(t) {
     await t.page.mouse.up();
     const d = await t.answer(h, 250, (d) => d.moved || d.val || d.state || d.text);
     if (d.moved || d.val || d.state || d.text || d.ownLook) await t.add('drag-only', '2.5.7', h, `${d.moved ? 'is put in another place' : 'changes'} by dragging only; add buttons, or let a click pick it up and a second one put it down`, d.moved && !h.buttons ? 'fail' : 'review');
-    await t.reset();
+    await t.cleanReset();
   }
 }
 
@@ -1031,7 +1038,7 @@ async function silentMessage(t) {
       // Text the same button hides again is content it opens, not a message.
       if (await t.focus(c)) { await t.press('Enter'); await t.wait(150); }
       if (await t.ask((K, m) => { K.look(); const el = K.el(m); return !el || K.seen(el) || !el.isConnected; }, m)) await tell(c, m);
-      await t.reset();
+      await t.cleanReset();
     } else await t.restore(c);
   }
 }

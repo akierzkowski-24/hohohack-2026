@@ -623,10 +623,14 @@ async function tellCuts(t, [before, during, after], { wcag, when, fix }) {
 }
 
 /** What was cut is told once the page is whole again: this makes the same change once more, for the pictures. The page is not used after it. */
-async function seenAgain({ page, out, end }, change) {
+async function seenAgain({ page, out, end }, change, undo) {
   if (!out.length || !wanted(page) || Date.now() > end) return;
-  await change();
-  await moments(page, out.filter((f) => !f.frame && !f.shot));
+  try {
+    await change();
+    await moments(page, out.filter((f) => !f.frame && !f.shot));
+  } finally {
+    await undo?.();
+  }
 }
 
 async function narrowCuts(t) {
@@ -642,7 +646,7 @@ async function narrowCuts(t) {
     const during = await measureFits(page);
     await resize(size);
     await tellCuts(t, [before, during, await measureFits(page)], told);
-    await seenAgain(t, () => resize(to));
+    await seenAgain(t, () => resize(to), () => resize(size));
   }
 }
 
@@ -653,11 +657,13 @@ async function spacingCuts(t) {
   const spaced = async (css) => { await setStyle(await views(page), 'spacing', css); await sleep(300); };
   const before = await measureFits(page);
   if (over()) return;
-  await spaced(SPACING);
-  const during = await measureFits(page);
-  await spaced('');
+  let during;
+  try {
+    await spaced(SPACING);
+    during = await measureFits(page);
+  } finally { await spaced('').catch(() => {}); }
   await tellCuts(t, [before, during, await measureFits(page)], { wcag: '1.4.12', when: 'with the text spacing of WCAG 1.4.12 (letters 0.12em, words 0.16em, lines 1.5)', fix: 'let its box grow with the text instead of a fixed size' });
-  await seenAgain(t, () => spaced(SPACING));
+  await seenAgain(t, () => spaced(SPACING), () => spaced(''));
 }
 
 // ---------------------------------------------------------------- 2.2.2 movement
