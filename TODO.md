@@ -13,7 +13,7 @@ This file tracks what is already shipped (so nobody duplicates it) and the prior
 | Combined keyboard journey + passive WCAG audit | `contrib/e2e-to-be-accessible/journey.mjs` | `--audit`, `--storage-state`, repeatable `--header`, `HTML=` (with screenshots), `JSON=` |
 | Website health checks (`--health` / `--check-links` / `--check-clicks`) | `contrib/e2e-to-be-accessible/rules/health.mjs` | Zero extra loads for `--health`: `runtime-error`, `failed-request`, `broken-image`, `layout-shift` (CLS), `mixed-content`, `security-headers`, `seo-meta`, `cookie-consent-parity`, `pre-consent-tracking`, `form-ergonomics`. Opt-in `--check-links` (up to 40 links, ignores 401/403/429) and `--check-clicks` (isolated context, up to 15 safe buttons, network writes blocked). Strictly separate from WCAG counts and exit codes |
 | Multi-page site discovery | `contrib/e2e-to-be-accessible/audit.mjs` | `--crawl <N>` and `--sitemap <url\|file>` (supports `<sitemapindex>`); feeds `siteRules` consistency checks under `--deep` |
-| CI, auth, diff CLI & `bin` entries | `contrib/e2e-to-be-accessible/audit.mjs`, `diff.mjs`, `package.json`, `examples/accessibility-ci.yml` | `--storage-state`, `--header`, `--baseline`, `SARIF=`, `JSON=`, `HTML=`, `--ai-dir`, decoupled `--ai` (`AI_MODEL`), `npm run diff -- old.json new.json [--md] [--fail-on-new]`, `bin` entries (`a11y-audit`, `a11y-journey`, `a11y-diff`) |
+| CI, auth, diff CLI & standalone package | `contrib/e2e-to-be-accessible/package.json`, `deps.mjs`, `NOTICE`, `audit.mjs`, `diff.mjs`, `examples/accessibility-ci.yml` | Standalone `a11y-journey-audit` package (`npm pack` verified: 29 files, 339 kB, MPL-2.0 `axe-core` attribution in `NOTICE`, `bin`: `a11y-audit`, `a11y-journey`, `a11y-diff`). Supports `--storage-state`, `--header`, `--baseline`, `SARIF=`, `JSON=`, `HTML=`, `--ai-dir`, decoupled `--ai` (`AI_MODEL`), `npm run diff -- old.json new.json [--md] [--fail-on-new]` |
 | Interactive, self-audited HTML report | `contrib/e2e-to-be-accessible/webpage.mjs` | Multi-page summary overview table, progressive-enhancement criterion/keyword filter, selector copy button, `Website health` section; verified clean by `audit.mjs` in `webpage.test.mjs` |
 
 ## 2. Prioritized backlog
@@ -22,10 +22,9 @@ This file tracks what is already shipped (so nobody duplicates it) and the prior
 - [ ] **Prune or demote noisy `behaviour.mjs` rules.** Phase-4 aggregate across 344 judged claims showed `P1:behaviour` was 52.6% wrong (9 right, 10 wrong). Review each sub-check in `behaviour.mjs`; demote weak heuristics to `certainty: 'review'` or delete rules superseded by `walk.mjs` and `opened.mjs`. Re-run `evals/competition/run.mjs` once after cleanup (do not open `evals/competition/cases/`).
 - [ ] **Consolidate `looks.mjs` into `visual.mjs`.** Both overlap on contrast, reflow, and spacing checks (and `P2:looks` was 26.7% wrong). Merge the strongest parts into `visual.mjs` and trim duplicate code-golfed helpers. Keep total `--deep` loads at or below 15.
 - [ ] **Re-run W3C ACT sample and 48-case twin benchmark** after the `behaviour.mjs`/`looks.mjs` cleanup, then update `evals/competition/RESULTS.md` and the table in `README.md` with exact dates and limits.
-- [ ] **Publishable standalone CLI (`bin`).** Package `contrib/e2e-to-be-accessible/` with a minimal `package.json`, `bin` entry (`a11y-audit` / `a11y-journey`), and explicit axe-core MPL-2.0 attribution so teams can run it via `npx` without cloning the repo.
 
-### P2: Packaging
-- [ ] **Publishable standalone npm package** for `contrib/e2e-to-be-accessible/` (root `package.json` now has `bin` entries `a11y-audit`, `a11y-journey`, `a11y-diff`, but the repo is still `"private": true`).
+### P2: Publishing
+- [ ] **Run `npm publish` from `contrib/e2e-to-be-accessible/`** once Adam picks the npm scope/name and wants public release (`package.json`, `deps.mjs`, and `NOTICE` are already in place and pass `npm pack --dry-run` with zero test files).
 
 ### P3: Upstream & benchmark hygiene
 - [ ] **Sync `contrib/e2e-to-be-accessible/0001-*.patch` against latest `@e2e-dev/web`** once upstream maintainer feedback arrives on `ISSUE.md` / `PR.md`. Do not open an upstream issue/PR unless Adam asks.

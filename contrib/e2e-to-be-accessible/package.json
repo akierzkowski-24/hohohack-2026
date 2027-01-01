@@ -1,0 +1,37 @@
+{
+  "name": "a11y-journey-audit",
+  "version": "0.1.0",
+  "description": "Zero-AI WCAG 2.2 accessibility audit, keyboard journey runner, passive site health checks, and zero-fork e2e fixture",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "a11y-audit": "./audit.mjs",
+    "a11y-journey": "./journey.mjs",
+    "a11y-diff": "./diff.mjs"
+  },
+  "exports": {
+    "./keyboard": "./keyboard.mjs",
+    "./journey": "./journey.mjs",
+    "./diff": "./diff.mjs",
+    "./webpage": "./webpage.mjs"
+  },
+  "files": [
+    "*.mjs",
+    "rules/*.mjs",
+    "!*.test.mjs",
+    "!rules/*.test.mjs",
+    "0001-feat-web-add-expect-context-.toBeAccessible.patch",
+    "README.md",
+    "NOTICE",
+    "examples/accessibility-ci.yml"
+  ],
+  "dependencies": {
+    "@e2e-dev/core": "^0.26.1",
+    "@e2e-dev/web": "^0.17.2",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.65.1"
+  }
+}

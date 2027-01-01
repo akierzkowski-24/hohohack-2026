@@ -65,7 +65,7 @@ Run `npm run journey:e2e` to see it fail on the broken demo shop (`Place order` 
 | `--strict` | Lists AAA and user-preference advice separately (`forced-colors`, `prefers-contrast`, `skip-link-works`, `root-font-size`, and more), never counted as failures |
 | `--self-test` | Runs built-in checks on known defects, bot-check detection, iframes, baseline filtering, health checks, and SARIF output |
 
-`npm run diff -- old.json new.json [--md] [--fail-on-new]` compares two `JSON=` reports and prints new/fixed WCAG, health, and strict deltas (plain text or Markdown for PR comments). The repo also exposes `bin` entries `a11y-audit`, `a11y-journey`, and `a11y-diff`.
+`npm run diff -- old.json new.json [--md] [--fail-on-new]` compares two `JSON=` reports and prints new/fixed WCAG, health, and strict deltas (plain text or Markdown for PR comments). Both the repo root and [`contrib/e2e-to-be-accessible/package.json`](contrib/e2e-to-be-accessible/package.json) (`a11y-journey-audit`, with MPL-2.0 attribution in [`NOTICE`](contrib/e2e-to-be-accessible/NOTICE)) expose `bin` entries `a11y-audit`, `a11y-journey`, and `a11y-diff`.
 
 `journey.mjs` also accepts `--audit` (runs passive WCAG checks on the initial page and on URL, dialog, or control-count changes), `--storage-state`, `--header`, `HTML=journey.html` (embedded screenshots of stuck/failed steps or the final state), and `JSON=journey.json`. See [`contrib/e2e-to-be-accessible/examples/accessibility-ci.yml`](contrib/e2e-to-be-accessible/examples/accessibility-ci.yml) for a ready-to-use GitHub Actions workflow and [`TODO.md`](TODO.md) for the backlog.
 

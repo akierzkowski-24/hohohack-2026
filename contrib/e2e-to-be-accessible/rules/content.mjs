@@ -4,15 +4,14 @@
 //   siteRules  several pages:  run([await collectPageInfo(page), ...]) => findings, each with the url it is on
 //
 // 'fail' is kept for what the page itself proves; everything that rests on a guess is 'review'.
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { resolveDep } from '../deps.mjs';
 import { moments } from './moments.mjs';
 import { domKit, locateElement } from './dom.mjs';
 
 export { locateElement };
 
-const require = createRequire(new URL('../../../package.json', import.meta.url));
-const web = pathToFileURL(require.resolve('@e2e-dev/web/engine')); // the reader the 25 rules use, so names agree
+const web = pathToFileURL(resolveDep('@e2e-dev/web/engine')); // the reader the 25 rules use, so names agree
 const { readSemanticsFunction } = await import(new URL('in-page/read-semantics.js', web));
 const { SECURE_FIELD_SELECTOR } = await import(new URL('read-node.js', web));
 

@@ -32,9 +32,9 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadDep, resolveDep } from './deps.mjs';
 import { address } from './journey.mjs';
 import { loadPatchRules } from './patch-loader.mjs';
 import { pictures, webpage } from './webpage.mjs';
@@ -82,11 +82,9 @@ try { opts = parseAuditArgs(process.argv.slice(2)); } catch (err) { console.erro
 if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').replace(/^#!.*\n/, '').split('\n//\n// Underneath')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
 const { selfTest, benchmark, strict: strictly, ai } = opts;
 const deep = opts.deep || selfTest;
-const root = new URL('../../', import.meta.url);
-const require = createRequire(new URL('package.json', root));
 const { auditAccessibility, accessibilityRules, locateElement, flatTree, ACCESSIBILITY_HISTORY_INIT_SCRIPT, readSemanticsFunction, SECURE_FIELD_SELECTOR } = await loadPatchRules();
-const { chromium } = require('playwright-core');
-const AXE = readFileSync(require.resolve('axe-core/axe.min.js', { paths: [fileURLToPath(new URL('app/', root))] }), 'utf8');
+const { chromium } = loadDep('playwright-core');
+const AXE = readFileSync(resolveDep('axe-core/axe.min.js'), 'utf8');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const decodeXml = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");

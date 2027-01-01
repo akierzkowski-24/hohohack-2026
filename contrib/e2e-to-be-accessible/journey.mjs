@@ -20,8 +20,8 @@
 // It really does what the steps say: do not end a journey on a live shop with "press Pay". Values are never printed.
 // shortcut: in Chromium only, and it does not know what a screen reader says between the steps; test that with people.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { loadDep } from './deps.mjs';
 import { changed } from './rules/pixels.mjs';
 import { esc } from './webpage.mjs';
 
@@ -435,7 +435,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!url || !lines.length) { console.error("usage: node journey.mjs <url> [--audit] [--storage-state <file>] [--header 'Name: Value'] 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'   (or a file with one step a line)"); process.exit(2); }
   let plan;
   try { plan = lines.map(parseStep); } catch (err) { console.error(err.message); process.exit(2); }
-  const { chromium } = createRequire(new URL('../../package.json', import.meta.url))('playwright-core');
+  const { chromium } = loadDep('playwright-core');
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({
