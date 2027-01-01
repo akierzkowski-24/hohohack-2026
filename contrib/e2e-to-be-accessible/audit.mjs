@@ -27,7 +27,6 @@ import { address } from './journey.mjs';
 import { pictures, webpage } from './webpage.mjs';
 import { nothingAhead } from './rules/ahead.mjs';
 import { keepPictures } from './rules/moments.mjs';
-import { changed } from './rules/pixels.mjs';
 
 const args = process.argv.slice(2);
 if (args.includes('--help')) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n//\n// Underneath')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
@@ -76,16 +75,6 @@ async function readAxe(read, locate, tree, { tags, secureFieldSelector, framed }
         && (near.width >= 24 && near.height >= 24 || Math.hypot(otherX - x, otherY - y) >= 24);
     });
   };
-  // Whether a target that axe saw half covered is free once it is scrolled to the middle, as from under a sticky bar.
-  const freeInMiddle = (element) => {
-    const places = [];
-    for (let box = element.parentElement; box !== null; box = box.parentElement) places.push([box, box.scrollLeft, box.scrollTop]);
-    element.scrollIntoView({ block: 'center', behavior: 'instant' });
-    const [x, y] = middle(element.getBoundingClientRect());
-    const free = [[0, 0], [-11, 0], [11, 0], [0, -11], [0, 11]].every(([right, down]) => element.contains(document.elementFromPoint(x + right, y + down)));
-    for (const [box, left, top] of places) box.scrollTo({ left, top, behavior: 'instant' });
-    return free;
-  };
   // What a person can use or hear all the same.
   const harmless = {
     // axe compares label and name with punctuation, so "Rower Sprawdź" named "Rower. Sprawdź" fails; a speech user says words, not dots.
@@ -94,44 +83,18 @@ async function readAxe(read, locate, tree, { tags, secureFieldSelector, framed }
     'role-img-alt': (element) => dom.drawnInNamed(element, nameOf),
     // Unlike a button, a summary keeps the links in it: each takes focus and has its name.
     'nested-interactive': (element) => element.localName === 'summary',
-    'html-has-lang': () => framed && document.body?.innerText.trim() === '' && document.body.querySelector('img, svg, canvas, video, a[href], button, input, select, textarea, iframe') === null,
     // Text faded for a moment is left to our contrast rule, which looks again once it is scrolled to.
     'color-contrast': (element) => { let node = element; while (node !== null && Number(getComputedStyle(node).opacity) === 1) node = dom.parentOf(node); return node !== null; },
     // A keyboard-only button (pointer-events: none, as in Apple's menu) is no pointer target. A small link is excepted when a second one to the same address is easy to hit.
-    'target-size': (element, message) => getComputedStyle(element).pointerEvents === 'none' || (/obscured/.test(message) ? freeInMiddle(element) && roomy(element) : roomy(element))
+    'target-size': (element, message) => getComputedStyle(element).pointerEvents === 'none' || (!/obscured/.test(message) && roomy(element))
       || (dom.address(element) !== undefined && targets.some(({ element: other }) => other !== element && dom.address(other) === dom.address(element) && roomy(other)))
-      || dom.inCarousel(element, nameOf, (arrows, dots, _, tabs) => dots.includes(element) && (arrows.some(roomy) || (tabs.length > 0 && tabs.every(roomy)))),
+      || dom.carouselDot(element, nameOf, roomy),
   };
-  const plain = (element) => element.matches('li, div, span') && !element.hasAttribute('role') && element.tabIndex < 0;
-  // Whether every way down from `element` leads through plain boxes to `wanted`, as from a tab list through its li to each tab.
-  const leadsTo = (element, wanted) => element.children.length > 0 && [...element.children].every((child) => child.matches(wanted) || (plain(child) && leadsTo(child, wanted)));
-  const PARTS = { tablist: '[role=tab]', table: '[role=row], [role=rowgroup]', rowgroup: '[role=row]' };
-  const partsArrive = (element) => {
-    const parts = PARTS[element.getAttribute('role')];
-    return parts !== undefined && [...element.children].every((child) => child.matches(`${parts}, [role=presentation], [role=none]`) || (plain(child) && leadsTo(child, parts))) && [...element.querySelectorAll('[role=rowgroup]')].every(partsArrive);
-  };
-  // Chromium makes this one a plain list item again.
-  const backToItem = (element) => element.matches('ul:not([role]) > li:is([role=treeitem], [role=option]), ol:not([role]) > li:is([role=treeitem], [role=option])') && element.tabIndex < 0;
-  const alone = (element, like) => ![...element.parentElement?.children ?? []].some((other) => other !== element && other.matches(like));
-  // Broken ARIA that Chromium's accessibility tree shows mended: the role, name, state, and structure a person needs still arrive. Where one is lost, the finding counts.
+  // Broken ARIA that Chromium's accessibility tree shows mended: the role, name, and state a person needs still arrive.
   const mended = {
-    'aria-required-parent': (element) => {
-      if (element.matches('[role=tab]')) return element.closest('[role=tablist]') !== null && partsArrive(element.closest('[role=tablist]'));
-      return backToItem(element) || (element.matches('[role=listitem]') && element.tabIndex < 0 && alone(element, '[role=listitem]'));
-    },
-    'aria-required-children': partsArrive,
-    list: (element) => !element.hasAttribute('role') && [...element.children].every((child) => child.matches('li:not([role]), script, template') || backToItem(child)),
-    listitem: (element) => {
-      const parent = element.parentElement;
-      if (parent?.matches('ul, ol')) return parent.matches('[role=navigation], [role=region], [role=group]') || (parent.matches('[role=tablist]') && partsArrive(parent));
-      return alone(element, 'li');
-    },
-    // A state on a plain box is dropped; the control in it tells its own.
-    'aria-allowed-attr': (element, message) => plain(element) && (message.match(/aria-\w+="[^"]*"/g) ?? ['']).every((attribute) => attribute === 'aria-multiselectable="false"'
-      || (/^aria-(checked|selected|pressed|expanded)=/.test(attribute) && [...element.querySelectorAll(attribute.startsWith('aria-expanded') ? '[aria-expanded]' : 'input[type=checkbox], input[type=radio], [aria-checked], [aria-selected], [aria-pressed], [aria-expanded]')].some((control) => control.tabIndex >= 0))),
-    // No browser tells a person what aria-controls names. A tab whose neighbours name a panel that is there has the wrong id, though.
-    'aria-valid-attr-value': (element, message) => /^[^"]*aria-controls="[^"]*"$/.test(message.trim())
-      && !(element.matches('[role=tab]') && [...element.closest('[role=tablist]')?.querySelectorAll('[role=tab][aria-controls]') ?? []].some((tab) => dom.named(tab, tab.getAttribute('aria-controls')).length > 0)),
+    'aria-required-parent': (element) => element.matches('[role=listitem]') && element.tabIndex < 0 && [...element.parentElement?.children ?? []].filter((other) => other.matches('[role=listitem]')).length < 2,
+    // No browser tells a person what aria-controls names.
+    'aria-valid-attr-value': (element, message) => /^[^"]*aria-controls="[^"]*"$/.test(message.trim()),
     'aria-required-attr': (element, message) => /not present: aria-controls$/.test(message.trim()),
   };
   // What is left without layout until it nears the window would be judged on the background of whatever lies there now.
@@ -140,8 +103,7 @@ async function readAxe(read, locate, tree, { tags, secureFieldSelector, framed }
     runOnly: tags, resultTypes: ['violations'], elementRef: true, iframes: false, // each frame is audited on its own
     rules: framed ? Object.fromEntries(['document-title', 'bypass', 'meta-viewport'].map((id) => [id, { enabled: false }])) : {},
   });
-  return violations.flatMap((v) => v.nodes.map((n) => ({ n, message: [...n.any, ...n.all, ...n.none][0]?.message ?? '' })).filter(({ n, message }) => !harmless[v.id]?.(n.element, message)
-    && !(/-name$|^label$/.test(v.id) && dom.namedOtherwise(n.element))).map(({ n, message }) => {
+  return violations.flatMap((v) => v.nodes.map((n) => ({ n, message: [...n.any, ...n.all, ...n.none][0]?.message ?? '' })).filter(({ n, message }) => !harmless[v.id]?.(n.element, message)).map(({ n, message }) => {
     const review = mended[v.id]?.(n.element, message);
     return {
       rule: v.id,
@@ -159,8 +121,8 @@ async function readAxe(read, locate, tree, { tags, secureFieldSelector, framed }
 // or by name when the page moved in between, as a carousel does), or both about the page itself: <html>, <title>, <meta>.
 const PAGE = /^<(html|body|title|meta)\b/;
 function merge(ours, axe) {
-  const left = axe.filter((a) => a.certainty !== 'review');
-  const merged = ours.map((f) => {
+  const [left, sure] = [axe, ours].map((list) => list.filter((f) => f.certainty !== 'review'));
+  const merged = sure.map((f) => {
     const criteria = f.wcag.split(', ');
     const find = (same) => left.findIndex((a) => a.wcag.split(', ').some((c) => criteria.includes(c)) && same(a));
     let i = find((a) => a.selector === f.selector);
@@ -219,8 +181,14 @@ async function shownFrames(page) {
   return frames;
 }
 
+// Rules whose firm findings on real sites were mostly wrong each time somebody checked them blind (1 right of 15), so a person
+// decides. Take one off once it does better: evals/competition/RESULTS.md, "The rules made simpler".
+const UNPROVEN = new Set(['state', 'errors', 'silent-picture', 'popup-order']);
+// The same for this one claim (1 right of 5): it cannot tell whether something else does what the click does. With --deep, `mouse-only` tries it.
+const unproven = (f) => UNPROVEN.has(f.rule) || f.detail === 'takes a click but cannot take keyboard focus';
+
 // What a person should look at, kept out of the count.
-const toReview = (axe) => axe.filter((a) => a.certainty === 'review').map((a) => ({ ...a, by: 'axe' }));
+const toReview = (ours, axe) => [[ours, 'ours'], [axe, 'axe']].flatMap(([list, by]) => list.filter((f) => f.certainty === 'review').map((f) => ({ ...f, by })));
 
 async function auditPage(page) {
   const call = (timeoutMs) => ({ timeoutMs, signal: new AbortController().signal });
@@ -231,7 +199,7 @@ async function auditPage(page) {
   // axe and the frames first: the page audit's probes may leave a dialog open
   const axe = await axeIn(page, false);
   const findings = [];
-  const review = toReview(axe), unfinished = [];
+  const review = [], unfinished = [];
   const frames = await shownFrames(page);
   for (const shown of frames) {
     const { frame, at } = shown;
@@ -243,7 +211,7 @@ async function auditPage(page) {
       const own = await auditAccessibility(frame, FRAME_RULES, call(10_000)); // these rules only evaluate, which a Frame does too
       const place = (f) => ({ ...f, frame: at, frameUrl: frame.url().split(/[?#]/)[0].slice(0, 100) });
       findings.push(...merge(own.findings, inFrame).map(place));
-      review.push(...toReview(inFrame).map(place));
+      review.push(...toReview(own.findings, inFrame).map(place));
       if (!own.complete) unfinished.push(...['keyboard', 'on-input'].map((rule) => `${rule} in iframe ${at}`));
     } catch (err) {
       if (frame.isDetached()) { shown.gone = true; continue; } // closed or reloaded meanwhile
@@ -254,25 +222,7 @@ async function auditPage(page) {
   const own = await auditAccessibility(page, accessibilityRules('audit', undefined), call(60_000));
   // The matcher tells that it ran out of time, not where: only the steps that wait, press Tab, and type can.
   if (!own.complete) unfinished.push('keyboard', 'focus-visible', 'focus-obscured', 'on-input', 'character-keys');
-  own.findings = await unseenFocus(page, own.findings);
-  return { findings: [...merge(own.findings, axe), ...findings], review, unfinished, frames: frames.filter((shown) => !shown.gone) };
-}
-
-/** The findings without those of a control whose focus is shown beside it, such as a ring on the button of its card: the matcher looks at the control itself. */
-async function unseenFocus(page, findings) {
-  const kept = [];
-  for (const f of findings) {
-    if (f.rule === 'focus-visible') try {
-      const at = page.locator(f.selector), box = await at.evaluate((node) => { node.scrollIntoView({ block: 'center', behavior: 'instant' }); const { x, y, width, height } = node.getBoundingClientRect(); return { x, y, width, height }; }, undefined, { timeout: 2_000 });
-      const x = Math.max(0, box.x - 150), y = Math.max(0, box.y - 150);
-      const clip = { x, y, width: Math.min(viewport.width, box.x + box.width + 150) - x, height: Math.min(viewport.height, box.y + box.height + 150) - y };
-      const shoot = async (act) => { await at.evaluate((node, name) => node[name]({ preventScroll: true }), act); await page.waitForTimeout(300); return page.screenshot({ clip }); };
-      const [before, focused, after] = [await shoot('blur'), await shoot('focus'), await shoot('blur')];
-      if (changed(before, focused).any >= 20 && changed(before, after).any < 5) continue; // what moves by itself proves nothing
-    } catch { /* gone or not to be pictured: the finding stands */ }
-    kept.push(f);
-  }
-  return kept;
+  return { findings: [...merge(own.findings, axe), ...findings], review: [...toReview(own.findings, axe), ...review], unfinished, frames: frames.filter((shown) => !shown.gone) };
 }
 
 // The rules in rules/*.mjs, which use the page: press keys, open dialogs, fill forms, zoom. Each rule that changes the page gets a fresh one.
@@ -419,40 +369,24 @@ const sitePage = (req) => {
 };
 // axe's part, by rule: markup that is fine ('') or for a person to check ('review'), and the like of it that must be counted.
 const icon = '<svg role="img" width="24" height="24"></svg>', small = 'style="display:block;font:14px/16px sans-serif;width:90px;height:16px"';
-const tabs = (inner) => `<ul role="tablist"><li>${inner}</li></ul>`;
-const rows = (inner) => `<div role="table" aria-label="Plans"><div role="rowgroup"><div role="row"><div role="cell">Plan</div></div><div aria-hidden="false">${inner}</div></div></div>`;
 const unlaid = (color) => `<div style="content-visibility:auto;position:relative"><p style="color:${color};height:60px">Not laid out until it nears the window</p></div><div style="background:#081336;color:#fff;height:120px">Below it</div>`;
 const AXE_TEST = [
   ['label-content-name-mismatch', '', '<a href="/v" aria-label="Vauxhall"><div>Vauxhall</div><div>13 Hostels</div></a>', '<a href="/v" aria-label="Vauxhall"><div>Vauxhall Bridge</div><div>13 Hostels</div></a>'],
   ['svg-img-alt', '', `<a href="/pl">Poland ${icon}</a>`, `<div>${icon}</div>`],
   ['role-img-alt', '', '<a href="/f" aria-label="Facebook"><span role="img" style="display:block;width:30px;height:30px"></span></a>', '<div role="img" style="width:30px;height:30px"></div>'],
-  ['link-name', '', '<a href="/t" aria-owns="owned" style="display:block;width:30px;height:30px"></a><span id="owned">Technology</span>', '<a href="/t" aria-owns="gone" style="display:block;width:30px;height:30px"></a>'],
   ['nested-interactive', '', '<details><summary><a href="/p">Properties</a></summary></details>', '<div role="button" tabindex="0">Menu <a href="/p">Properties</a></div>'],
   ['target-size', '', ...['Slide', 'Page'].map((word) => `<section style="margin:40px 0"><button aria-label="Next" style="width:40px;height:40px"></button><div style="height:40px"></div>${[1, 2].map((n) => `<button aria-label="${word} ${n}" ${small}></button>`).join('')}</section>`)],
-  // One tab for each dot; one tab short.
-  ['target-size', '', ...[3, 2].map((n) => `<section style="margin:40px 0"><div>${['Inbox', 'Boards', 'Planner'].slice(0, n).map((word) => `<button style="display:block;width:200px;height:40px">${word} ${n === 3 ? '' : 'too'}</button>`).join('')}</div><div style="height:40px"></div><div>${[1, 2, 3].map((dot) => `<button aria-label="${n === 3 ? 'Dot' : 'Point'} ${dot}" ${small}></button>`).join('')}</div></section>`)],
   ['target-size', '', `<a href="/kielce" style="display:block;height:37px">Kielce</a><div style="height:40px"></div><a href="/kielce#top" ${small}>Kielce</a><button style="display:block;margin:0;height:30px">Next</button>`, `<a href="/lublin" ${small}>Lublin</a><button style="display:block;margin:0;height:30px">Next</button>`],
   ['target-size', '', '<nav style="font:11px/13px sans-serif;margin:40px 0"><a href="/1" style="display:inline-block;width:66px">Tribunas</a><a href="/2" style="display:inline-block;width:72px">Columnas</a></nav>', '<nav style="font:11px/13px sans-serif;margin:40px 0"><a href="/3" style="display:block;width:66px">46081</a><a href="/4" style="display:block;width:66px">46082</a></nav>'],
-  // Half under a sticky button until it is scrolled to; half under a button wherever it is.
-  ['target-size', '', '<div style="height:200px;overflow:auto"><button style="position:sticky;top:0;display:block;margin:0;height:40px;width:200px;z-index:1">Filter</button><div style="height:140px"></div><a href="/box" style="display:block;width:200px;height:32px">Box model</a><div style="height:600px"></div><script>document.currentScript.parentElement.scrollTop = 160</script></div>', '<div style="position:relative;width:200px;height:32px"><a href="/box2" style="display:block;height:32px">Box</a><button style="position:absolute;top:0;left:0;margin:0;padding:0;width:200px;height:22px">Filter</button></div>'],
-  ['aria-required-parent', 'review', '<ul><li role="treeitem"><a href="/q">Quotes</a></li></ul>', '<div role="treeitem" tabindex="0">Quotes</div>'],
   ['aria-required-parent', 'review', '<div><div role="listitem">1 <a href="/1">One</a></div></div>', '<div><div role="listitem">One</div><div role="listitem">Two</div></div>'],
-  ['aria-required-parent', 'review', tabs('<a href="#t" role="tab">Account</a>'), tabs('<h3><a href="#t" role="tab">Account</a></h3>')],
-  ['aria-required-children', 'review', tabs('<a href="#t" role="tab">Account</a>'), '<ul role="tree"><li><a href="/a">About</a></li></ul>'],
-  ['aria-required-children', 'review', rows('<div role="row"><div role="cell">Free</div></div>'), rows('<button>More</button>')],
-  ['list', 'review', '<ul><li role="treeitem"><a href="/q">Quotes</a></li></ul>', '<ul><div>Quotes</div></ul>'],
-  ['listitem', 'review', '<ul role="navigation" aria-label="Player"><li><button>Play</button></li><li><button>Live</button></li></ul>', '<ul role="tree"><li><a href="/a">About</a></li></ul>'],
-  ['listitem', 'review', '<div><li>Arrives today</li></div>', '<div><li>Arrives today</li><li>No fees</li></div>'],
-  ['aria-allowed-attr', 'review', '<div aria-checked="false"><label><input type="checkbox"> Acana</label></div>', '<div aria-expanded="false"><h3 role="button" tabindex="0">Stop</h3></div>'],
-  ['aria-allowed-attr', 'review', '<div aria-multiselectable="false">Offers</div>', '<div aria-multiselectable="true">Offers</div>'],
-  ['aria-valid-attr-value', 'review', '<button aria-controls="gone">Next slide</button>', '<div role="tablist"><button role="tab" aria-controls="gone">Women</button><button role="tab" aria-controls="owned">Men</button></div>'],
+  ['aria-valid-attr-value', 'review', '<button aria-controls="gone">Next slide</button>', '<button aria-describedby="gone" aria-expanded="maybe">Women</button>'],
   ['color-contrast', '', unlaid('#123'), unlaid('#999')],
   ['aria-required-attr', 'review', '<input role="combobox" aria-label="From" aria-expanded="true">', '<div role="slider" tabindex="0" aria-label="Volume"></div>'],
 ];
 const AXE_PAGE = `<!doctype html><html lang=en><title>Pairs</title><main><h1>Harmless markup and the like of it that is not</h1><p>Some text so the page is not taken for an empty shell.</p>
 ${AXE_TEST.map(([, , good, bad], i) => `<section id="good${i}" style="margin:60px">${good}</section><section id="bad${i}" style="margin:60px">${bad}</section>`).join('\n')}
 <p id="faded" style="opacity:.3;transition:opacity .2s">Shown once scrolled to</p><p id="faint" style="color:#999">Never easy to read</p><script>new IntersectionObserver(([one]) => { faded.style.opacity = one.isIntersecting ? 1 : .3; }).observe(faded);</script>
-<iframe title="Empty" srcdoc="<html><body></body></html>"></iframe><iframe title="Bar" srcdoc="<html><body>Translate this page</body></html>"></iframe></main>`;
+</main>`;
 // A long error page, and one that turns the browser away once before it lets it in, as a bot check does.
 const visits = {};
 const errors = selfTest && createServer((req, res) => {
@@ -466,8 +400,6 @@ const errors = selfTest && createServer((req, res) => {
   // A bot check by DataDome or Cloudflare, with enough text to pass for a page. The type keeps the self-test off the network.
   const checker = { '/datadome': 'ct.captcha-delivery.com/c.js', '/turnstile': 'challenges.cloudflare.com/turnstile/v0/api.js' }[req.url];
   if (checker) return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Tickets</title><p>${'Please wait while we look at your request. '.repeat(2)}</p><script type="text/plain" src="https://${checker}"></script>`);
-  // Focus on the first link is shown on the button of its card, on the second nowhere.
-  if (req.url === '/ring') return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Courses</title><style>a:focus { outline: none } #card:has(a:focus-visible) span { outline: 3px solid #000 }</style><main><h1>Courses</h1><p>${'Learn something new. '.repeat(5)}</p><div id=card><h2><a id=shown href="#a">Baking bread at home</a></h2><p><span>Learn more</span></p></div><h2><a id=unseen href="#b">Growing roses</a></h2></main>`);
   if (req.url === '/strict') return res.writeHead(200, { 'content-type': 'text/html' }).end(STRICT_TEST);
   if (req.url === '/axe') return res.writeHead(200, { 'content-type': 'text/html' }).end(AXE_PAGE);
   const html = (body) => res.writeHead(200, { 'content-type': 'text/html' }).end(body.replaceAll('PORT', errors.address().port));
@@ -487,7 +419,7 @@ const errors = selfTest && createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 if (errors) await new Promise((done) => { errors.on('listening', done); });
 const local = errors && `http://127.0.0.1:${errors.address().port}`;
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/axe`, `${local}/framed`, `${local}/harmless`, ...['agree', 'differ'].flatMap((site) => [1, 2].map((n) => `http://${site}.localhost:${errors.address().port}/site${n}`)), `${local}/strict`, `${local}/ring`, `${local}/turnstile`] : args.filter((arg) => !arg.startsWith('-')).map(address);
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/axe`, `${local}/framed`, `${local}/harmless`, ...['agree', 'differ'].flatMap((site) => [1, 2].map((n) => `http://${site}.localhost:${errors.address().port}/site${n}`)), `${local}/strict`, `${local}/turnstile`] : args.filter((arg) => !arg.startsWith('-')).map(address);
 if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
 if (ai && !process.env.ANTHROPIC_API_KEY) { console.error('--ai needs ANTHROPIC_API_KEY'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
@@ -540,7 +472,7 @@ try {
           await page.waitForTimeout(2_000); // late scripts, banners, carousels
           // A bot check or an error page is not the site: say so rather than report it clean.
           const text = await page.evaluate(() => document.body?.innerText.trim() ?? '');
-          const blocked = text.length < 1000 && /security check|just a moment|captcha|robot|access denied|access to (?:the|this) (?:web)?(?:site|page) (?:has been|is|was) (?:denied|blocked)|can.t be reached|unusual traffic|verify you are/i.test(`${await page.title()} ${text}`);
+          const blocked = text.length < 1000 && /security check|just a moment|captcha|robot|access denied|access to (?:the|this) (?:web)?(?:site|page) (?:has been|is|was) (?:denied|blocked)|can.t be reached|unusual traffic|verify you are|incident id/i.test(`${await page.title()} ${text}`);
           // Some answer 200 with next to no text, and the check of DataDome or Cloudflare in an iframe or script.
           const checked = text.length < 200 && await page.evaluate(() => [...document.querySelectorAll('iframe[src], script[src]')].some((node) => /^https?:\/\/(([\w-]+\.)*captcha-delivery\.com|challenges\.cloudflare\.com)\//.test(node.src)));
           if (status >= 400 || text.length < 50 || blocked || checked) throw new Error(`the page is a bot check, an error page or empty (HTTP ${status}, ${text.length} characters: ${JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 60))})`);
@@ -561,6 +493,9 @@ try {
         unfinished = [...new Set([...unfinished, ...more.unfinished])];
         info = more.info;
       }
+      const doubted = findings.filter((f) => unproven(f) && f.by !== 'both');
+      findings = findings.filter((f) => !doubted.includes(f));
+      review = [...review, ...doubted.map((f) => ({ ...f, certainty: 'review' }))];
       if (ai) {
         const { judge } = await import(new URL('rules/meaning.mjs', import.meta.url));
         try {
@@ -602,7 +537,8 @@ for (const r of results) delete r.info;
 if (selfTest) {
   const got = (results[0].findings ?? []).map((f) => `${f.by} ${f.rule}${f.frame ? ' in iframe' : ''}`).sort().join(', ');
   assert.equal(results[0].error, undefined);
-  assert.equal(got, 'both label-in-name, both name, both name, both name, both name in iframe, ours keyboard');
+  assert.equal(got, 'both label-in-name, both name, both name, both name, both name in iframe');
+  assert.ok(results[0].review.some((f) => f.rule === 'keyboard' && f.detail.startsWith('takes a click')), 'a claim that is mostly wrong on real sites is left to a person');
   assert.ok(results[0].findings.some((f) => f.selector === 'body > main > x-cart >> button'), 'a finding in a shadow root is reported once, by a selector that enters it');
   assert.match(results[1].error ?? 'audited', /HTTP 403/, 'an error page is not audited');
   assert.equal(results[2].error, undefined, 'a page behind a passed bot check is audited');
@@ -618,7 +554,6 @@ if (selfTest) {
     assert.ok(at(counted, rule, `bad${i}`) > 0 && at(review, rule, `bad${i}`) === 0, `${rule}, a defect ${i}`);
   }
   assert.deepEqual(counted.filter((f) => (f.rule === 'contrast' || f.rule === 'color-contrast') && !/^#(good|bad)/.test(f.selector)).map((f) => f.selector), ['#faint'], 'text faded until it is scrolled to is no contrast failure');
-  assert.deepEqual(counted.filter((f) => f.rule === 'html-has-lang').map((f) => f.frame), ['body > main > iframe:nth-of-type(2)'], 'an empty frame needs no language');
   const inside = (r) => r.findings?.filter((f) => f.wcag.includes('2.1.1')).map((f) => [f.frame?.replace('body > main > ', '') ?? 'page', f.selector.includes(' >> ')]).sort();
   assert.deepEqual(inside(results[9]), [['iframe:nth-of-type(1)', false], ['iframe:nth-of-type(2) >>> body > main > iframe', false], ['iframe:nth-of-type(2)', false], ['page', true]], `each button in an iframe or a shadow root is reported once, and none of a consent notice is pressed: ${results[9].error ?? JSON.stringify(results[9].findings)}`);
   assert.ok(results[9].findings.every((f) => !f.frame || f.frameUrl), 'a finding in an iframe has the address of it');
@@ -628,7 +563,6 @@ if (selfTest) {
   assert.deepEqual(differ.findings.map((f) => [f.wcag, f.url]), [['3.2.3', results[14].url]], 'two pages with the menu in another order');
   assert.ok(sites.every(({ site, pages }) => pages.every((page) => new URL(page).host === site)), 'only pages of one site are compared');
   assert.deepEqual([results[15].findings?.length, results[15].strict?.map((f) => f.rule).sort().join()], [0, 'color-contrast-enhanced,target-44'], 'stricter checks are listed, not counted');
-  assert.deepEqual(results[16].findings?.filter((f) => f.rule === 'focus-visible').map((f) => f.selector), ['#unseen'], 'focus shown beside the link counts');
   console.log('\nself-test OK');
   process.exit(0);
 }

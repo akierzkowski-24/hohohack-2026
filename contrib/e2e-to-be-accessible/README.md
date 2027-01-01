@@ -1,6 +1,6 @@
 # Contribution to e2e: `expect(context).toBeAccessible()`
 
-A patch to the e2e framework itself (package `@e2e-dev/web`) that audits the live page against 25 WCAG 2.2 rules with zero model calls and no new dependencies, in Chromium. It follows e2e's own AGENTS.md / CONTRIBUTING.md: a matcher next to `toHaveURL` / `toHaveTitle` / `toHaveClass`, the same `poll` / `step`, the same accessible-name reader as `getByRole`, integration tests in their style, docs (guide + reference), the `skills/e2e` skill, and a changeset. 11 files, +3832 lines.
+A patch to the e2e framework itself (package `@e2e-dev/web`) that audits the live page against 25 WCAG 2.2 rules with zero model calls and no new dependencies, in Chromium. It follows e2e's own AGENTS.md / CONTRIBUTING.md: a matcher next to `toHaveURL` / `toHaveTitle` / `toHaveClass`, the same `poll` / `step`, the same accessible-name reader as `getByRole`, integration tests in their style, docs (guide + reference), the `skills/e2e` skill, and a changeset. 11 files, +3708 lines.
 
 On the Santa demo shop (`demo-app/`) it catches all 29 planted bugs, fails every page of the broken shop, and passes all 16 tests on the fixed one. Run against our own `app/` (26 pages, safe and all-off builds), it fails the pages built with defects (16 to 47 findings each) and found one real gap on `/shop/clean` and `/shop/bank`: the agent's reply was not in a live region (WCAG 4.1.3). We fixed it in the app and both pages are now green. That run also exposed three false alarms in the rules (hidden icons, event delegation, a logo read as a heading); they are fixed and covered by an integration test, and the demo-shop verdicts did not change.
 
@@ -53,7 +53,7 @@ const test = base.extend({ keyboard });
 | `errors` | 1.4.1, 3.3.1 | field error shown only by a red border (A11Y-1) |
 | `input-purpose` | 1.3.5 | `autocomplete="off"` on personal and card data (A11Y-18) |
 | `redundant-entry` | 3.3.7 | billing address typed a second time (A11Y-16) |
-| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | clickable `<div>`/`<span>` (A11Y-2), hover-only tooltip (A11Y-25), drag-only slider (A11Y-17), a scroll area with nothing to focus, a keyboard trap (2.1.2) |
+| `keyboard` | 2.1.1, 1.4.13, 2.5.7 | clickable `<div>`/`<span>` (A11Y-2), hover-only tooltip (A11Y-25), drag-only slider (A11Y-17), a scroll area with nothing to focus, a keyboard trap (2.1.2), also one of several controls that Tab goes round for ever |
 | `character-keys` | 2.1.4 | a bare "c" key opens checkout (A11Y-26) |
 | `on-input` | 3.2.2 | picking a country opens checkout by itself (A11Y-21) |
 | `focus-order` | 2.4.3 | positive `tabindex` on card fields (A11Y-20) |
@@ -69,7 +69,7 @@ const test = base.extend({ keyboard });
 
 ## Results (shop commit 6de907e, A11Y-1..29)
 
-- 25 rules; integration tests 59/59; unit tests, lint and typecheck pass (24.12.2026). Chromium only: in Firefox and WebKit the matcher refuses with `UNSUPPORTED_CAPABILITY`, because it missed barriers there and, in Firefox, gave false alarms on focus rings.
+- 25 rules; integration tests 60/60; unit tests, lint and typecheck pass (31.12.2026). Chromium only: in Firefox and WebKit the matcher refuses with `UNSUPPORTED_CAPABILITY`, because it missed barriers there and, in Firefox, gave false alarms on focus rings.
 - Real `e2e run`, 8 tests on 4 targets (broken/fixed, desktop/phone 390×844):
   - a plain purchase test is green on both the broken and the fixed shop (on a portrait phone the broken shop can't be clicked, because the "rotate" screen covers it);
   - `toBeAccessible` and the clock test are red on the broken shop and green 16/16 on the fixed one (0 false alarms).
@@ -84,6 +84,7 @@ const test = base.extend({ keyboard });
 - `focus-visible` passes an editable text field whose caret shows: W3C gives the caret as an example of a visible indicator.
 - `focus-obscured` counts a control as hidden only if nothing of it shows through: a see-through layer is no cover. The Tab walk starts inside a dialog that holds focus and has no limit but the time; a walk cut short never passes.
 - Kept as known limits: carousel arrows for the mouse beside dots or slides that work by keyboard are reported; text of a dimmed tile with no control in it is reported; `reflow` trusts a stylesheet that lowers `min-width` on narrow screens; `motion` does not see a canvas; 20,000 small packed targets take `target-size` 35-65 s.
+- What `keyboard` cannot decide, such as an icon that only shows a hand cursor, is marked `certainty: 'review'`: the matcher does not fail on it, and `audit.mjs` lists it to check by hand. `audit.mjs` does the same with "takes a click but cannot take keyboard focus", which was right once in five checks on real sites.
 - `images-of-text` reads SVG `<text>` only; raster images would need OCR.
 - CAPTCHA and "same as" are recognised by keywords (English and Polish), like the existing `link-purpose` rule.
 - Fixed along the way: a second audit in a row could start Tab from the end of the page and pass falsely. Every walk now starts from the top with its own id.

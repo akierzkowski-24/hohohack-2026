@@ -1,14 +1,14 @@
 // Zero-AI rules about what the eye cannot make out: pale words, icons and switches (also behind the cookie banner and in
-// opened panels, frames and shadow roots), text cut at 320 px or with wider spacing, and movement nobody can stop.
+// opened panels, frames and shadow roots), text cut by zoom or wider spacing, and movement nobody can stop.
 //
 // visual.mjs asks some of the same questions of the page as it loads; these rules get past the banner first, open what
 // opens, and look at one or two of each repeated component so that a long page still fits the time.
 //
 // 'fail' needs two proofs that agree: the CSS value and the pixels, or a loss that comes and goes with the one change made.
 // shortcut: Chromium only (screenshots come over CDP); use page.screenshot when another browser is audited.
-import { inflateSync } from 'node:zlib';
 import { inPage } from './content.mjs';
 import { moment, moments, wanted } from './moments.mjs';
+import { decodePng, luminance } from './pixels.mjs';
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -40,34 +40,6 @@ const rule = (id, wcag, ms, work) => ({
 
 // ---------------------------------------------------------------- pixels
 
-/** Decodes the PNGs Chromium writes: 8 bits a channel, RGB or RGBA, not interlaced. */
-function decodePng(file) {
-  const width = file.readUInt32BE(16), height = file.readUInt32BE(20), size = file[25] === 6 ? 4 : 3, parts = [];
-  for (let at = 8; at < file.length;) {
-    const length = file.readUInt32BE(at);
-    if (file.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(file.subarray(at + 8, at + 8 + length));
-    at += length + 12;
-  }
-  const raw = inflateSync(Buffer.concat(parts)), stride = width * size, data = new Uint8Array(stride * height);
-  for (let y = 0; y < height; y += 1) {
-    const filter = raw[y * (stride + 1)], from = y * (stride + 1) + 1, to = y * stride;
-    for (let i = 0; i < stride; i += 1) {
-      const left = i >= size ? data[to + i - size] : 0, up = y > 0 ? data[to + i - stride] : 0;
-      let guess = 0;
-      if (filter === 1) guess = left;
-      else if (filter === 2) guess = up;
-      else if (filter === 3) guess = (left + up) >> 1;
-      else if (filter === 4) {
-        const corner = i >= size && y > 0 ? data[to + i - stride - size] : 0;
-        const a = Math.abs(up - corner), b = Math.abs(left - corner), c = Math.abs(left + up - 2 * corner);
-        guess = a <= b && a <= c ? left : b <= c ? up : corner;
-      }
-      data[to + i] = raw[from + i] + guess;
-    }
-  }
-  return { width, height, size, data };
-}
-
 const SCALE = 2;
 /** The window as it looks now. at(x, y) is where the pixel of a CSS point starts, or -1 outside. */
 async function shoot({ page, cdp }) {
@@ -76,9 +48,7 @@ async function shoot({ page, cdp }) {
   const png = decodePng(Buffer.from(data, 'base64')), k = png.width / view.width;
   return { ...png, at: (x, y) => { const col = Math.round(x * k), row = Math.round(y * k); return col < 0 || row < 0 || col >= png.width || row >= png.height ? -1 : (row * png.width + col) * png.size; } };
 }
-const LINEAR = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
-const light = (c) => 0.2126 * LINEAR[c[0]] + 0.7152 * LINEAR[c[1]] + 0.0722 * LINEAR[c[2]];
-const contrast = (a, b) => { const [x, y] = [light(a), light(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const contrast = (a, b) => { const [x, y] = [luminance(a, 0), luminance(b, 0)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const colourAt = (shot, i) => [shot.data[i], shot.data[i + 1], shot.data[i + 2]];
 const apart = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 const quantile = (list, share) => list.toSorted((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * share))];
@@ -238,11 +208,10 @@ function toMeasure(k, { whole, fresh }) {
   if (!whole) k.style('probe', '* { pointer-events: auto !important; }');
   const modal = k.all().filter((el) => el.matches('dialog:modal')).at(-1);
   // The dimming may be painted by ::before or ::after of a box that has no colour of its own.
-  const dims = (s, width, height) => { const a = k.rgba(s.backgroundColor)[3] * Number(s.opacity); return /fixed|absolute/.test(s.position) && width >= innerWidth * 0.9 && height >= innerHeight * 0.9 && ((a > 0.05 && a < 1) || s.backdropFilter !== 'none'); };
-  const sheets = k.all(document.body).filter((el) => {
-    const r = el.getBoundingClientRect();
-    return (dims(getComputedStyle(el), r.width, r.height) || ['::before', '::after'].some((part) => { const s = getComputedStyle(el, part); return s.content !== 'none' && s.display !== 'none' && dims(s, parseFloat(s.width), parseFloat(s.height)); })) && k.seen(el);
-  });
+  const sheets = k.all(document.body).filter((el) => k.seen(el) && [null, '::before', '::after'].some((part) => {
+    const s = getComputedStyle(el, part), a = k.rgba(s.backgroundColor)[3] * Number(s.opacity);
+    return /fixed|absolute/.test(s.position) && s.content !== 'none' && s.display !== 'none' && parseFloat(s.width) >= innerWidth * 0.9 && parseFloat(s.height) >= innerHeight * 0.9 && ((a > 0.05 && a < 1) || s.backdropFilter !== 'none');
+  }));
   const stack = (x, y) => { let list = document.elementsFromPoint(x, y); for (let n = 0; n < 5 && list[0]?.shadowRoot; n += 1) { const inner = list[0].shadowRoot.elementsFromPoint(x, y).filter((el) => !list.includes(el)); if (!inner.length) break; list = [...inner, ...list]; } return list; };
   /** Under a dimming sheet it is out of use for now; `bare` also asks that nothing solid lies on top. */
   const inUse = (el, r, bare) => {
@@ -551,11 +520,10 @@ async function openedLooks(t) {
   } finally { pour(t, bag); }
 }
 
-// ---------------------------------------------------------------- 1.4.10 and 1.4.12: text that no longer fits
+// ---------------------------------------------------------------- 1.4.4, 1.4.10 and 1.4.12: text that no longer fits
 
 /** For every text and every filled field: how much of it is cut away, by what, and what would make that harmless. */
 function fits(k, edge) {
-  const ARROW = /^(go to |show )?(the )?(next|prev(ious)?|nast[eę]pn\w*|poprzedni\w*|weiter|zur[uü]ck|n[aä]chst\w*|vorherig\w*|suivante?|pr[eé]c[eé]dente?|siguiente|anterior)( (slide|item)s?)?$/i;
   const page = document.scrollingElement, locked = /hidden|clip/.test(getComputedStyle(document.documentElement).overflowX + getComputedStyle(document.body).overflowX);
   const reach = locked || page.scrollWidth <= innerWidth ? edge.right : Infinity, kinds = new Map(), out = [];
   const all = k.leaves().slice(0, 2500), said = new Map();
@@ -586,14 +554,13 @@ function fits(k, edge) {
     if (!scrolls) for (const q of kept) { const a = Math.max(q.l, edge.left), b = Math.min(q.r, pinned ? edge.right : reach); if ((a > q.l + 1 || b < q.r - 1) && !by) how = 'edge'; q.l = a; q.r = b; }
     let lost = 0, visible = 0, wide = 0;
     kept.forEach((q, n) => { const r = lines[n], w = Math.max(0, q.r - q.l), h = Math.max(0, q.b - q.t); visible += w * h; if (h < r.height * 0.55 || w === 0) lost += r.width; else if (w < r.width - (how === 'ellipsis' ? 1.5 : Math.max(5, size * 0.45))) lost += r.width - w; wide += r.width; });
-    // One of a row of boxes that slide by is meant to be cut.
-    const steps = by && chain.slice(chain.indexOf(by) + 1).filter((n) => n !== document.body).slice(0, 3).some((n) => [...n.querySelectorAll('button, [role=button]')].some((b) => !by.contains(b) && k.seen(b) && ARROW.test(k.label(b))));
-    const many = steps ? 2 : 3;
-    const row = chain.slice(0, 7).some((n) => { const r = n.getBoundingClientRect(), p = n.parentElement; return p && p.children.length >= many && p.scrollWidth > (by ?? p).getBoundingClientRect().width * 1.3 && [...p.children].filter((c) => Math.abs(c.getBoundingClientRect().top - r.top) < 4 && c.getBoundingClientRect().width > 0).length >= many && r.width > 60; });
+    // Narrow enough itself, but past the edge with others beside it: the next slide, or a column. Whether it can be brought in, a person has to try.
+    const side = by ? by.getBoundingClientRect() : edge, width = side.right - side.left;
+    const beside = (by ? chain.slice(0, chain.indexOf(by)) : chain).some((n) => { const r = n.getBoundingClientRect(); return r.width > 60 && r.width <= width + 4 && (r.right > side.right + 4 || r.left < side.left - 4) && [...n.parentElement?.children ?? []].filter((c) => { const q = c.getBoundingClientRect(); return q.width > 0 && Math.abs(q.top - r.top) < 4; }).length >= 2; });
     const text = k.words(el), sig = k.sig(el);
     kinds.set(sig, (kinds.get(sig) ?? 0) + 1);
     const more = by && [...(by.parentElement?.querySelectorAll('button, summary, [role=button], [aria-expanded], label[for]') ?? [])].some((n) => !n.contains(el) && !by.contains(n) && k.seen(n) && /more|less|expand|show|read|więcej|rozwiń|pokaż|czytaj|mehr|plus|más|altro/i.test(k.label(n)));
-    out.push({ id: k.id(el), sig, text: text.slice(0, 60), state: lost > 0 ? (visible > 0 ? 'cut' : 'gone') : 'whole', how, lost: Math.round(lost), wide: Math.round(wide), row: row || scrolls || more,
+    out.push({ id: k.id(el), sig, text: text.slice(0, 60), state: lost > 0 ? (visible > 0 ? 'cut' : 'gone') : 'whole', how, lost: Math.round(lost), wide: Math.round(wide), row: beside || scrolls || more,
       titled: k.chain(el).slice(0, 4).some((n) => k.clean(n.title).includes(text)) || said.get(text) > 1, root: k.id(chain.find((n) => /fixed|absolute/.test(getComputedStyle(n).position)) ?? el), decor: k.near(el, '[aria-hidden=true]') !== null && k.near(el, `${k.CONTROL}, label`) === null });
   }
   for (const el of k.all(document.body).filter((n) => n.matches('input:not([type=hidden], [type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=image], [type=password]), select') && k.seen(n))) {
@@ -607,12 +574,11 @@ function fits(k, edge) {
   for (const el of k.all(document.body).filter((n) => n.matches(k.CONTROL) && k.seen(n))) {
     const box = el.getBoundingClientRect(), chain = k.chain(el), pinned = chain.some((n) => getComputedStyle(n).position === 'fixed');
     const past = (q) => Math.max(edge.left - q.left, q.right - (pinned ? edge.right : reach));
-    // The words and pictures in it are what must be seen; its empty edge may stick out.
-    const held = past(box) > 8 ? [el, ...k.all(el)].filter(k.seen).flatMap((n) => (n.matches('img, svg, canvas, video') ? [n.getBoundingClientRect()] : k.lines(n))).filter((q) => q.right > box.left && q.left < box.right && q.bottom > box.top && q.top < box.bottom) : [];
-    const from = Math.min(...held.map((q) => q.left)), r = held.length ? new DOMRect(from, box.top, Math.max(...held.map((q) => q.right)) - from, box.height) : box;
-    const gone = past(r), root = chain.find((n) => { const q = n.getBoundingClientRect(); return n !== el && q.right > edge.left + 20 && q.left < edge.right - 20; });
+    // Its picture is whole inside: only an empty edge sticks out.
+    const shown = k.all(el).some((n) => n.matches('img, svg') && k.seen(n) && past(n.getBoundingClientRect()) <= 0);
+    const gone = shown ? 0 : past(box), root = chain.find((n) => { const q = n.getBoundingClientRect(); return n !== el && q.right > edge.left + 20 && q.left < edge.right - 20; });
     const slides = chain.some((n) => n !== document.body && n !== document.documentElement && n !== el && /auto|scroll|hidden|clip/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth + 2);
-    out.push({ id: k.id(el), sig: `box ${k.sig(el)}`, box: true, text: k.label(el).slice(0, 60), state: gone > Math.max(8, r.width * 0.3) && root ? 'cut' : 'whole', how: 'edge', lost: Math.round(Math.min(past(box), box.width)), wide: Math.round(box.width), row: slides });
+    out.push({ id: k.id(el), sig: `box ${k.sig(el)}`, box: true, text: k.label(el).slice(0, 60), state: gone > Math.max(8, box.width * 0.3) && root ? 'cut' : 'whole', how: 'edge', lost: Math.round(Math.min(past(box), box.width)), wide: Math.round(box.width), row: slides });
   }
   for (const x of out) x.kin = kinds.get(x.sig) ?? 1;
   return out;
@@ -660,19 +626,24 @@ async function tellCuts(t, [before, during, after], { wcag, when, fix }) {
 async function seenAgain({ page, out, end }, change) {
   if (!out.length || !wanted(page) || Date.now() > end) return;
   await change();
-  await moments(page, out.filter((f) => !f.frame));
+  await moments(page, out.filter((f) => !f.frame && !f.shot));
 }
 
 async function narrowCuts(t) {
   const { page, over } = t, size = page.viewportSize() ?? { width: 1280, height: 800 };
   const resize = async (to) => { await page.setViewportSize(to); await sleep(900); };
   const before = await measureFits(page);
-  if (over()) return;
-  await resize({ width: 320, height: 640 });
-  const during = await measureFits(page);
-  await resize(size);
-  await tellCuts(t, [before, during, await measureFits(page)], { wcag: '1.4.10', when: 'at 320 px width (400% zoom)', fix: 'let it wrap or shrink' });
-  await seenAgain(t, () => resize({ width: 320, height: 640 }));
+  for (const [to, told] of [
+    [{ width: Math.round(size.width / 2), height: Math.max(256, Math.round(size.height / 2)) }, { wcag: '1.4.4', when: 'at 200% zoom', fix: 'let its box grow with the text' }],
+    [{ width: 320, height: 640 }, { wcag: '1.4.10', when: 'at 320 px width (400% zoom)', fix: 'let it wrap or shrink' }],
+  ]) {
+    if (over()) return;
+    await resize(to);
+    const during = await measureFits(page);
+    await resize(size);
+    await tellCuts(t, [before, during, await measureFits(page)], told);
+    await seenAgain(t, () => resize(to));
+  }
 }
 
 // Icon fonts keep their own spacing: their glyphs are pictures.
@@ -680,16 +651,13 @@ const SPACING = '*:not(i, svg, svg *, [class*=icon i]) { line-height: 1.5 !impor
 async function spacingCuts(t) {
   const { page, over } = t;
   const spaced = async (css) => { await setStyle(await views(page), 'spacing', css); await sleep(300); };
-  const again = async () => {
-    const before = await measureFits(page);
-    if (over()) return;
-    await spaced(SPACING);
-    const during = await measureFits(page);
-    await spaced('');
-    await tellCuts(t, [before, during, await measureFits(page)], { wcag: '1.4.12', when: 'with the text spacing of WCAG 1.4.12 (letters 0.12em, words 0.16em, lines 1.5)', fix: 'let its box grow with the text instead of a fixed size' });
-    await seenAgain(t, () => spaced(SPACING));
-  };
-  await again();
+  const before = await measureFits(page);
+  if (over()) return;
+  await spaced(SPACING);
+  const during = await measureFits(page);
+  await spaced('');
+  await tellCuts(t, [before, during, await measureFits(page)], { wcag: '1.4.12', when: 'with the text spacing of WCAG 1.4.12 (letters 0.12em, words 0.16em, lines 1.5)', fix: 'let its box grow with the text instead of a fixed size' });
+  await seenAgain(t, () => spaced(SPACING));
 }
 
 // ---------------------------------------------------------------- 2.2.2 movement
@@ -783,7 +751,7 @@ async function motion(t) {
 export const rules = [
   rule('looks-page', '1.4.3, 1.4.11, 1.4.1', 20_000, pageLooks),
   rule('looks-opened', '1.4.3, 1.4.11, 1.4.1', 20_000, openedLooks),
-  rule('looks-narrow', '1.4.10', 20_000, narrowCuts),
+  rule('looks-narrow', '1.4.10, 1.4.4', 25_000, narrowCuts),
   rule('looks-spacing', '1.4.12', 20_000, spacingCuts),
   rule('looks-motion', '2.2.2', 22_000, motion),
 ];

@@ -1,5 +1,7 @@
 # FIXES-1: false alarms of the 25 rules and of the axe-core part
 
+> These lists are a record of 24.12. On 31.12 repairs that had helped a single site were taken out again ([why](../../competition/RESULTS.md#the-rules-made-simpler-3112)).
+
 One line per cause. Every fix has a harmless case that must pass and a similar bad case that must still be caught.
 
 Where the cases are:

@@ -1,5 +1,5 @@
 // Zero-AI rules on what a screen reader or voice control user is told against what is shown: headings that only look the part,
-// pictures that say nothing, names out of the code, words in another language.
+// pictures that say nothing, words in another language.
 //
 // 'fail' is kept for what the page itself proves; everything that rests on a guess is 'review'.
 import { inPage, rules as contentRules } from './content.mjs';
@@ -28,7 +28,8 @@ function more(k) {
     if (el.localName === 'svg') return ` ${[...el.querySelectorAll('title, text')].map((t) => t.textContent).join(' ')} `;
     if (/^(input|select|textarea)$/.test(el.localName)) return ` ${el.value ?? ''} `;
     const gap = css(el).display.startsWith('inline') ? '' : ' ';
-    return gap + drawn(el, '::before') + [...(el.shadowRoot ?? el).childNodes].map((n) => said(n, closed)).join('') + drawn(el, '::after') + gap;
+    const all = drawn(el, '::before') + [...(el.shadowRoot ?? el).childNodes].map((n) => said(n, closed)).join('') + drawn(el, '::after');
+    return gap + (clean(all) || !el.matches('a[title], button[title]') ? all : el.title) + gap; // a title names a control that holds nothing else
   };
   const told = (el, closed) => clean(said(el, closed));
   /** What a picture shows, so two can be told apart; '' when the element draws none. */
@@ -89,7 +90,7 @@ const reading = (id, wcag, read, arg) => ({
 // ---------------------------------------------------------------- Text that looks and works like a heading
 
 function headings(k) {
-  const { $$, css, clean, words, shown, painted, seen, ownText, late, pile, report, quote, component, told, targets } = k;
+  const { $$, css, clean, words, shown, painted, seen, ownText, late, pile, report, quote, component, name } = k;
   const HEADING = 'h1, h2, h3, h4, h5, h6, [role=heading]';
   const NOT = `${HEADING}, a, button, label, summary, legend, caption, table, dt, dd, figcaption, blockquote, header, [role=banner], [role=button], [role=link], [role=tab], [role=table], [role=grid], [role=menu], [role=listbox], [role=option], [aria-hidden=true], svg, select, script, style, noscript, code, pre, address, [class*=breadcrumb i]`;
   const PERSON = /(^|[-_\s])(reviews?|comments?|author|testimonials?|ratings?|opini\w*|user|price|badge|alert|byline)([-_\s]|$)/i;
@@ -117,7 +118,7 @@ function headings(k) {
     if (late()) break;
     const text = clean(el.textContent), count = words(text).length;
     if (text.length < 3 || text.length > 100 || count > 14 || (text.match(LETTERS)?.length ?? 0) < text.length * 0.5 || /[,;:]$|^["“„«(*]|[.…]$/.test(text) && !(text.endsWith('.') && count <= 6)) continue;
-    if (el.closest(NOT) || [el, el.parentElement, el.parentElement.parentElement].some((e) => PERSON.test(`${e?.className} ${e?.getAttribute('itemprop')}`)) || !painted(el) || css(el).cursor === 'pointer') continue; // a hand over it: a control, not a title
+    if (el.closest(NOT) || [el, el.parentElement, el.parentElement?.parentElement].some((e) => PERSON.test(`${e?.className} ${e?.getAttribute('itemprop')}`)) || !painted(el) || css(el).cursor === 'pointer') continue; // a hand over it: a control, not a title
     // Alone on its line, and the largest box that holds nothing else.
     let unit = el, alone = true;
     for (;;) {
@@ -133,7 +134,7 @@ function headings(k) {
     if (!next || next.matches(HEADING) || next.getBoundingClientRect().top < box.bottom - 4) continue;
     const under = clean(next.innerText), links = next.matches('a') ? $$(':scope > a', next.parentElement).length : $$('a[href], button', next).length;
     const heads = links >= 2 ? 'links' : words(under).length >= 8 ? 'text' : $$('li, img', next).length >= 2 ? 'items' : '';
-    if (!heads || /^["“„«]/.test(under) || next.matches('input, select, textarea, form') || $$('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea', next).length) continue;
+    if (!heads || next.matches('input, select, textarea, form') || $$('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea', next).length) continue;
     // A line under a heading is its subtitle, and one over a larger heading its kicker.
     let last = unit.previousElementSibling;
     while (last && !seen(last)) last = last.previousElementSibling;
@@ -143,7 +144,7 @@ function headings(k) {
     if (!shown(el)) continue;
     // Its group already carries these words.
     const group = el.closest('nav, section, [role=group], [role=region], [role=navigation], [role=list]');
-    if ([group, next].some((g) => g && (targets(g, 'aria-labelledby').some((t) => t === el || t.contains(el) || el.contains(t)) || clean(g.getAttribute('aria-label')).toLowerCase().includes(text.toLowerCase())))) continue;
+    if ([group, next].some((g) => g && name(g).toLowerCase().includes(text.toLowerCase()))) continue;
 
     const body = look($$('*', next).find((e) => ownText(e) !== '' && seen(e)) ?? next);
     const stands = own.size >= body.size * 1.12 || (own.weight >= 600 && body.weight < 600) || (own.upper && !body.upper);
@@ -164,9 +165,9 @@ function headings(k) {
 // ---------------------------------------------------------------- Pictures that say something, and are not said
 
 function silentPictures(k) {
-  const { $$, css, clean, words, seen, told, picture, pictures, late, pile, report, quote, component, plain } = k;
+  const { $$, clean, words, seen, told, picture, pictures, late, pile, report, quote, component, plain } = k;
   const small = (el, max = 48) => { const b = el.getBoundingClientRect(); return b.width >= 6 && b.height >= 6 && b.width <= max && b.height <= max; };
-  const label = (el) => `${el.className?.baseVal ?? el.className} ${el.getAttribute('data-icon') ?? ''} ${el.localName === 'img' ? picture(el).split('/').pop() : ''} ${el.querySelector?.('use')?.getAttribute('href') ?? ''}`;
+  const label = (el) => el && `${el.className?.baseVal ?? el.className} ${el.getAttribute('data-icon') ?? ''} ${el.localName === 'img' ? picture(el).split('/').pop() : ''} ${el.querySelector?.('use')?.getAttribute('href') ?? ''}`;
 
   // The page's own words for a picture, in an attribute no screen reader knows.
   const MISTYPED = ['arialabel', 'aria_label', 'aria-lable', 'aria-labe', 'aria-lebel', 'aria-text', 'aria-title', 'aria-alt'];
@@ -214,20 +215,18 @@ function silentPictures(k) {
   }
 
   // Text that ends in the middle, where a picture takes over.
-  const GOES_ON = /(^|\s)(go to|by|with|from|visit|on|to|at|via|and|or|of|the|our|our partner|przejdź do|do|od|przez|z|ze|we współpracy z|na|w|oraz|von|vom|bei|mit|zu|zum|zur|auf|und|der|die|das|par|avec|sur|chez|de|du|le|la|et|con|por|en|el|y|di|da|su|il|e|met|van|op|naar|door|com|em|af|av|med|och)$/i;
-  // A title names a link or a button that holds nothing to read.
-  const titled = (p) => { const own = p.closest('a[title], button[title]'); return !!own && clean(own.textContent) === '' && clean(own.title) !== ''; };
+  const GOES_ON = /(^|\s)(go to|by|with|from|on|to|at|via|and|or|of|the|our|our partner|przejdź do|do|od|przez|z|ze|we współpracy z|na|w|oraz|von|vom|bei|mit|zu|zum|zur|auf|und|der|die|das|par|avec|sur|chez|de|du|le|la|et|con|por|en|el|y|di|da|su|il|e|met|van|op|naar|door|com|em|af|av|med|och)$/i;
   const nameless = (p) => told(p) === '' && !(p.localName === 'svg' && p.querySelector('title'));
   for (const p of $$('img, svg')) {
     if (late()) break;
-    if (p.parentElement.closest('svg') || !seen(p) || !nameless(p)) continue;
+    if (p.parentElement?.closest('svg') || !seen(p) || !nameless(p)) continue;
     const box = p.getBoundingClientRect();
     if (box.width < 16 || box.height < 8) continue;
-    let up = p.parentElement;
-    for (let i = 0; i < 3 && told(up) === '' && up.parentElement; i++) up = up.parentElement;
+    let up = k.parentOf(p);
+    for (let i = 0; i < 3 && told(up) === '' && k.parentOf(up); i++) up = k.parentOf(up);
     const text = told(up);
     if (/^[®™©℠]$/.test(text)) { pile(`mark ${component(p)}`, '1.1.1', p, `is a logo without a text alternative: a screen reader is told only ${quote(text)}, the sign beside it; ${p.localName === 'img' ? 'put the name in alt' : 'add role="img" and aria-label with the name'}`); continue; }
-    if (words(text).length > 12 || !GOES_ON.test(text) || up.closest('[aria-label], [aria-labelledby]') || titled(p)) continue;
+    if (words(text).length > 12 || !GOES_ON.test(text) || up.closest('[aria-label], [aria-labelledby]')) continue;
     // The picture follows the text on the same line, and nothing readable comes after it.
     const range = document.createRange(), walker = document.createTreeWalker(up, NodeFilter.SHOW_TEXT);
     let tail = null;
@@ -241,14 +240,14 @@ function silentPictures(k) {
 
   // A row of logos that is the content.
   const LOGO = /(^|[-_/.\s])(logos?|brands?|partners?|clients?|customers?|sponsors?|payments?|awards?|certificat\w*|trusted|marki|partnerzy|kunden|marken)([-_/.\s\d]|$)/i;
-  for (const [box, list] of Map.groupBy($$('img, svg').filter((p) => !p.parentElement.closest('svg') && seen(p) && nameless(p) && !p.closest('nav, a[aria-label], button')), (p) => { let up = p.parentElement; while (up && pictures(up).length < 3 && up !== document.body) up = up.parentElement; return up; })) {
+  for (const [box, list] of Map.groupBy($$('img, svg').filter((p) => !p.parentElement?.closest('svg') && seen(p) && nameless(p) && !p.closest('nav, a[aria-label], button')), (p) => { let up = k.parentOf(p); while (up && pictures(up).length < 3 && up !== document.body) up = k.parentOf(up); return up; })) {
     if (late()) break;
     if (!box || list.length < 3 || list.length > 40 || told(box) !== '' || new Set(list.map(picture)).size < 3) continue;
     const sources = `${list.map((p) => `${label(p)} ${p.localName === 'img' ? picture(p) : ''}`).join(' ')} ${label(box)}`;
     if (!LOGO.test(sources)) continue;
     if (list.some((p) => p.localName === 'img' && $$('img[alt]:not([alt=""])').some((o) => picture(o) === picture(p)))) continue; // the second copy of a moving row
-    let up = box.parentElement;
-    while (up && up !== document.body && told(up) === '') up = up.parentElement;
+    let up = k.parentOf(box);
+    while (up && up !== document.body && told(up) === '') up = k.parentOf(up);
     const intro = told(up);
     const named = list.filter((p) => p.localName === 'img' && words(decodeURIComponent(picture(p).split(/[?#]/)[0].split('/').pop().replace(/%(?![0-9a-f]{2})/gi, '')).replace(/\.\w+$/, '')).some((w) => w.length > 3 && !LOGO.test(w) && words(intro).includes(w)));
     if (named.length) continue;
@@ -257,7 +256,7 @@ function silentPictures(k) {
   // A drawn word nobody named: no name, and not hidden either.
   for (const svg of $$('svg')) {
     const box = svg.getBoundingClientRect();
-    if (svg.parentElement.closest('svg') || !seen(svg) || !nameless(svg) || svg.closest('[aria-hidden=true], a, button, [role=button], [role=img][aria-label], [role=presentation], [role=none]') || /^(presentation|none)$/.test(svg.getAttribute('role'))) continue;
+    if (svg.parentElement?.closest('svg') || !seen(svg) || !nameless(svg) || svg.closest('[aria-hidden=true], a, button, [role=button], [role=img][aria-label], [role=presentation], [role=none]') || /^(presentation|none)$/.test(svg.getAttribute('role'))) continue;
     if (box.width >= box.height * 2.5 && box.height >= 12 && box.height <= 90 && $$('path, polygon, use', svg).length >= 4 && /(^|[-_\s])(logo|wordmark|brand)/i.test(`${label(svg)} ${label(svg.parentElement)} ${svg.id}`)) pile(`word ${component(svg)}`, '1.1.1', svg, 'is a logo without a name, so a screen reader says "image" or nothing; add role="img" and aria-label with the name');
   }
   report();
@@ -286,60 +285,27 @@ function pictureTwins(k) {
   report();
 }
 
-// ---------------------------------------------------------------- Names out of the code
+// ---------------------------------------------------------------- Icons of a font, and roles, that are no name and no control
 
 function codeNames(k) {
-  const { $$, name, role, shown, painted, clean, words, told, late, pile, report, quote, component, plain, picture, pictures } = k;
+  const { $$, name, role, shown, painted, clean, told, late, pile, report, quote } = k;
   const PRIVATE = /[\u{E000}-\u{F8FF}\u{F0000}-\u{10FFFD}]/gu;
-  const ASSET = /^(logo|logotype|icon|ico|img|image|picture|pic|full|small|large|big|bg|background|banner|hero|thumb|thumbnail|final|copy|white|black|dark|light|colou?r|desktop|mobile|default|header|footer|sm|md|lg|xl|xs|\d+x?\d*(px)?|v\d+|x\d|svg|png|jpe?g|webp)$/i;
-  const KEY = /^([a-z0-9]+(_[a-z0-9]+)+|[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9_-]*){2,}|[a-z]+[a-zA-Z]*\.[a-z]+([A-Z_][a-zA-Z]*)+|([A-Z][a-zA-Z0-9]+\.){2,}[A-Z][a-zA-Z0-9]+|[A-Z0-9]+(_[A-Z0-9]+)+|\{\{.*\}\}|\$\{.*\}|\[object \w+\]|undefined|null|NaN)$/;
-  const PART = /^(select|selected|floating|primary|secondary|tertiary|default|custom|base|simple|round|small|large|my|your|this|a|the|ui|aria|html|text|icon|pill|button|btn|chip|badge|component|element|widget|wrapper|container|item|label|placeholder|name|title|value|field|input|checkbox|radio|switch|toggle|control|link|image|img|box|slot|content|string|example|sample|test|lorem|ipsum)$/;
-  const THING = /^(pill|btn|chip|component|element|widget|wrapper|container|label|placeholder|slot|string|input|checkbox|button)$/;
-  const fromCode = (el) => clean(el.getAttribute('aria-label') ?? el.getAttribute('alt') ?? '');
-
-  for (const el of $$('img[alt], [role=img][aria-label], svg[aria-label]')) {
-    const alt = clean(el.getAttribute('aria-label') || el.getAttribute('alt'));
-    if (alt === '' || !painted(el) || el.closest('[aria-hidden=true]')) continue;
-    if (KEY.test(alt)) { pile(`key ${component(el)}`, '1.1.1', el, `is read out as ${quote(alt)}, a key from the code and not words; the translation or text is missing`); continue; }
-    if (el.localName !== 'img' || picture(el).startsWith('data:')) continue;
-    const file = picture(el).split(/[?#]/)[0].split('/').pop().replace(/(\.[a-z]\w{1,4})+$/i, '').replace(/[.-][0-9a-f]{8,}$/i, '');
-    const parts = alt.split(/[-_]+/);
-    if (file.toLowerCase() !== alt.toLowerCase() || parts.length < 2 || /\s/.test(alt)) continue;
-    pile(`file ${parts.some((p) => ASSET.test(p)) || parts.length > 2}`, '1.1.1', el, `has the name of its file (${quote(alt)}) for a text alternative; say what the picture shows, or alt="" if it only decorates`, parts.some((p) => ASSET.test(p)) || parts.length > 2 ? 'fail' : 'review');
-  }
-
-  const controls = $$('a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=switch], [role=radio], [role=tab], [role=combobox], [role=textbox], [role=menuitem]').filter((el) => painted(el) && !el.closest('[aria-hidden=true]'));
-  const bare = new Map(); // component words used as a name -> the controls with it
-  for (const el of controls) {
+  for (const el of $$('a[href], button, summary, [role=button], [role=link], [role=tab], [role=menuitem]').filter((el) => painted(el) && !el.closest('[aria-hidden=true]'))) {
     if (late()) break;
-    const label = fromCode(el), own = label || clean(el.labels?.[0]?.textContent);
-    if (KEY.test(label)) { pile(`key ${component(el)}`, '4.1.2, 1.1.1', el, `is named ${quote(label)}, a key from the code and not words; the translation or text is missing`); continue; }
     // Only a symbol of an icon font: the browser takes it for the name, and the title is then a mere description.
     const text = told(el);
-    if (!label && !el.getAttribute('aria-labelledby') && PRIVATE.test(text) && text.replace(PRIVATE, '').trim() === '') {
+    if (!clean(el.getAttribute('aria-label')) && !el.getAttribute('aria-labelledby') && text && clean(text.replace(PRIVATE, '')) === '') {
       const code = [...text][0].codePointAt(0).toString(16).toUpperCase();
       pile('glyph', '4.1.2, 1.1.1', el, `has only a symbol of an icon font for its name (U+${code}), which a screen reader skips or reads as nonsense${el.title ? `; its title ${quote(el.title, 30)} is only a description` : ''}; put aria-hidden="true" on the icon and the words in aria-label`);
     }
-    const list = plain(own).split(' ');
-    if (own === '' || !list.every((w) => PART.test(w))) continue;
-    const field = /^(checkbox|radio|switch|textbox|combobox)$/.test(role(el) ?? '') || el.matches('input, textarea, select');
-    const row = el.closest('label, li, tr') ?? el.parentElement?.parentElement;
-    const beside = clean(row?.innerText);
-    if (field ? own === own.toLowerCase() && /\p{L}{3}/u.test(beside) && !words(beside).includes(own) : list.some((w) => THING.test(w)) && !clean(el.innerText)) bare.set(own, [...(bare.get(own) ?? []), [el, field, beside]]);
-  }
-  for (const [own, list] of bare) {
-    const [el, field, beside] = list.find(([e]) => fromCode(e)) ?? list[0];
-    if (!fromCode(el) && !list.some(([e]) => plain(name(e)) === plain(own))) continue; // the label holds more than this
-    const pictured = new Set(list.map(([e]) => pictures(e).map(picture)[0])).size;
-    pile(`part ${own}`, field ? '4.1.2, 2.5.3' : '4.1.2, 2.4.6', el, field ? `is named ${quote(own)}, a word from the code, while the text beside it says ${quote(beside)}; name it with that text` : `shows only an icon and is named ${quote(own)}, which is what the component is called and not what it does${pictured > 1 ? `; ${list.length} controls with different icons share this name` : ''}; name the action`, field || list.length > 1 ? 'fail' : 'review');
   }
 
   // A widget role on something that cannot be focused, inside the thing that can.
   for (const el of $$('[role=button], [role=checkbox], [role=switch], [role=link]')) {
     if (late()) break;
     if (el.tabIndex >= 0 || el.hasAttribute('tabindex') || el.hasAttribute('aria-disabled') || !shown(el) || el.matches('a[href], button, input, summary') || el.isContentEditable) continue;
-    const outer = el.parentElement.closest('a[href], button, label');
-    const native = !outer || outer.localName === 'label' ? $$('input[type=checkbox], input[type=radio]', outer ?? el.parentElement).find((i) => shown(i)) : null;
+    const outer = k.closestTo(k.parentOf(el), 'a[href], button, label');
+    const native = !outer || outer.localName === 'label' ? $$('input[type=checkbox], input[type=radio]', outer ?? k.parentOf(el)).find((i) => shown(i)) : null;
     if (outer && outer.localName !== 'label') pile(`inner ${role(el)} ${outer.localName}`, '4.1.2', el, `says it is a ${role(el)} but is only a part of the ${outer.localName === 'a' ? 'link' : 'button'} ${quote(name(outer), 40)} and cannot be focused, so a screen reader announces a control that is not there; remove the role`);
     else if (native && /checkbox|switch/.test(role(el))) pile(`second ${role(el)}`, '4.1.2', el, `is a second ${role(el)} beside the real one, named ${quote(name(el), 30)}, that cannot be focused; hide the drawn box with aria-hidden="true" and drop its role`);
   }
@@ -371,7 +337,7 @@ const ALONGSIDE = { // may stand next to them in such a name
   nl: 'de het naar van menu inhoud pagina afbeelding dia winkelwagen meer minder alle account taal venster navigatie',
   cs: 'do na menu obsah stránka obrázek snímek košík více méně vše účet jazyk okno', sv: 'till meny innehåll sida bild varukorg mer mindre alla konto språk fönster', uk: 'до меню вміст сторінка кошик більше',
 };
-const LANGUAGES = 'en de fr es it pt pl nl cs sk sv da nb no fi et lv lt hu ro bg el ru uk be sr hr bs sl mk sq tr ar he fa ur hi bn ta th vi id ms zh ja ko ca gl eu oc br cy ga gd is mt lb hy ka az kk ky uz mn sw af'.split(' ');
+const LANGUAGES = 'en de fr es it pt pl nl cs sk sv da nb no fi et lv lt hu ro bg el ru uk be sr hr bs sl mk sq tr ar he fa ur hi bn ta th vi ms zh ja ko ca gl eu oc br cy ga gd is mt lb hy ka az kk ky uz mn sw af'.split(' '); // not id: Indonesia is the country too
 const LANGUAGE_ARGS = [CONTROL_WORDS, ALONGSIDE, LANGUAGES];
 
 function otherLanguage(k, [core, along, codes]) {
@@ -416,37 +382,10 @@ function otherLanguage(k, [core, along, codes]) {
   report();
 }
 
-// ---------------------------------------------------------------- The user's own data
-
-function ownData(k) {
-  const { $$, shown, name, clean, words, targets, TYPED, pile, report, quote } = k;
-  const ASKS = [
-    ['email', /(^|\s)(e ?mail\p{L}*|correo electrónico|courriel)(\s|$)/u, 7],
-    ['tel', /(^|\s)((mobile|cell|tele)? ?phone( number)?|telefon\p{L}*|telefoon\p{L}*|téléphone|teléfono|telefono|handynummer|numer komórki|mobile number)(\s|$)/u, 6],
-    ['given-name', /^(your |twoje |ihr )?(first name|given name|forename|imię|vorname|prénom|nombre|nome|voornaam)$/u, 4],
-    ['family-name', /^(your |twoje |ihr )?(last name|surname|family name|nazwisko|nachname|nom de famille|apellidos?|cognome|achternaam)$/u, 4],
-    ['name', /^(your |twoje |ihr )?(full name|name and surname|imię i nazwisko|vor und nachname|nom complet|nombre completo|nome e cognome)$/u, 5],
-    ['postal-code', /^(your |twój )?(post ?code|postal code|zip( code)?|kod pocztowy|plz|postleitzahl|code postal|código postal)$/u, 4],
-  ];
-  const ANOTHER = /friend|recipient|colleague|gift|invit|refer|company|business|search|find|filter|track|order number|znajom|przyjaci|odbiorc|obdarow|firm|szuka|empfänger|freund|suche|destinataire|\bami\b|amig|destinatari|recherch|busca|cerca/iu;
-  const both = /\b(or|lub|albo|oder|ou|o|of)\b|\/|username|user name|login|nazwa użytkownika|benutzername/iu;
-  for (const el of $$(TYPED)) {
-    if (!shown(el) || el.disabled || el.readOnly || el.closest('[role=search]') || el.type === 'search') continue;
-    const said = clean(name(el) || el.placeholder), text = words(said.replace(/\([^)]*\)/g, '')).filter((w) => !/^(wpisz|podaj|enter|type|please|required|wymagane|twój|swój|adres|address|adresse|indirizzo|dirección)$/.test(w)).join(' ').replace(/\be mail/g, 'email');
-    const [token] = ASKS.find(([, asks, max]) => asks.test(text) && words(said).length <= max) ?? [];
-    const own = (el.getAttribute('autocomplete') ?? '').trim().toLowerCase() || (el.form?.getAttribute('autocomplete') ?? '').trim().toLowerCase();
-    if (!token || (own && !/^(on|off|none|no|false|true|nope|new|disabled)$/.test(own))) continue;
-    const around = `${said} ${targets(el, 'aria-describedby').map((t) => t.textContent).join(' ')} ${el.id} ${el.getAttribute('name')} ${el.form?.getAttribute('action') ?? ''} ${clean(el.closest('fieldset')?.querySelector('legend')?.textContent)}`;
-    if (ANOTHER.test(around)) continue;
-    pile(`${token} ${el.id || el.name}`, '1.3.5', el, `asks for the visitor's own ${{ tel: 'phone number', 'given-name': 'first name', 'family-name': 'last name', 'postal-code': 'postcode' }[token] ?? token} (${quote(said, 40)}), but autocomplete is ${own ? quote(own) : 'missing'}, so browsers and helper tools cannot fill it in or show its purpose; set autocomplete="${token}"`, both.test(said) ? 'review' : 'fail');
-  }
-  report();
-}
-
 // ---------------------------------------------------------------- Shown words the patch's label-in-name rule cannot see
 
 function shownNames(k) {
-  const { $$, shown, name, clean, words, painted, role, pile, report, quote, component, told, seen } = k;
+  const { $$, shown, name, clean, words, painted, role, pile, report, quote, component, seen } = k;
   for (const el of $$('[role=switch], [role=checkbox], input[type=checkbox][aria-label], input[type=checkbox][aria-labelledby]')) {
     if (!shown(el) || el.labels?.length || clean(el.innerText) || el.closest('table, [role=grid], label')) continue;
     let row = el.parentElement;
@@ -463,29 +402,6 @@ function shownNames(k) {
     if (lost?.length && lost.length === words(img.alt).filter((w) => w.length > 2).length && !own.some((w) => words(img.alt).join('').includes(w))) pile(`picture ${component(el)}`, '2.5.3', el, `shows a picture described as ${quote(img.alt)} but is named ${quote(name(el))}; if the picture is of those words, the name must contain them`, 'review');
   }
   report(5);
-}
-
-// ---------------------------------------------------------------- Vague links
-
-function vagueLinks(k) {
-  const { $$, shown, name, clean, words, role, pile, report, quote, plain, targets } = k;
-  const HOME = /^(home|homepage|home page|start|startseite|inicio|início|accueil|strona główna|домашня)$/;
-  const VAGUE = /^(infórmate|más información|saber más|consultar|consulta|acceder|entrar|ver|ver más|leer más|descubre|descubre más|descúbrelo|read more|learn more|more|more info|more information|find out more|discover|discover more|explore|explore now|see more|see all|view all|shop now|get started|details|open|go|here|click here|sprawdź|sprawdź szczegóły|zobacz|zobacz więcej|więcej|dowiedz się więcej|czytaj więcej|czytaj dalej|przejdź|poznaj szczegóły|szczegóły|mehr|mehr erfahren|mehr infos|jetzt entdecken|entdecken|details ansehen|en savoir plus|découvrir|voir|voir plus|je découvre|scopri|scopri di più|leggi di più|vai|serwis zewnętrzny|external (link|site|website)|link)$/;
-  const stems = (text) => words(text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l')).filter((w) => w.length > 3 && !/\d/.test(w)).map((w) => w.slice(0, 4));
-  for (const el of $$('a[href]')) {
-    if (role(el) !== 'link' || !/^https?:$/.test(el.protocol) || !shown(el) || el.closest('nav, [role=navigation], [class*=breadcrumb i]')) continue;
-    const text = plain(name(el)), home = HOME.test(text);
-    if (!home && !VAGUE.test(text)) continue;
-    const path = decodeURIComponent(el.pathname.replace(/%(?![0-9a-f]{2})/gi, '')).split('/').filter(Boolean), last = path.at(-1) ?? '';
-    if (home ? /^([a-z]{2}([-_][a-z]{2})?|index.*|home.*|start.*|inicio.*)?$/i.test(last) : false) continue;
-    const goes = stems(`${el.host === location.host ? '' : el.host.split('.').slice(-2)[0]} ${last.replace(/\.\w+$/, '')}`);
-    if (!goes.length || goes.some((s) => stems(text).includes(s))) continue;
-    const around = el.closest('li, p, td, dd, h1, h2, h3, h4, h5, h6, [role=listitem]');
-    const context = [...targets(el, 'aria-describedby').map((t) => t.textContent), el.title, around?.textContent].join(' ');
-    if (words(context).length > words(text).length + 1) continue;
-    pile(home ? el.href : `vague ${text}`, '2.4.4', el, `says only ${quote(name(el))}, but goes to ${quote(el.host === location.host ? el.pathname : el.host + el.pathname, 90)}; name the destination in the link`, 'review');
-  }
-  report(6);
 }
 
 // ---------------------------------------------------------------- Pictures of words with an empty alt
@@ -616,11 +532,9 @@ const readers = [
   reading('looks-like-heading', '1.3.1', headings),
   reading('silent-picture', '1.1.1', silentPictures),
   reading('picture-twins', '1.1.1, 2.4.4', pictureTwins),
-  reading('code-name', '4.1.2, 1.1.1, 2.4.6', codeNames),
+  reading('code-name', '4.1.2, 1.1.1', codeNames),
   reading('other-language', '3.1.2', otherLanguage, LANGUAGE_ARGS),
-  reading('own-data', '1.3.5', ownData),
   reading('shown-name', '2.5.3', shownNames),
-  reading('vague-link', '2.4.4', vagueLinks),
   { id: 'picture-text', wcag: '1.1.1, 1.4.5', mutates: false, run: pictureText },
 ];
 

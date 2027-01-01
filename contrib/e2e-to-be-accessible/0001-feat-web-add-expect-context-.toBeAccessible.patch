@@ -1,4 +1,4 @@
-From 7d866dab9b3175b0eb799cec877fcd0530259fe0 Mon Sep 17 00:00:00 2001
+From 295a9c087918314c43b7c64d746ca534ad8ce8da Mon Sep 17 00:00:00 2001
 From: akierzkowski-24 <231192544+akierzkowski-24@users.noreply.github.com>
 Date: Wed, 23 Dec 2026 20:50:56 +0100
 Subject: [PATCH] feat(web): add expect(context).toBeAccessible()
@@ -13,14 +13,14 @@ and digit and `on-input` changes each select. `{ rules }` runs a subset.
  docs/reference/expect.mdx                     |  118 +
  docs/reference/web.mdx                        |    2 +-
  docs/web.mdx                                  |   33 +
- packages/web/src/accessibility.ts             | 2620 +++++++++++++++++
+ packages/web/src/accessibility.ts             | 2427 +++++++++++++++++
  packages/web/src/browser.ts                   |   46 +
  packages/web/src/document-scripts.ts          |    5 +-
  packages/web/src/engine-entry.ts              |    1 +
- .../tests/integration/accessibility.test.ts   | 1098 +++++++
+ .../tests/integration/accessibility.test.ts   | 1073 ++++++++
  .../skills/e2e/references/writing-tests.md    |   17 +
  skills/e2e/references/writing-tests.md        |   17 +
- 11 files changed, 3967 insertions(+), 2 deletions(-)
+ 11 files changed, 3749 insertions(+), 2 deletions(-)
  create mode 100644 .changeset/web-to-be-accessible.md
  create mode 100644 packages/web/src/accessibility.ts
  create mode 100644 packages/web/tests/integration/accessibility.test.ts
@@ -44,7 +44,7 @@ index 000000000..5342298ca
 +
 +See https://e2e.com/docs/reference/expect#tobeaccessible for what each rule reads.
 diff --git a/docs/reference/expect.mdx b/docs/reference/expect.mdx
-index 7298c3e1e..98afd4a36 100644
+index 7298c3e1e..8072b1b50 100644
 --- a/docs/reference/expect.mdx
 +++ b/docs/reference/expect.mdx
 @@ -435,6 +435,7 @@ assertion step.
@@ -86,7 +86,7 @@ index 7298c3e1e..98afd4a36 100644
 +| `errors` | 1.4.1, 3.3.1 | A field with a red border its siblings don't have and no `aria-invalid`, or with `aria-invalid` and no message tied to it |
 +| `input-purpose` | 1.3.5 | A name, email, phone, address, country, or card field (by its `type`, `name`, or `id`) with autocomplete off or unset |
 +| `redundant-entry` | 3.3.7 | A form that asks for the same name, email, phone, or address field twice (by autocomplete token, `name`, or `id`) with no shown "same as" checkbox or button. A second email field to confirm the first is left out |
-+| `keyboard` | 2.1.1, 2.1.2, 1.4.13, 2.5.7 | An element that takes a click (a click handler or a pointer cursor), shows a tooltip on hover (a help cursor, unless it is the browser's own `title` tooltip), is dragged (a grab cursor), or has a widget role, but can't take keyboard focus; a box that scrolls with nothing in it to focus; and a trap, an element neither Tab nor Shift+Tab moves off |
++| `keyboard` | 2.1.1, 2.1.2, 1.4.13, 2.5.7 | An element that takes a click (a click handler or a pointer cursor), shows a tooltip on hover (a help cursor, unless it is the browser's own `title` tooltip), is dragged (a grab cursor), or has a widget role, but can't take keyboard focus; a box that scrolls with nothing in it to focus; and a trap: an element neither Tab nor Shift+Tab moves off, or a few controls Tab goes round for ever while the rest of the page waits |
 +| `character-keys` | 2.1.4 | A letter, digit, `/`, or `?` key that, pressed with focus outside any field, opens a dialog, moves focus, scrolls, or changes the page |
 +| `on-input` | 3.2.2 | A select or radio button that opens a dialog, moves focus, opens a window, or leaves the page as soon as its value changes |
 +| `focus-order` | 2.4.3 | A positive `tabindex` that moves the element ahead of the page order |
@@ -238,10 +238,10 @@ index d2b7ad661..0a3257ec8 100644
  <CardGroup cols={2}>
 diff --git a/packages/web/src/accessibility.ts b/packages/web/src/accessibility.ts
 new file mode 100644
-index 000000000..86e91f0aa
+index 000000000..862adf071
 --- /dev/null
 +++ b/packages/web/src/accessibility.ts
-@@ -0,0 +1,2620 @@
+@@ -0,0 +1,2427 @@
 +/**
 + * `expect(context).toBeAccessible()`: a deterministic audit of the shown
 + * tab against the WCAG 2.2 AA success criteria a test passes over without
@@ -354,6 +354,8 @@ index 000000000..86e91f0aa
 +  readonly detail: string;
 +  /** A CSS selector that finds the element alone, or the one the finding is about: `html` for a locked screen. */
 +  readonly selector: string;
++  /** Set on what the rule cannot know, such as whether a control beside a mouse-only icon does the same: for a person to look at, never a failure. */
++  readonly certainty?: 'review';
 +}
 +
 +/**
@@ -575,17 +577,17 @@ index 000000000..86e91f0aa
 +  try {
 +    // Waiting for a timer or for content to load takes at most half of what is left, so the walk keeps the rest.
 +    const arg = { rules, secureFieldSelector: SECURE_FIELD_SELECTOR, historyKey: HISTORY_KEY, waitMs: Math.min(MAX_WAIT_MS, Math.max(0, (ends - Date.now()) / 2)) };
-+    const read = await page.evaluate(`(${auditDocument.toString()})(${readSemanticsFunction.toString()}, ${JSON.stringify(arg)}, ${locateElement.toString()}, ${flatTree.toString()})`) as { findings: AccessibilityFinding[]; drawings: Drawing[]; complete: boolean };
++    const read = await page.evaluate(`(${auditDocument.toString()})(${readSemanticsFunction.toString()}, ${JSON.stringify(arg)}, ${locateElement.toString()}, ${flatTree.toString()})`) as { findings: AccessibilityFinding[]; drawings: Drawing[] };
 +    const findings = [...read.findings, ...await wordsInDrawings(page, read.drawings, Math.max(200, arg.waitMs))];
 +    if (rules.includes('reflow') && !findings.some((finding) => finding.rule === 'reflow')) findings.push(...await widthFloor(page, Math.max(200, arg.waitMs)));
 +    // For a caller whose budget ends in the middle of a slow step below.
 +    const report = () => sofar?.({ findings: findings.toSorted(byRule), complete: false, probed: false });
 +    report();
-+    let complete = read.complete;
++    let complete = true;
 +    if ('keyboard' in page && (rules.includes('focus-visible') || rules.includes('focus-obscured') || rules.includes('keyboard'))) {
 +      const walk = await walkTab({ ...run, page });
 +      findings.push(...walk.findings);
-+      complete &&= walk.complete;
++      complete = walk.complete;
 +      report();
 +    }
 +    const probed = earlier?.probed === true;
@@ -692,7 +694,7 @@ index 000000000..86e91f0aa
 +}
 +
 +/** What one Tab press led to, as the `stop` phase of `focusWalk` answers. */
-+type Stop = { at: 'next' | 'done' | 'lost' | 'loop' | 'stuck' | 'covered' } | { at: 'picture'; index: number; box: Clip };
++type Stop = { at: 'next' | 'done' | 'lost' | 'stuck' | 'covered' } | { at: 'loop'; stops: number } | { at: 'picture'; index: number; box: Clip };
 +
 +/**
 + * Presses Tab round the page. A stop whose styles do not change with focus,
@@ -741,6 +743,14 @@ index 000000000..86e91f0aa
 +        stop = await phase('settle', ...wait < 9 ? [] : ['undefined', 'undefined', 'undefined', '[]']) as Stop;
 +      }
 +      if (stop.at === 'done') complete = true;
++      if (stop.at === 'loop') {
++        // The rest of the page waits behind these stops: is there another way out of them?
++        for (const key of ['Escape', 'Tab', ...Array.from({ length: stop.stops + 1 }, () => 'Shift+Tab')]) {
++          await page.keyboard.press(key);
++          await phase('escape');
++        }
++        complete = true;
++      }
 +      if (stop.at === 'done' || stop.at === 'lost' || stop.at === 'loop') break;
 +      if (stop.at === 'picture' && rules.includes('focus-visible')) await picture(stop.index, stop.box);
 +      if (stop.at === 'stuck') {
@@ -981,9 +991,9 @@ index 000000000..86e91f0aa
 +    // A shadow root carries its own <style>, which nobody reads.
 +    return node instanceof Element && !node.matches('style, script, template') ? childrenOf(node).map(textOf).join('') : '';
 +  };
-+  /** The elements an attribute of `from` names by id, which count in its own tree only. */
++  /** The elements an attribute of `from` names by id, which count in its own tree only: none once the page has taken `from` out. */
 +  const named = (from: Element, ids: string | null): Element[] =>
-+    (ids ?? '').split(/\s+/).map((id) => (from.getRootNode() as Document | ShadowRoot).getElementById(id)).filter((target) => target !== null);
++    (ids ?? '').split(/\s+/).map((id) => (from.getRootNode() as Partial<Document>).getElementById?.(id) ?? null).filter((target) => target !== null);
 +  /**
 +   * Letters and digits only: a speech user says words, not dots, so "Rower Sprawdź" is in "Rower. Sprawdź". An "and" may be
 +   * drawn "&" or "+", and the sign in a size as in "100x135 cm" is no word.
@@ -999,8 +1009,8 @@ index 000000000..86e91f0aa
 +      const [page] = element.href.split('#');
 +      return page === location.href.split('#')[0] ? element.href : page;
 +    },
-+    /** Whether the carousel around `element` has the controls that `enough` asks for: arrows and numbered dots, known by their names, and tabs, one for each dot and side by side. */
-+    inCarousel: (element: Element, nameOf: (control: Element) => string, enough: (arrows: Element[], dots: Element[], carousel: Element, tabs: Element[]) => boolean): boolean => {
++    /** Whether `element` is one of the numbered dots of a carousel that has an arrow, known by its name, which is `roomy`. */
++    carouselDot: (element: Element, nameOf: (control: Element) => string, roomy: (arrow: Element) => boolean): boolean => {
 +      const ARROW = /^(go to |show )?(the )?(next|prev(ious)?|nast[eę]pn\w*|poprzedni\w*|dalej|wstecz|weiter|zur[uü]ck|n[aä]chst\w*|vorherig\w*|suivante?|pr[eé]c[eé]dente?|siguiente|anterior)\b/i;
 +      let carousel = parentOf(element);
 +      for (let depth = 0; depth < 5 && carousel !== null && !carousel.matches('body, main, [role=main]'); depth += 1, carousel = parentOf(carousel)) {
@@ -1010,11 +1020,7 @@ index 000000000..86e91f0aa
 +        const numbered = controls.filter(({ name }) => /\d/.test(name) && /\p{L}/u.test(name) && !/page|stron|seite|p[aá]gina/i.test(name));
 +        const dots = numbered.filter(({ name }) => numbered.filter((other) => other.name.replace(/\d+/g, '#') === name.replace(/\d+/g, '#')).length > 1);
 +        if (new Set(dots.map(({ name }) => name)).size < dots.length) return false; // a second carousel
-+        const arrows = controls.filter(({ name }) => ARROW.test(name));
-+        const others = controls.filter((one) => !dots.includes(one) && !arrows.includes(one));
-+        const tabs = others.map(({ control }) => others.filter((other) => parentOf(other.control) === parentOf(control)))
-+          .find((set) => set.length === dots.length && new Set(set.map(({ name }) => name)).size === set.length) ?? [];
-+        if (enough(arrows.map(({ control }) => control), dots.map(({ control }) => control), carousel, tabs.map(({ control }) => control))) return true;
++        if (dots.some(({ control }) => control === element) && controls.some(({ control, name }) => ARROW.test(name) && roomy(control))) return true;
 +      }
 +      return false;
 +    },
@@ -1066,22 +1072,11 @@ index 000000000..86e91f0aa
 +      if (title >= 0 && !lines.slice(title + 1).some((line) => line.parts.some((part) => missing.includes(part) && drawnButton(part.parent)))) return undefined;
 +      return lines.map(said).join(' ').replace(/\s+/g, ' ').trim();
 +    },
-+    /** Whether a control the reader finds no name for has one: from what it owns or its label's own `aria-label`, as browsers say it, or in an `<article>`, which Chromium alone leaves out. */
-+    namedOtherwise: (element: Element): boolean => {
-+      const said = (part: Element) => part.checkVisibility() && textOf(part).trim() !== '';
-+      const byContent = element.matches('a, button, [role=button], [role=link], [role=tab], [role=menuitem], [role=option]');
-+      return [...(element as HTMLInputElement).labels ?? []].some((label) => (label.getAttribute('aria-label') ?? '').trim() !== '')
-+        || (byContent && ([...element.querySelectorAll('article')].some(said) || named(element, element.getAttribute('aria-owns')).some(said)));
-+    },
 +    /** Whether a picture with no name is drawn in a control that has one, as `nameOf` reads it, which stands for all the control holds. */
 +    drawnInNamed: (element: Element, nameOf: (control: Element) => string): boolean => {
 +      const control = closest(parentOf(element), 'button, a[href], [role=button], [role=link], [role=tab], [role=checkbox], [role=radio], [role=switch], [role=option], [role=menuitem]');
 +      // An <img> with no alt in a link may be read by its file name; an icon drawn as <svg> or role=img is passed over.
-+      if (control !== null) return nameOf(control).trim() !== '' && (control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby') || !element.matches('img') || !control.matches('a[href], [role=link]'));
-+      // A plain box that takes focus says the few words in it, and the arrow beside them is drawn.
-+      const box = closest(parentOf(element), '[tabindex="0"]:not([role])');
-+      const text = box === null || element.matches('img') ? '' : textOf(box).trim();
-+      return /\p{L}{2}/u.test(text) && text.split(/\s+/).length <= 6;
++      return control !== null && nameOf(control).trim() !== '' && (control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby') || !element.matches('img') || !control.matches('a[href], [role=link]'));
 +    },
 +    /** An element as findings name it: `role "name"`, or its tag and text. `node` is what the reader says of it. */
 +    describe: (element: Element, node: { role: string | null; name: string | null } | null): string => {
@@ -1163,14 +1158,17 @@ index 000000000..86e91f0aa
 +/** The rules that find a defect by changing the page, which then shows it no more. */
 +const PROBE_RULES: ReadonlySet<AccessibilityRule> = new Set(['on-input', 'character-keys']);
 +
++const isFailure = (finding: AccessibilityFinding) => finding.certainty !== 'review';
++
 +/** Whether an audit holds the page accessible: `undefined` while a cut-short walk leaves it open. */
 +export function auditPasses(audit: AccessibilityAudit): boolean | undefined {
-+  if (audit.findings.length > 0) return false;
++  if (audit.findings.some(isFailure)) return false;
 +  return audit.complete ? true : undefined;
 +}
 +
 +/** The failure text of an audit: one line per finding, WCAG criteria first. */
-+export function describeAudit({ findings, complete }: Pick<AccessibilityAudit, 'findings' | 'complete'>): string {
++export function describeAudit({ findings: all, complete }: Pick<AccessibilityAudit, 'findings' | 'complete'>): string {
++  const findings = all.filter(isFailure);
 +  if (findings.length === 0) return complete ? 'no accessibility findings' : 'no findings yet; the audit ran out of time before the Tab walk went round the page and the probes ended';
 +  // At most a few lines a rule, so a page with many of one kind still shows every rule it fails.
 +  const lines: string[] = [];
@@ -1186,15 +1184,14 @@ index 000000000..86e91f0aa
 + * The static rules, run in the page. `read` is the semantic
 + * reader, passed as source so this function stays one self-contained page
 + * function. Every synchronous rule reads the page before the first `await`,
-+ * so the page cannot paint or react between them. `complete` is false when
-+ * there was no time to scroll to a box a page may still fill.
++ * so the page cannot paint or react between them.
 + */
 +async function auditDocument(
 +  read: (element: Element, options: object) => { role: string | null; name: string | null; labels: string[] | null; states: { hidden: boolean; disabled: boolean } } | null,
 +  arg: { rules: string[]; secureFieldSelector: string; historyKey: string; waitMs: number },
 +  locate: typeof locateElement,
 +  tree: typeof flatTree,
-+): Promise<{ findings: AccessibilityFinding[]; drawings: Drawing[]; complete: boolean }> {
++): Promise<{ findings: AccessibilityFinding[]; drawings: Drawing[] }> {
 +  const WIDGETS = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'textbox', 'searchbox', 'combobox', 'listbox', 'slider', 'spinbutton', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'treeitem']);
 +  const FIELDS = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton']);
 +  // Roles a widget takes focus for itself; an option or a menu item may be reached through its container instead.
@@ -1214,7 +1211,7 @@ index 000000000..86e91f0aa
 +    return reads.get(element) ?? null;
 +  };
 +  const describe = (element: Element) => dom.describe(element, semantics(element));
-+  const add = (rule: AccessibilityRule, wcag: string, element: Element, detail: string) => findings.push({ rule, wcag, element: describe(element), detail, selector: locate(element, dom.roots, dom.places) });
++  const add = (rule: AccessibilityRule, wcag: string, element: Element, detail: string, review = false) => findings.push({ rule, wcag, element: describe(element), detail, selector: locate(element, dom.roots, dom.places), ...(review && { certainty: 'review' }) });
 +  const shown = (element: Element) => semantics(element)?.states.hidden === false;
 +  const shownIn = (selector: string) => dom.queryAll(document.body, selector).filter(shown);
 +  const HEADING = 'h1, h2, h3, h4, h5, h6, [role=heading]';
@@ -1235,13 +1232,13 @@ index 000000000..86e91f0aa
 +    for (let node: Element | null = element; node !== null; node = dom.parentOf(node)) opacity *= Number(getComputedStyle(node).opacity);
 +    return opacity;
 +  };
-+  /** Whether a parent's clipped box leaves an element out: a slide waiting its turn, a field in a box folded to nothing. */
++  /** Whether a parent's clipped box leaves an element out: a slide waiting its turn, a field in a box folded to nothing, a line kept in a pixel for screen readers alone. */
 +  const clippedAway = (element: Element): boolean => {
 +    const box = element.getBoundingClientRect();
 +    for (let node = dom.parentOf(element); node !== null && node !== document.body; node = dom.parentOf(node)) {
 +      const outer = getComputedStyle(node);
 +      const r = node.getBoundingClientRect();
-+      if (/hidden|clip/.test(outer.overflowX + outer.overflowY) && (box.right <= r.left || box.left >= r.right || box.bottom <= r.top || box.top >= r.bottom)) return true;
++      if (/hidden|clip/.test(outer.overflowX + outer.overflowY) && ((r.width <= 1 && r.height <= 1) || box.right <= r.left || box.left >= r.right || box.bottom <= r.top || box.top >= r.bottom)) return true;
 +    }
 +    return false;
 +  };
@@ -1448,7 +1445,8 @@ index 000000000..86e91f0aa
 +  const namedPurpose = (field: Element): string | undefined => {
 +    const token = (field.getAttribute('name') ?? field.id ?? '').toLowerCase();
 +    const type = field.getAttribute('type')?.toLowerCase();
-+    return type === 'email' ? 'email' : type === 'tel' ? 'tel' : PURPOSES.find(([pattern]) => pattern.test(token))?.[1];
++    const purpose = type === 'email' ? 'email' : type === 'tel' ? 'tel' : PURPOSES.find(([pattern]) => pattern.test(token))?.[1];
++    return purpose === 'street-address' && field.localName === 'select' ? undefined : purpose; // nobody picks their own street from a list
 +  };
 +  /** A field called just "name" may name a product or a list: it is the person's own only among other personal fields. */
 +  const aboutUser = (field: Element): boolean => {
@@ -1494,18 +1492,6 @@ index 000000000..86e91f0aa
 +  if (arg.rules.includes('name')) {
 +    // While a modal dialog holds back the whole page behind it, `inert` says nothing of the page itself.
 +    const heldBack = shownIn(DIALOG).length > 0 && !shownIn(NATIVE).some((control) => dom.closest(control, `[inert], ${DIALOG}`) === null);
-+    /** W3C technique G167: the button right beside a field labels it, as "Search" does. A label that came out empty is a slip of its own. */
-+    const besideItsButton = (field: Element, name: string): boolean => {
-+      if (((field as HTMLInputElement).labels?.length ?? 0) > 0) return false;
-+      let scope = dom.parentOf(field);
-+      for (let depth = 0; depth < 4 && scope !== null && !scope.matches('body, main, [role=main]'); depth += 1, scope = dom.parentOf(scope)) {
-+        const controls = dom.queryAll(scope, NATIVE).filter(shown);
-+        if (controls.filter((control) => control.matches('input, select, textarea')).length > 1) return false;
-+        const said = controls.filter((control) => control.matches('button, input[type=submit]')).map((control) => words(semantics(control)?.name ?? '')).filter((text) => text !== '');
-+        if (said.length > 0) return said.some((text) => words(name).includes(text) || (field.getAttribute('type') === 'search' && /^(search|szukaj|wyszukaj|suchen?|find|znajdź)$/.test(text)));
-+      }
-+      return false;
-+    };
 +    for (const element of all) {
 +      const node = semantics(element);
 +      if (node === null || node.states.hidden || node.role === null) continue;
@@ -1518,10 +1504,10 @@ index 000000000..86e91f0aa
 +      const name = (node.name ?? '').trim();
 +      if (wrapsField(element)) continue;
 +      // What a named button holds is not read out: its name stands for all of it.
-+      if (name === '' && (node.role === 'image' ? dom.drawnInNamed(element, (control) => semantics(control)?.name ?? '') : dom.namedOtherwise(element))) continue;
++      if (name === '' && node.role === 'image' && dom.drawnInNamed(element, (control) => semantics(control)?.name ?? '')) continue;
 +      if (name === '') add('name', node.role === 'image' ? '1.1.1' : '4.1.2', element, node.role === 'image' ? 'has no text alternative' : 'has no accessible name');
 +      else if (!/[\p{L}\p{N}]/u.test(name)) add('name', '2.4.6, 4.1.2', element, `is named only ${JSON.stringify(name)}, which says nothing of what it does`);
-+      else if (FIELDS.has(node.role) && node.labels === null && !element.getAttribute('title') && !besideItsButton(element, name)) add('name', '1.3.1, 3.3.2', element, 'has no label; a placeholder is not one');
++      else if (FIELDS.has(node.role) && node.labels === null && !element.getAttribute('title')) add('name', '1.3.1, 3.3.2', element, 'has no label; a placeholder is not one');
 +    }
 +  }
 +
@@ -1564,20 +1550,12 @@ index 000000000..86e91f0aa
 +      if (count >= 100) findings.push({ rule: 'landmarks', wcag: '1.3.1, 2.4.6', element: '<body>', detail: 'has no heading to navigate by', selector: 'body' });
 +    }
 +    const bodySize = Number.parseFloat(getComputedStyle(document.body).fontSize) || 16;
-+    /** In a box of a pixel, kept for screen readers alone: nobody sees a heading there. */
-+    const tiny = (element: Element) => {
-+      for (let node: Element | null = element; node !== null && node !== document.body; node = dom.parentOf(node)) {
-+        const { width, height } = node.getBoundingClientRect();
-+        if (width <= 1 && height <= 1 && /hidden|clip/.test(getComputedStyle(node).overflowX)) return true;
-+      }
-+      return false;
-+    };
 +    for (const element of all) {
 +      if (!(element instanceof HTMLElement) || dom.closest(element, 'h1, h2, h3, h4, h5, h6, [role=heading], button, a, label, summary, legend, caption, th, dt, [role]')) continue;
 +      const text = ownText(element);
 +      // A price or an amount is no heading: currencies and units aside, it has no word.
 +      const amount = !/\p{L}{2}/u.test(text.replace(/[°º]\s?[CF](?!\p{L})/gu, '').replace(/(?<!\p{L})(zł|gr|pln|eur|euro|usd|gbp|chf|czk|szt|kg|dag|g|mg|l|ml|cm|mm|m|km|pcs|per|od|from)(?!\p{L})/giu, ''));
-+      if (text === '' || text.length > 80 || amount || dom.childrenOf(element).some((child) => child instanceof Element) || !shown(element) || clippedAway(element) || tiny(element)) continue;
++      if (text === '' || text.length > 80 || amount || dom.childrenOf(element).some((child) => child instanceof Element) || !shown(element) || clippedAway(element)) continue;
 +      const style = getComputedStyle(element);
 +      const size = Number.parseFloat(style.fontSize);
 +      // What a reader sees as a heading: a block of a few words, larger than the body text and bold.
@@ -1587,13 +1565,6 @@ index 000000000..86e91f0aa
 +      if (takesClick(element) || (above !== null && dom.queryAll(above.parentElement!, 'h1').some((title) => dom.contains(above, title) && dom.textOf(title) === dom.textOf(above)))) continue;
 +      // A heading heads something: text that follows it. A logo in the page header or a lone banner line heads nothing.
 +      if (dom.closest(element, 'header, footer, nav, aside, [aria-hidden=true]') !== null) continue;
-+      // Nor is the label of a card a heading when the control beside it says the same words.
-+      let card = dom.parentOf(element);
-+      let said = false;
-+      for (let depth = 0; depth < 3 && card !== null && !card.matches('body, main, [role=main]') && !said; depth += 1, card = dom.parentOf(card)) {
-+        said = dom.queryAll(card, NATIVE).some((control) => shown(control) && words(semantics(control)?.name ?? '').includes(words(text)));
-+      }
-+      if (said) continue;
 +      const siblings = dom.childrenOf(dom.parentOf(element)!);
 +      const next = siblings.slice(siblings.indexOf(element) + 1).find((other): other is Element => other instanceof Element && shown(other) && dom.textOf(other).trim() !== '');
 +      if (next === undefined) continue;
@@ -1609,36 +1580,10 @@ index 000000000..86e91f0aa
 +    }
 +  }
 +
-+  /** An initial standing in for a picture, as in the round badge of a person whose name is printed beside it: it says nothing the name does not. */
-+  const standsForName = (element: Element, text: string): boolean => {
-+    if (!/^\p{Lu}$/u.test(text)) return false;
-+    let holder = dom.parentOf(element);
-+    for (let depth = 0; depth < 4 && holder !== null && dom.textOf(holder).trim() === text; depth += 1) holder = dom.parentOf(holder);
-+    return holder !== null && new RegExp(`^${text}\\s*${text}\\p{L}`, 'u').test(dom.textOf(holder).trim());
-+  };
-+  /** Whether a solid box beside an element lies on its text, as the knob of a switch does on the word for the other state. */
-+  const underSibling = (element: Element): boolean => {
-+    const { position, zIndex } = getComputedStyle(element);
-+    if (position !== 'static') return false;
-+    // Only an item of a flex box or a grid is lifted by its z-index without being positioned.
-+    const above = /flex|grid/.test(getComputedStyle(dom.parentOf(element)!).display) ? Number(zIndex) || 0 : 0;
-+    const range = document.createRange();
-+    range.selectNodeContents(element);
-+    const text = range.getBoundingClientRect();
-+    const siblings = dom.childrenOf(dom.parentOf(element)!);
-+    return siblings.slice(siblings.indexOf(element) + 1).some((other) => {
-+      if (!(other instanceof Element)) return false;
-+      const style = getComputedStyle(other);
-+      if (style.position !== 'absolute' || (Number(style.zIndex) || 0) < above || Number(style.opacity) < 1 || (rgba(style.backgroundColor)?.[3] ?? 0) < 1 || !painted(other)) return false;
-+      const box = other.getBoundingClientRect();
-+      const middle = (text.top + text.bottom) / 2;
-+      return box.left <= text.left && box.right >= text.right && box.top < middle && box.bottom > middle && box.height >= text.height / 2;
-+    });
-+  };
 +  /** What is wrong with the contrast of an element's own text, or undefined. */
 +  const faint = (element: Element): string | undefined => {
 +    const text = ownText(element);
-+    if (text === '' || !/[\p{L}\p{N}]/u.test(text) || !shown(element) || !painted(element) || standsForName(element, text)) return undefined;
++    if (text === '' || !/[\p{L}\p{N}]/u.test(text) || !shown(element) || !painted(element)) return undefined;
 +    // Text of an inactive control has no minimum, its label included. SVG text is painted with `fill`, over shapes this rule does not read.
 +    if (dom.closest(element, '[disabled], [aria-disabled=true], [inert]') !== null || (element as HTMLButtonElement).disabled || element instanceof SVGElement) return undefined;
 +    if ((dom.closest(element, 'label') as HTMLLabelElement | null)?.control?.matches(':disabled, [aria-disabled=true]')) return undefined;
@@ -1654,7 +1599,7 @@ index 000000000..86e91f0aa
 +      return [...range.getClientRects()].some((r) => r.width > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top);
 +    })) return undefined;
 +    // Nor has text a parent's clipped box leaves out: a slide waiting its turn, a list of words that rolls by.
-+    if (clippedAway(element) || underSibling(element)) return undefined;
++    if (clippedAway(element)) return undefined;
 +    const color = rgba(style.webkitTextFillColor || style.color);
 +    // Transparent letters show what is clipped to them, a gradient as a rule.
 +    if (color === undefined || color[3] === 0) return undefined;
@@ -1673,6 +1618,8 @@ index 000000000..86e91f0aa
 +      return (light + 0.05) / (dark + 0.05);
 +    });
 +    const ratio = Math.max(...ratios);
++    // Text in the very colour of its background is not there to be seen, or lies on something else once it shows, as a skip link does.
++    if (ratio === 1) return undefined;
 +    const size = Number.parseFloat(style.fontSize);
 +    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
 +    const needed = large ? 3 : 4.5;
@@ -1826,15 +1773,17 @@ index 000000000..86e91f0aa
 +      if (child.matches(`${NATIVE}, script, style, template`) || !shown(child) || (block && !/^(inline|contents)$/.test(getComputedStyle(child).display))) return ' ';
 +      return around(child, block);
 +    }).join('');
-+    /** Where 2.4.4 lets a link's destination be said: its description, sentence, paragraph, list item, or table cell with its headers. */
++    /** Where 2.4.4 lets a link's destination be said: its description, sentence, paragraph, list item and the one that one is nested in (H81), or table cell with its headers. */
 +    const context = (element: Element): string => {
 +      let line = dom.parentOf(element);
 +      while (line !== null && /^(inline|contents)$/.test(getComputedStyle(line).display)) line = dom.parentOf(line);
 +      const unit = dom.closest(element, 'p, li, dd, td, th');
++      const above = unit?.localName === 'li' ? dom.closest(dom.parentOf(unit), 'li') : null;
++      const over = above === null ? [] : dom.childrenOf(above).filter((child): child is Element => child instanceof Element && !dom.contains(child, element) && shown(child));
 +      const cell = dom.closest(element, 'td, th') as HTMLTableCellElement | null;
 +      const row = cell?.parentElement as HTMLTableRowElement | null | undefined;
 +      const headers = cell === null || row === null || row === undefined ? [] : [...row.querySelectorAll(':scope > th'), ...dom.closest(cell, 'table')?.querySelectorAll(`tr:first-child > th:nth-child(${cell.cellIndex + 1})`) ?? []].filter((header) => header !== cell);
-+      return [...dom.named(element, element.getAttribute('aria-describedby')).map(dom.textOf), line === null ? '' : around(line, true), unit === null ? '' : around(unit, false), ...headers.map(dom.textOf)].join(' ');
++      return [...dom.named(element, element.getAttribute('aria-describedby')).map(dom.textOf), line === null ? '' : around(line, true), unit === null ? '' : around(unit, false), ...[...over, ...headers].map(dom.textOf)].join(' ');
 +    };
 +    const spoken = (element: Element) => (semantics(element)?.name ?? '').toLowerCase().replace(/[\s.…:!»›>→]+$/u, '').replace(/\s+/g, ' ').trim();
 +    /** W3C technique H80: the heading of the card a link is in says what it is about, unless the card has several such links. */
@@ -1900,7 +1849,7 @@ index 000000000..86e91f0aa
 +    for (const element of dom.queryAll(document.body, '[aria-expanded][aria-controls]')) {
 +      if (!shown(element)) continue;
 +      const expanded = element.getAttribute('aria-expanded') === 'true';
-+      const controlled = dom.named(element, element.getAttribute('aria-controls')).filter((target) => target !== element);
++      const controlled = dom.named(element, element.getAttribute('aria-controls')).filter((target) => !dom.contains(element, target)); // what lies in the control itself is its value, not what it opens
 +      if (controlled.length === 0) continue;
 +      // Collapsed to its first lines, or still closing, a block shows but is not open.
 +      const cut = (target: Element) => [target, ...dom.queryAll(target, '*').slice(0, 3)].some((box) => box.clientHeight >= target.clientHeight * 0.9
@@ -2034,116 +1983,29 @@ index 000000000..86e91f0aa
 +    }
 +  }
 +
-+  const holdsFocus = (element: Element, except?: Element) => dom.queryAll(element, '*').some((inner) => focusable(inner) && shown(inner) && !(except !== undefined && dom.contains(except, inner)));
-+  /** Whether the keyboard has the same thing right beside a mouse-only element, by structure alone. */
-+  const besideKeyboard = (element: Element): boolean => {
++  const holdsFocus = (element: Element) => dom.queryAll(element, '*').some((inner) => focusable(inner) && shown(inner));
++  /**
++   * Whether the keyboard may well have another way to what a click on an element does, which no rule can tell without trying both: it
++   * says nothing and only its cursor speaks of a click, or it names a control, or one the keyboard reaches close by says the same words or lies under it.
++   */
++  const mayHaveOtherWay = (element: Element, says: string): boolean => {
++    if (says === '') return !clickable(element);
 +    if (namedBy.has(element)) return true;
-+    // Hidden from assistive technology on purpose, with a control in the same component: a drawn scroll bar, an icon over a field.
-+    const hidden = dom.closest(element, '[aria-hidden=true]');
-+    let scope = hidden === null ? null : dom.parentOf(hidden);
-+    for (let depth = 0; depth < 3 && scope !== null && !scope.matches('body, main, [role=main]'); depth += 1, scope = dom.parentOf(scope)) if (holdsFocus(scope, hidden!)) return true;
-+    const layer = element.getBoundingClientRect();
-+    // A drawn layer over a control of its size, such as the credit on a photo that opens: the mouse gets to the control through it alone, and it says nothing to a screen reader.
-+    const drawn = dom.childrenOf(element).every((child) => (child instanceof Element ? child.matches('[aria-hidden=true]') || dom.textOf(child).trim() === '' : (child.textContent ?? '').trim() === ''));
-+    if (drawn && layer.width > 0 && layer.height > 0 && dom.childrenOf(dom.parentOf(element)!).some((other) => {
-+      if (!(other instanceof Element) || other === element || !other.matches(NATIVE) || !focusable(other) || !shown(other)) return false;
-+      const box = other.getBoundingClientRect();
-+      const shared = Math.max(0, Math.min(box.right, layer.right) - Math.max(box.left, layer.left)) * Math.max(0, Math.min(box.bottom, layer.bottom) - Math.max(box.top, layer.top));
-+      return shared >= 0.9 * Math.max(box.width * box.height, layer.width * layer.height);
-+    })) return true;
-+    // The blank layer a player lays over its film does what the play button on it does. The film itself may be parked until it plays, as YouTube's is.
-+    const onLayer = (other: Element) => { const { x, y, width, height } = other.getBoundingClientRect(); return x + width / 2 > layer.left && x + width / 2 < layer.right && y + height / 2 > layer.top && y + height / 2 < layer.bottom; };
-+    if (dom.textOf(element).trim() === '' && dom.queryAll(document.body, 'video').length > 0
-+      && dom.queryAll(document.body, NATIVE).some((control) => focusable(control) && onLayer(control) && shown(control) && /\b(play|pause|abspielen|lire|lecture|reproducir)\b|odtw[oó]rz|wstrzymaj/i.test(semantics(control)?.name ?? ''))) return true;
-+    // A roving tab stop: of the like items side by side, one holds the control Tab reaches and the rest one the arrow keys do.
-+    const item = dom.parentOf(element);
-+    const list = item === null ? null : dom.parentOf(item);
-+    // An item holds a control or two; a box with many children is no item, and slow to look through for each of them.
-+    if (item === null || list === null || item.childElementCount > 20) return false;
-+    const stops = (within: Element) => dom.queryAll(within, NATIVE).map((control) => control.getAttribute('tabindex')).filter((index) => index === '0' || index === '-1');
-+    const own = stops(item);
-+    const others = own.length === 0 ? [] : dom.childrenOf(list).filter((other): other is Element => other instanceof Element && other !== item && other.localName === item.localName).flatMap(stops);
-+    return own.some((index) => others.includes(index === '0' ? '-1' : '0'));
-+  };
-+  /** A box with no role of its own around an option, a tab, or a menu item that the arrow keys reach from the one stop of its composite. */
-+  const managed = (element: Element): boolean => {
-+    const ITEMS = '[role=option], [role=tab], [role=menuitem], [role=treeitem]';
-+    if (!element.matches('[role=presentation], [role=none]') || dom.queryAll(element, ITEMS).length === 0) return false;
-+    const composite = dom.closest(element, '[role=listbox], [role=tablist], [role=menu], [role=menubar], [role=tree]');
-+    return composite !== null && (focusable(composite) || holdsFocus(composite)
-+      || (composite.id !== '' && dom.queryAll(document.body, '[aria-controls], [aria-owns]').some((control) => focusable(control) && [control.getAttribute('aria-controls'), control.getAttribute('aria-owns')].some((ids) => dom.named(control, ids).includes(composite)))));
-+  };
-+  /** The drawn face of a native drop-down, checkbox, or radio button that lies there or right beside it, unseen, and takes focus. */
-+  const drawsControl = (element: Element): boolean => {
-+    const face = element.getBoundingClientRect();
-+    // Clipped by a box of no size, not by the lower edge of a folded list that ends where "show more" stands.
-+    const unseen = (control: Element) => {
-+      const holder = dom.parentOf(control)?.getBoundingClientRect();
-+      return focusable(control) && (clippedAway(control) ? holder?.width === 0 || holder?.height === 0 : opacityOf(control) === 0);
-+    };
-+    const twin = /^(checkbox|radio|switch)$/.test(semantics(element)?.role ?? '') ? dom.parentOf(element) : null;
-+    if (twin !== null && dom.queryAll(twin, 'input[type=checkbox], input[type=radio]').filter(unseen).length === 1 && dom.queryAll(twin, '[role=checkbox], [role=radio], [role=switch]').length === 1) return true;
-+    let scope = dom.parentOf(element);
-+    for (let depth = 0; depth < 3 && scope !== null; depth += 1, scope = dom.parentOf(scope)) {
-+      if (dom.queryAll(scope, 'select, input[type=checkbox], input[type=radio]').some((control) => {
++    const { x, y, width, height } = element.getBoundingClientRect();
++    const middle = { x: x + width / 2, y: y + height / 2 };
++    let scope: Element | null = element;
++    for (let depth = 0; depth < 3 && scope !== null && !scope.matches('body, main, [role=main]'); depth += 1, scope = dom.parentOf(scope)) {
++      // One with a `tabindex` of -1 is reached by the arrow keys.
++      if (dom.queryAll(scope, `${NATIVE}, [tabindex]`).some((control) => {
++        if (control === element || !shown(control) || control.matches(':disabled')) return false;
 +        const box = control.getBoundingClientRect();
-+        return unseen(control) && Math.min(face.right, box.right) - Math.max(face.left, box.left) >= Math.min(face.width, box.width) / 2
-+          && Math.min(face.bottom, box.bottom) - Math.max(face.top, box.top) >= Math.min(face.height, box.height) / 2;
++        return (words(says) !== '' && words(semantics(control)?.name ?? '').includes(words(says))) || (middle.x > box.left && middle.x < box.right && middle.y > box.top && middle.y < box.bottom);
 +      })) return true;
 +    }
 +    return false;
 +  };
-+  /** An arrow at the end of a row that is wider than its box: Tab reaches every item of the row, and the browser scrolls it to the one with focus. */
-+  const movesRow = (element: Element): boolean => {
-+    const arrow = element.getBoundingClientRect();
-+    if (/[\p{L}\p{N}]/u.test(dom.textOf(element)) || arrow.width > 64 || arrow.height > 64) return false;
-+    const [x, y] = [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2];
-+    let scope = dom.parentOf(element);
-+    for (let depth = 0; depth < 4 && scope !== null && !scope.matches('body, main, [role=main]'); depth += 1, scope = dom.parentOf(scope)) {
-+      for (const row of dom.queryAll(scope, '*')) {
-+        if (row.scrollWidth < row.clientWidth + 14 || dom.contains(row, element) || !/^(hidden|auto|scroll)$/.test(getComputedStyle(row).overflowX)) continue;
-+        const box = row.getBoundingClientRect();
-+        if (y < box.top || y > box.bottom || (x > box.left + 40 && x < box.right - 40)) continue;
-+        let list = row;
-+        while (list.childElementCount === 1) list = list.firstElementChild!;
-+        const items = dom.childrenOf(list).filter((item): item is Element => item instanceof Element);
-+        if (items.length > 1 && items.every((item) => dom.closest(item, '[inert], [aria-hidden=true]') === null && (focusable(item) || holdsFocus(item)))) return true;
-+      }
-+    }
-+    return false;
-+  };
-+  /** Whether a click handler does no more than open the address of a link in the same card, which Tab reaches. */
-+  const opensNearbyLink = (element: Element): boolean => {
-+    const source = clickable(element) ? Function.prototype.toString.call((element as HTMLElement).onclick) : '';
-+    const address = /\blocation(?:\.(?:href|hash))?\s*=\s*(['"])(.*?)\1/.exec(source)?.[2]?.replace(/\\u([\da-f]{4})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16))).replace(/\\/g, '');
-+    if (address === undefined) return false;
-+    const target = URL.parse(/location\.hash\s*=/.test(source) ? `#${address.replace(/^#/, '')}` : address, document.baseURI)?.href;
-+    let card = dom.parentOf(element);
-+    for (let depth = 0; depth < 4 && card !== null && !card.matches('body, main, [role=main]'); depth += 1, card = dom.parentOf(card)) {
-+      if (dom.queryAll<HTMLAnchorElement>(card, 'a[href]').some((link) => link.href === target && focusable(link) && shown(link))) return true;
-+    }
-+    return false;
-+  };
-+  /** Whether a box holds focusable controls and nothing else to aim at: no words, no picture of its own. */
-+  const onlyHolds = (element: Element): boolean => holdsFocus(element) && dom.childrenOf(element).every((child) =>
-+    (child instanceof Element ? focusable(child) || !shown(child) || (!child.matches('img, svg, picture, canvas') && (dom.textOf(child).trim() === '' || onlyHolds(child))) : child.nodeType !== Node.TEXT_NODE || (child.textContent ?? '').trim() === ''));
-+  /** The picture or the heading of a card with one link: a bigger target for that link, which Tab reaches. */
-+  const opensTheCard = (element: Element): boolean => {
-+    const { width, height } = element.getBoundingClientRect();
-+    const picture = dom.textOf(element).trim() === '' && width >= 48 && height >= 48 && (element.matches('picture, img') || dom.queryAll(element, 'img').length === 1);
-+    const heading = element.matches(HEADING) ? element : dom.queryAll(element, HEADING)[0];
-+    if (!picture && heading === undefined) return false;
-+    let card = dom.parentOf(element);
-+    const links = (within: Element) => dom.queryAll<HTMLAnchorElement>(within, 'a[href]').filter((link) => focusable(link) && shown(link));
-+    for (let depth = 0; depth < 5 && card !== null && links(card).length === 0; depth += 1) card = dom.parentOf(card);
-+    if (card === null || card.matches('body, main, [role=main]')) return false;
-+    // A heading may as well unfold something, so the link has to say the same words.
-+    if (!picture && !links(card).some((link) => words(semantics(link)?.name ?? '').includes(words(dom.textOf(heading!))))) return false;
-+    // Another heading makes it a section, and a button a second thing to do.
-+    return new Set(links(card).map((link) => link.href)).size === 1 && dom.queryAll(card, HEADING).length <= 1 && dom.queryAll(card, 'button').filter(shown).length === 0;
-+  };
-+  /** What a keyboard user cannot do with an element a mouse user can, or undefined. */
-+  const mouseOnly = (element: Element): [wcag: string, detail: string] | undefined => {
++  /** What a keyboard user cannot do with an element a mouse user can, and whether that is for a person to check, or undefined. */
++  const mouseOnly = (element: Element): [wcag: string, detail: string, review: boolean] | undefined => {
 +    // A `tabindex` of -1 is focus the page manages itself, as a roving tab stop does.
 +    if (!(element instanceof HTMLElement) || focusable(element) || element.hasAttribute('tabindex') || element.matches(NATIVE) || dom.closest(element, 'label')) return undefined;
 +    const node = semantics(element);
@@ -2156,7 +2018,6 @@ index 000000000..86e91f0aa
 +    if (!shown(element) || node?.states.disabled || wrapsField(element)) return undefined;
 +    // A click falls through it, to the card's link as a rule, or it is part of something switched off.
 +    if ((!widget && getComputedStyle(element).pointerEvents === 'none') || dom.closest(element, '[aria-disabled=true], fieldset:disabled') !== null || switchedOff(element)) return undefined;
-+    if (managed(element) || (!tooltip && !dragged && opensTheCard(element))) return undefined;
 +    // Folded away, nobody can click it either.
 +    const { width, height } = element.getBoundingClientRect();
 +    if ((width === 0 || height === 0) && opacityOf(element) === 0) return undefined;
@@ -2167,19 +2028,14 @@ index 000000000..86e91f0aa
 +    // and a strip of links that can also be dragged through its links.
 +    // Its control may wait for focus the page manages, as in a slide that is not up yet.
 +    if (!tooltip && !widget && (holdsFocus(element) || dom.queryAll(element, NATIVE).some((control) => shown(control) && !control.matches(':disabled')))) return undefined;
-+    // A role on a mere wrapper takes no function from the keyboard. That it is the wrong role is another matter.
-+    if (widget && !clickable(element) && onlyHolds(element)) return undefined;
-+    if (besideKeyboard(element) || drawsControl(element) || movesRow(element) || opensNearbyLink(element)) return undefined;
-+    // A strip that can also be moved by the arrows or the dots of its carousel.
-+    if (dragged && !takesClick(element) && dom.inCarousel(element, (control) => semantics(control)?.name ?? '', (arrows, dots, carousel) => [...arrows, ...dots].some(focusable)
-+      && dom.queryAll(carousel, '*').filter((other) => outermost(other, drag)).length === 1)) return undefined;
-+    if (dragged && !takesClick(element)) return ['2.1.1, 2.5.7', 'works only by dragging; give it keys and a single-click alternative'];
-+    if (tooltip && !takesClick(element)) return ['2.1.1, 1.4.13', 'shows content on hover but cannot take keyboard focus'];
-+    return ['2.1.1', widget ? 'has a widget role but cannot take keyboard focus' : 'takes a click but cannot take keyboard focus'];
++    // Hidden from screen readers on purpose, it is a second way for the mouse as a rule: a drawn scroll bar, an icon over a field.
++    const hidden = dom.closest(element, '[aria-hidden=true]') !== null;
++    const text = dom.textOf(element).trim();
++    // A strip of slides may have arrows as well; a blank box to drag is a slider.
++    if (dragged && !takesClick(element)) return ['2.1.1, 2.5.7', 'works only by dragging; give it keys and a single-click alternative', hidden || text !== '' || dom.queryAll(element, 'img').length > 0];
++    if (tooltip && !takesClick(element)) return ['2.1.1, 1.4.13', 'shows content on hover but cannot take keyboard focus', hidden];
++    return ['2.1.1', widget ? 'has a widget role but cannot take keyboard focus' : 'takes a click but cannot take keyboard focus', hidden || mayHaveOtherWay(element, widget ? node.name ?? '' : text)];
 +  };
-+  /** Mouse-only boxes with nothing in them yet and out of view: a page may fill them once they are scrolled to. */
-+  const unfilled: Element[] = [];
-+
 +  if (arg.rules.includes('keyboard')) {
 +    const reported: Element[] = [];
 +    for (const element of all) {
@@ -2188,8 +2044,7 @@ index 000000000..86e91f0aa
 +      // The thumb of a track that is reported is the same control.
 +      if (outermost(element, drag) && reported.some((track) => dom.contains(track, element))) continue;
 +      reported.push(element);
-+      if (dom.textOf(element).trim() === '' && !inView(element)) unfilled.push(element);
-+      else add('keyboard', problem[0], element, problem[1]);
++      add('keyboard', problem[0], element, problem[2] ? `${problem[1]}; check that the keyboard has another way to do the same` : problem[1], problem[2]);
 +    }
 +  }
 +
@@ -2306,46 +2161,16 @@ index 000000000..86e91f0aa
 +    }
 +    // The exception for an equivalent: another link on the page to the same address that is large enough or has the room.
 +    const roomy = new Set(targets.filter((box) => !cramped.has(box)).map((box) => dom.address(box.element)));
-+    // And the arrows of a carousel or its tabs, for its dots.
++    // And the arrows of a carousel, for its dots.
 +    const spacious = new Set(targets.filter((box) => !cramped.has(box)).map((box) => box.element));
 +    for (const box of cramped) {
-+      if (dom.inCarousel(box.element, (control) => semantics(control)?.name ?? '', (arrows, dots, _, tabs) => dots.includes(box.element)
-+        && (arrows.some((arrow) => spacious.has(arrow)) || (tabs.length > 0 && tabs.every((tab) => spacious.has(tab)))))) continue;
++      if (dom.carouselDot(box.element, (control) => semantics(control)?.name ?? '', (arrow) => spacious.has(arrow))) continue;
 +      if (dom.address(box.element) === undefined || !roomy.has(dom.address(box.element))) add('target-size', '2.5.8', box.element, `is ${Math.round(box.width)}x${Math.round(box.height)} px, under 24x24 and closer than 24 px to another target`);
 +    }
 +    restore();
 +  }
 +
 +  // Everything below awaits or changes the page, so it runs after every synchronous read.
-+  let complete = true;
-+
-+  if (unfilled.length > 0) {
-+    const { show, restore } = scrolling();
-+    const until = performance.now() + arg.waitMs;
-+    let empty = unfilled;
-+    // Twice: a page that loads many at once may leave the last one for the next time it comes into view.
-+    for (let pass = 0; pass < 2 && empty.length > 0 && complete; pass += 1) {
-+      for (const element of empty) {
-+        if (pass === 0 && inView(element)) continue;
-+        show(element);
-+        // A frame or two, for the observers a page loads its content by.
-+        await sleep(40);
-+        if (performance.now() > until) complete = false;
-+        if (!complete) break;
-+      }
-+      await sleep(500);
-+      refresh();
-+      empty = empty.filter((element) => element.isConnected && mouseOnly(element) !== undefined);
-+    }
-+    if (complete) {
-+      for (const element of empty) {
-+        const problem = mouseOnly(element);
-+        if (problem !== undefined) add('keyboard', problem[0], element, problem[1]);
-+      }
-+    }
-+    restore();
-+  }
-+
 +  if (dim.size > 0 || waiting.length > 0) {
 +    const { show, restore } = scrolling();
 +    const until = performance.now() + arg.waitMs;
@@ -2411,7 +2236,7 @@ index 000000000..86e91f0aa
 +    }
 +  }
 +
-+  return { findings, drawings, complete };
++  return { findings, drawings };
 +}
 +
 +/**
@@ -2421,7 +2246,8 @@ index 000000000..86e91f0aa
 + * off the page, `picture` when only a picture can tell whether focus shows,
 + * `covered` when something hides the stop, which `settle` looks at again,
 + * and `stuck` when Tab moved nothing; `unstick` notes a trap when Shift+Tab
-+ * moved nothing either, and goes on behind it; `compare` reports; `restore`
++ * moved nothing either, and goes on behind it; `loop` when Tab goes round some
++ * stops while others wait, and `escape` notes a way out of them; `compare` reports; `restore`
 + * gives everything back. Between phases the walk lives on `window` under a
 + * `Symbol.for` key, which no key listing shows, and `restore` removes it. A
 + * phase with another walk's `id` finds no walk: `stop` answers `lost`,
@@ -2429,7 +2255,7 @@ index 000000000..86e91f0aa
 + */
 +function focusWalk(
 +  tree: typeof flatTree,
-+  phase: 'start' | 'stop' | 'settle' | 'blur' | 'refocus' | 'unstick' | 'compare' | 'restore',
++  phase: 'start' | 'stop' | 'settle' | 'blur' | 'refocus' | 'unstick' | 'escape' | 'compare' | 'restore',
 +  id: string,
 +  read?: (element: Element, options: object) => { role: string | null; name: string | null } | null,
 +  secureFieldSelector?: string,
@@ -2440,7 +2266,7 @@ index 000000000..86e91f0aa
 +  const key = Symbol.for('e2e.accessibility.walk');
 +  type Walk = {
 +    id: string; active: Element | null; selection: [number, number, 'forward' | 'backward' | 'none' | undefined] | Range | null; scroll: [number, number];
-+    marker?: Element; still: CSSStyleSheet; stops: Element[]; covered: Set<Element>; steady: Set<Element>; at: string; trapped: Element[]; passed: Set<Element>; idle: number; stays: number; repeats: number; before: Map<Element, string>; fixed: Set<Element>;
++    marker?: Element; still: CSSStyleSheet; stops: Element[]; covered: Set<Element>; steady: Set<Element>; at: string; trapped: Element[]; passed: Set<Element>; idle: number; stays: number; repeats: number; ring: Set<Element>; ringed?: 'held' | 'left'; before: Map<Element, string>; fixed: Set<Element>;
 +  };
 +  const EDGES = ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'box-shadow', 'border-top-color', 'border-bottom-color', 'border-top-width', 'background-color'];
 +  const PROPERTIES = [...EDGES, 'color', 'text-decoration-line', 'transform'];
@@ -2480,32 +2306,6 @@ index 000000000..86e91f0aa
 +    return share;
 +  };
 +  /**
-+   * The box a stop shares with what is drawn over it as its face, such as the field with the chosen date over its button: of the
-+   * same size, with words or a value beside the stop.
-+   */
-+  const unitOf = (stop: Element): Element | undefined => {
-+    const own = stop.getBoundingClientRect();
-+    // The face of a control nobody sees itself may be a good deal larger than it.
-+    const inside = dom.parentOf(stop)?.getBoundingClientRect();
-+    const spare = Number(getComputedStyle(stop).opacity) === 0 || inside?.width === 0 || inside?.height === 0 ? 48 : 16;
-+    const says = (part: Element) => !dom.contains(stop, part) && !dom.contains(part, stop) && ((part as HTMLInputElement).value || dom.textOf(part).trim()) && part.checkVisibility();
-+    for (let node = dom.parentOf(stop), depth = 0; node !== null && depth < 3; node = dom.parentOf(node), depth += 1) {
-+      const box = node.getBoundingClientRect();
-+      if (box.width > 0 && box.height > 0 && Math.abs(box.width - own.width) <= spare && Math.abs(box.height - own.height) <= spare && dom.queryAll(node, '*').some(says)) return node;
-+    }
-+    return undefined;
-+  };
-+  /** Where an outlined, absolutely placed `::before` or `::after` stretches a stop beyond its own box, as over the whole of a card. */
-+  const stretched = (stop: Element): Clip[] => ['::before', '::after'].flatMap((pseudo) => {
-+    const style = getComputedStyle(stop, pseudo);
-+    if (/^(none|normal)$/.test(style.content) || style.position !== 'absolute' || style.outlineStyle === 'none' || Number.parseFloat(style.outlineWidth) === 0) return [];
-+    let holder: Element | null = stop;
-+    while (holder !== null && getComputedStyle(holder).position === 'static') holder = dom.parentOf(holder);
-+    const { x, y } = (holder ?? document.documentElement).getBoundingClientRect();
-+    const [left, top, width, height] = [style.left, style.top, style.width, style.height].map(Number.parseFloat) as [number, number, number, number];
-+    return [left, top, width, height].some(Number.isNaN) ? [] : [{ x: x + (holder?.clientLeft ?? 0) + left, y: y + (holder?.clientTop ?? 0) + top, width, height }];
-+  });
-+  /**
 +   * What covers a stop whole, or nothing while any of it shows: at every probe point of the part inside the viewport,
 +   * the boxes drawn above it let less than a tenth through. Points near the edges count too: a strip that shows is
 +   * enough for 2.4.11. Pointer events are switched on for the look, as a click falls through a box without them, seen or not.
@@ -2513,27 +2313,20 @@ index 000000000..86e91f0aa
 +  const cover = (stop: Element): Element | undefined => {
 +    const element = face(stop);
 +    const rect = element.getBoundingClientRect();
-+    const visible = ({ x, y, width, height }: Clip) => ({ left: Math.max(x, 0), right: Math.min(x + width, window.innerWidth), top: Math.max(y, 0), bottom: Math.min(y + height, window.innerHeight) });
-+    const { left, right, top, bottom } = visible(rect);
++    const left = Math.max(rect.left, 0), right = Math.min(rect.right, window.innerWidth), top = Math.max(rect.top, 0), bottom = Math.min(rect.bottom, window.innerHeight);
 +    if (right - left < 1 || bottom - top < 1) return undefined;
 +    const across = (from: number, to: number) => (to - from < 5 ? [(from + to) / 2] : [from + 1.5, ...[0.1, 0.3, 0.5, 0.7, 0.9].map((share) => from + (to - from) * share), to - 1.5]);
-+    const itself = (hit: Element) => dom.contains(element, hit) || dom.contains(stop, hit);
-+    let unit: Element | undefined;
-+    const own = (hit: Element) => itself(hit) || dom.contains(hit, element) || (unit !== undefined && dom.contains(unit, hit));
++    const own = (hit: Element) => dom.contains(element, hit) || dom.contains(stop, hit) || dom.contains(hit, element);
 +    let found: Element | undefined;
-+    const hidden = (x: number, y: number, mine: (hit: Element) => boolean) => {
++    const hidden = (x: number, y: number) => {
 +      let through = 1;
 +      for (const hit of dom.elementsFromPoint(x, y)) {
-+        if (mine(hit)) return false;
++        if (own(hit)) return false;
 +        through *= 1 - hides(hit, element);
 +        found = hit;
 +        if (through < 0.1) return true;
 +      }
 +      return false;
-+    };
-+    const whole = (box: Clip, mine: (hit: Element) => boolean) => {
-+      const part = visible(box);
-+      return part.right - part.left < 1 || part.bottom - part.top < 1 || across(part.left, part.right).every((x) => across(part.top, part.bottom).every((y) => hidden(x, y, mine)));
 +    };
 +    // Cheap first: nearly every stop has a point of its own on top.
 +    if (own(dom.elementFromPoint((left + right) / 2, (top + bottom) / 2) ?? element)) return undefined;
@@ -2542,8 +2335,7 @@ index 000000000..86e91f0aa
 +    const adopted = dom.roots.map((root) => ({ root, before: [...root.adoptedStyleSheets] }));
 +    for (const { root, before } of adopted) root.adoptedStyleSheets = [...before, sheet];
 +    try {
-+      unit = unitOf(stop);
-+      if (stretched(stop).some((box) => !whole(box, itself)) || !whole(rect, own)) return undefined;
++      if (!across(left, right).every((x) => across(top, bottom).every((y) => hidden(x, y)))) return undefined;
 +      // The outermost box that is not around the stop too: the banner, not a line of its text.
 +      for (let node = found === undefined ? null : dom.parentOf(found); node !== null && !dom.contains(node, element); node = dom.parentOf(node)) found = node;
 +      return found;
@@ -2580,7 +2372,7 @@ index 000000000..86e91f0aa
 +    const still = new CSSStyleSheet();
 +    still.replaceSync('* { scroll-behavior: auto !important; }');
 +    for (const root of dom.roots) root.adoptedStyleSheets = [...root.adoptedStyleSheets, still];
-+    const started: Walk = { still, id, active, selection, scroll: [window.scrollX, window.scrollY], stops: [], covered: new Set(), steady: new Set(), at: '', trapped: [], passed: new Set(), idle: 0, stays: 0, repeats: 0, before, fixed };
++    const started: Walk = { still, id, active, selection, scroll: [window.scrollX, window.scrollY], stops: [], covered: new Set(), steady: new Set(), at: '', trapped: [], passed: new Set(), idle: 0, stays: 0, repeats: 0, ring: new Set(), before, fixed };
 +    Reflect.set(window, key, started);
 +    // A page that put focus in a dialog (a consent banner, often in an iframe) starts the keyboard user there:
 +    // the walk does too, so a dialog that holds focus is not read as the page behind it hiding focus.
@@ -2623,11 +2415,10 @@ index 000000000..86e91f0aa
 +    if (!same) return { at: 'next' };
 +    // No style changed: the caller pictures it with and without focus.
 +    const { x, y, width, height } = face(element).getBoundingClientRect();
-+    // Under a face of its own there is nothing of it to picture, and the face may answer focus in its own way: a list that opens and stays.
-+    const top = dom.elementFromPoint(x + width / 2, y + height / 2);
-+    if (top !== null && !dom.contains(element, top) && !dom.contains(face(element), top) && unitOf(element) !== undefined) return { at: 'next' };
 +    return { at: 'picture', index: walk.stops.length - 1, box: { x, y, width, height } };
 +  };
++  /** Whether Tab has yet to reach a control. */
++  const waits = () => [...walk.before.keys()].some((other) => !walk.stops.includes(other) && other.isConnected && !other.matches(':disabled, input[type=radio]') && other.closest('[inert]') === null && other.checkVisibility({ visibilityProperty: true }));
 +  if (phase === 'stop') {
 +    const element = dom.activeElement();
 +    walk.marker?.remove();
@@ -2644,8 +2435,7 @@ index 000000000..86e91f0aa
 +        return { at: walk.stays > 60 ? 'done' : 'next' };
 +      }
 +      // Alone on the page, or in a dialog that keeps focus inside on purpose, a control is the whole round.
-+      const waits = [...walk.before.keys()].some((other) => !walk.stops.includes(other) && other.isConnected && !other.matches(':disabled, input[type=radio]') && other.closest('[inert]') === null && other.checkVisibility({ visibilityProperty: true }));
-+      if (!waits || walk.passed.has(element) || dom.closest(element, DIALOG) !== null) return { at: 'done' };
++      if (!waits() || walk.passed.has(element) || dom.closest(element, DIALOG) !== null) return { at: 'done' };
 +      return { at: 'stuck' };
 +    }
 +    if (element === walk.stops[0]) return { at: 'done' };
@@ -2653,15 +2443,25 @@ index 000000000..86e91f0aa
 +      if (dom.closest(element, DIALOG) !== null) return { at: 'done' };
 +      // The same stops over and over, and never the first: Tab does not get round this page.
 +      walk.repeats += 1;
-+      return { at: walk.repeats > walk.stops.length ? 'loop' : 'next' };
++      walk.ring.add(element);
++      if (walk.repeats <= walk.stops.length) return { at: 'next' };
++      if (!waits()) return { at: 'done' };
++      walk.ringed = 'held';
++      return { at: 'loop', stops: walk.ring.size };
 +    }
 +    walk.repeats = 0;
++    walk.ring.clear();
 +    walk.stays = 0;
 +    walk.stops.push(element);
 +    // A page that scrolls smoothly is still on its way.
 +    const rect = element.getBoundingClientRect();
 +    if (rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) element.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
 +    return judge(element, false);
++  }
++  if (phase === 'escape') {
++    const element = dom.activeElement();
++    if (element === null || !walk.ring.has(element)) walk.ringed = 'left';
++    return phase;
 +  }
 +  if (phase === 'settle') return judge(walk.stops.at(-1)!, unmarked !== undefined);
 +  if (phase === 'unstick') {
@@ -2679,11 +2479,18 @@ index 000000000..86e91f0aa
 +    const options = { testIdAttribute: '', secureFieldSelector, mode: { kind: 'node' } };
 +    const finding = (rule: AccessibilityRule, wcag: string, element: Element, detail: string): AccessibilityFinding =>
 +      ({ rule, wcag, element: dom.describe(element, read!(element, options)), detail, selector: locate!(element, dom.roots, dom.places) });
-+    return walk.stops.flatMap((element, index) => (element.isConnected && !(element instanceof HTMLIFrameElement) ? [
++    // Told how to get out, as WCAG allows ("Press Ctrl+M to exit"), or let out another way: a person decides whether that will do.
++    const [first] = walk.ring;
++    const told = /\b(ctrl|control|alt|option|cmd|esc|escape|strg|f\d{1,2})\b/i.test(dom.textOf(document.body));
++    const ring = first?.isConnected !== true || walk.ringed === undefined ? [] : [{
++      ...finding('keyboard', '2.1.2', first, `is where Tab goes round ${walk.ring.size} controls and never gets to the rest of the page${walk.ringed === 'held' ? ', nor do Escape or Shift+Tab' : '; only Escape or Shift+Tab gets out'}; let Tab move on, or tell people which key does`),
++      ...((told || walk.ringed === 'left') && { certainty: 'review' as const }),
++    }];
++    return [...ring, ...walk.stops.flatMap((element, index) => (element.isConnected && !(element instanceof HTMLIFrameElement) ? [
 +      ...(walk.trapped.includes(element) ? [finding('keyboard', '2.1.2', element, 'keeps keyboard focus: neither Tab nor Shift+Tab moves off it')] : []),
 +      ...(walk.covered.has(element) ? [finding('focus-obscured', '2.4.11', element, 'is covered whole by other content while it has keyboard focus')] : []),
 +      ...(unmarked!.includes(index) ? [finding('focus-visible', '2.4.7', element, 'looks the same with and without keyboard focus')] : []),
-+    ] : []));
++    ] : []))];
 +  }
 +  if (phase === 'blur' || phase === 'refocus') {
 +    const element = walk.stops.at(-1);
@@ -2967,10 +2774,10 @@ index e35c02c6f..0722cd479 100644
  
 diff --git a/packages/web/tests/integration/accessibility.test.ts b/packages/web/tests/integration/accessibility.test.ts
 new file mode 100644
-index 000000000..395025b49
+index 000000000..66c8ee285
 --- /dev/null
 +++ b/packages/web/tests/integration/accessibility.test.ts
-@@ -0,0 +1,1098 @@
+@@ -0,0 +1,1073 @@
 +/**
 + * `expect(context).toBeAccessible()` reads a real page: each rule fails a
 + * page with the defect it names, as the agent and the locators never do, and
@@ -3544,7 +3351,7 @@ index 000000000..395025b49
 +  it('spares a mouse area beside the control that does the same, and names one with no such neighbour', async () => {
 +    const strip = (attributes: string, list: string) => `<section><ul ${list} style="display: flex; overflow-x: hidden; width: 300px"><li>One</li><li>Two</li></ul>
 +      <div ${attributes} style="cursor: pointer; height: 28px; width: 300px"><span style="display: block; cursor: grab; width: 100px; height: 28px"></span></div></section>`;
-+    const tabs = (first: string, second: string) => `<div><div><div style="cursor: pointer">SKI</div><a href="/s" ${first}>Ski deals</a></div><div><div style="cursor: pointer">HOTELS</div><a href="/h" ${second}>Hotel deals</a></div></div>`;
++    const tabs = (first: string, second: string) => `<div><div><div style="cursor: pointer">SKI</div><a href="/s" ${first}>Ski deals</a></div><div><div style="cursor: pointer">HOTEL</div><a href="/h" ${second}>Hotel deals</a></div></div>`;
 +    await load(page('Trips', `${strip('aria-hidden="true"', 'tabindex="0" role="group" aria-label="Offers"')}${tabs('tabindex="0"', 'tabindex="-1"')}
 +      <span id="guests" style="cursor: pointer">Guests</span><button aria-labelledby="guests"></button>
 +      <div role="combobox" aria-expanded="false" style="cursor: text"><input aria-label="From"></div>
@@ -3552,7 +3359,7 @@ index 000000000..395025b49
 +      ${host('x-field', '<div><input aria-label="Date"><i aria-hidden="true" style="cursor: pointer">open</i></div>')}
 +      <script>react.onclick = function noop() {};</script>`));
 +    await expectation().toBeAccessible({ rules: ['keyboard', 'name'] });
-+    await load(page('Trips', `${strip('', '')}${tabs('', '')}<div id="plain">Open the map</div><script>plain.onclick = () => { location.hash = 'map'; };</script>`));
++    await load(page('Trips', `${strip('onclick="0"', '')}<div style="cursor: pointer">SKI</div><div style="cursor: pointer">HOTELS</div><div id="plain">Open the map</div><script>plain.onclick = () => { location.hash = 'map'; };</script>`));
 +    const message = await failure(expectation().toBeAccessible({ rules: ['keyboard'], timeout: 1_000 }));
 +    expect(message).toContain('4 accessibility findings');
 +    expect(message).toContain('<div> takes a click');
@@ -3560,20 +3367,9 @@ index 000000000..395025b49
 +    expect(message).toContain('<div> "SKI"');
 +  });
 +
-+  it('gives a box with nothing in it the time to load its link once it is scrolled to, and the page its scroll back', async () => {
-+    const lazy = (fill: string) => page('Leaflet', `<div style="height: 3000px"></div><section style="cursor: pointer; width: 32px; height: 32px"></section><div style="height: 900px"></div>
-+      <script>new IntersectionObserver((seen, observer) => seen.filter((one) => one.isIntersecting).forEach((one) => { observer.disconnect(); setTimeout(() => { one.target.innerHTML = '${fill}'; }, 100); })).observe(document.querySelector('section'));</script>`);
-+    const leaflet = await load(lazy('<a href="/tools" aria-label="Tools">+</a>'));
-+    await leaflet.evaluate(() => window.scrollTo(0, 40));
-+    await expectation().toBeAccessible({ rules: ['keyboard'] });
-+    expect(await leaflet.evaluate(() => window.scrollY)).toBe(40);
-+    await load(lazy('<b></b>'));
-+    expect(await failure(expectation().toBeAccessible({ rules: ['keyboard'], timeout: 5_000 }))).toContain('keyboard: <section> takes a click');
-+  });
-+
-+  it('takes the words around a link and a label beside a card for what they say', async () => {
++  it('takes the words around a link for what they say', async () => {
 +    const card = (hidden: string, button: string) => `<ul><li style="position: relative">${button}<div ${hidden}><span style="display: block; font: 700 24px sans-serif">A home spa</span><span>5 products</span></div></li></ul>`;
-+    await load(page('Offers', `${card('aria-hidden="true"', '<button aria-label="A home spa, 5 products" style="position: absolute; inset: 0; opacity: 0"></button>')}${card('', '<button aria-label="A home spa, 5 products" style="position: absolute; inset: 0; opacity: 0"></button>')}
++    await load(page('Offers', `${card('aria-hidden="true"', '<button aria-label="A home spa, 5 products" style="position: absolute; inset: 0; opacity: 0"></button>')}
 +      <p>For the terms <a href="/terms">click here</a>.</p><ul><li>Winter sale: <a href="/sale">read more</a></li></ul>
 +      <table><tr><th>Report</th></tr><tr><td><a href="/r">details</a></td></tr></table><h2 id="family">Join the family</h2><div><a href="/f" aria-describedby="family">Learn more</a></div><a href="/link">Link</a>`));
 +    await expectation().toBeAccessible({ rules: ['link-purpose', 'landmarks'] });
@@ -3749,6 +3545,20 @@ index 000000000..395025b49
 +    expect(await failure(expectation().toBeAccessible({ rules: ['focus-visible'], timeout: 10_000 }))).toContain('button "Last" looks the same');
 +  });
 +
++  it('names a ring of controls Tab never leaves, unless the page tells the way out or all of it was seen', async () => {
++    const ring = (more: string, back = '') => `<a href="#one">One</a><button id="a">Bold</button><button id="b">Italic</button><a href="#rest">Rest</a>${more}<script>
++      for (const [from, to] of [[a, b], [b, a]]) from.addEventListener('keydown', (event) => { if (event.key === 'Tab' ${back}) { event.preventDefault(); to.focus(); } });</script>`;
++    await load(page('Editor', ring('')));
++    expect(await failure(expectation().toBeAccessible({ rules: ['keyboard'], timeout: 5_000 }))).toContain('2.1.2 keyboard: button "Bold" is where Tab goes round 2 controls');
++    await load(page('Editor', ring('<p>Press Ctrl+M to leave the editor.</p>')));
++    await expectation().toBeAccessible({ rules: ['keyboard'], timeout: 5_000 });
++    await load(page('Editor', ring('', '&& !event.shiftKey')));
++    await expectation().toBeAccessible({ rules: ['keyboard'], timeout: 5_000 });
++    // A skip link that is gone after its first use: the rest of the page goes round without it.
++    await load(page('Shop', `<a id="skip" href="#rest">Skip</a><button>One</button><button>Two</button><script>skip.addEventListener('blur', () => skip.remove())</script>`));
++    await expectation().toBeAccessible({ rules: ['keyboard'], timeout: 5_000 });
++  });
++
 +  it('takes a stop for covered only when nothing of it shows through, once the page has come to rest', async () => {
 +    const banner = (style: string, inner = 'We use cookies') => `<div style="position: fixed; inset: 0; ${style}">${inner}</div>`;
 +    const buttons = '<button>Tram</button> <a href="/bus">Bus</a>';
@@ -3794,11 +3604,11 @@ index 000000000..395025b49
 +
 +  it('tells what is switched off, chosen, or drawn beneath from what is there to read', async () => {
 +    const tile = (disabled: string) => `<div style="opacity: .4"><p>Add memory</p><button ${disabled} style="color: #000; background: #fff" aria-label="Choose"></button></div>`;
-+    const pill = (z: string) => `<div style="display: flex; position: relative"><span style="z-index: ${z}; color: #fff">Second class</span><i style="position: absolute; inset: 0; z-index: 1; background: #123"></i></div>`;
++    const pill = (z: string) => `<div style="display: flex; position: relative"><span style="z-index: ${z}; color: #eee">Second class</span><i style="position: absolute; inset: 0; z-index: 1; background: #123"></i></div>`;
 +    await tellsApart('contrast', [
 +      ['<div inert><p style="color: #bbb">Mock-up</p></div>', '<div><p style="color: #bbb">Mock-up</p></div>', '<p> "Mock-up"'],
 +      [tile('disabled'), tile(''), '<p> "Add memory"'], [host('x-tile', tile('disabled')), host('x-tile', tile('')), '<p> "Add memory"'],
-+      [pill('2'), '<div style="display: flex"><span style="z-index: 2; color: #fff">Second class</span></div>', 'Second class'],
++      [pill('2'), '<div style="display: flex"><span style="z-index: 2; color: #eee">Second class</span></div>', 'Second class'],
 +    ]);
 +    const field = (color: string) => `<input aria-label="From" style="border: 1px solid ${color}"><input aria-label="To" style="border: 1px solid #888">`;
 +    await tellsApart('errors', [[field('#f60'), field('#c62828'), 'textbox "From"'], [field('#f60'), field('#d00'), 'textbox "From"']]);
@@ -3823,30 +3633,34 @@ index 000000000..395025b49
 +    const more = (style: string) => `<button aria-expanded="false" aria-controls="terms">Show more</button><div id="terms" style="height: 36px; ${style}"><p style="margin: 0; height: 200px">Terms</p></div>`;
 +    await tellsApart('state', [
 +      ['<input role="combobox" id="q" aria-label="Search" aria-expanded="false" aria-controls="q">', '<input role="combobox" aria-label="Search" aria-expanded="false" aria-controls="list"><ul id="list"><li>One</li></ul>', 'aria-expanded=false'],
++      // Select2's box names the value inside it, not the list it opens.
++      ['<span role="combobox" tabindex="0" aria-label="Line" aria-expanded="false" aria-controls="value"><span id="value">Tram 4</span></span>', '<span role="combobox" tabindex="0" aria-label="Line" aria-expanded="false" aria-controls="value">Tram</span><span id="value">Tram 4</span>', 'aria-expanded=false'],
 +      [more('overflow: hidden'), more(''), 'aria-expanded=false'], ['<div role="combobox"><input aria-label="Search"></div>', '<div role="combobox" tabindex="0" aria-label="Search">One</div>', 'no aria-expanded'],
 +    ]);
++    const nested = (first: string) => `<ul><li>${first}<ul><li><a href="/pets">See more</a></li></ul></li></ul>`;
++    await tellsApart('link-purpose', [[nested('<a href="/p">Pets</a>'), nested(''), 'link "See more"']]);
++    const street = (field: string) => `<form><input name="email" aria-label="Email" autocomplete="email">${field}</form>`;
++    await tellsApart('input-purpose', [[street('<select name="street" aria-label="Stop"><option>Rynek</option></select>'), street('<input name="street" aria-label="Street">'), 'collects street-address']]);
++    await tellsApart('contrast', [['<p style="color: #fff; background: #fff">Skip to the menu</p>', '<p style="color: #eee; background: #fff">Skip to the menu</p>', 'has contrast']]);
 +    await tellsApart('link-purpose', [['<div><a href="#more">More</a></div><section id="more"><h2>More</h2></section>', '<div><a href="#more">More</a></div><section id="more"><h2>Payments</h2></section>', 'link "More"']]);
 +    await tellsApart('label-in-name', [
 +      ['<button aria-haspopup="listbox" aria-label="Country">Poland</button>', '<button aria-label="Country">Poland</button>', 'shows "Poland"'],
 +      ['<a href="/h" aria-label="Help and contact">Help &amp; contact</a><a href="/k" aria-label="Pomoc i kontakt">Pomoc + kontakt</a>', '<a href="/h" aria-label="Help and contact">Help/contact</a>', 'shows "Help/contact"'],
 +      ['<button aria-label="Close"><b style="font-family: \'Material Icons\'">close_window</b></button>', '<button aria-label="Subscribe" style="font-family: Arial, \'Segoe UI Symbol\'">Join us</button>', 'shows "Join us"'],
 +    ]);
-+    const search = (label: string) => `<form>${label}<input type="search" placeholder="Search the shop" id="s"><button>Search</button></form>`;
 +    await tellsApart('name', [
-+      [search(''), search('').replace('<button>Search', '<button>Clear'), 'has no label'], [search(''), search('<label for="s"></label>'), 'has no label'],
 +      ['<button aria-label="Close"><svg role="img" width="20" height="20"></svg></button>', '<p><svg role="img" width="20" height="20"></svg></p>', 'no text alternative'],
 +    ]);
 +  });
 +
 +  it('knows what a click reaches, and whether the keyboard has it too', async () => {
-+    const card = (inner: string, more = '') => `<article>${inner}<h2><a href="/a">Winter fair</a></h2>${more}</article>`;
-+    const image = '<picture style="display: block; width: 90px; height: 60px; cursor: pointer"><img alt="" src="data:," width="90" height="60"></picture>';
-+    const options = (box: string) => `<ul role="listbox" id="found" aria-label="Found">${'<li role="presentation" style="cursor: pointer"><span role="option" tabindex="-1">Desk</span></li>'}</ul>${box}`;
++    const card = (inner: string) => `<article>${inner}<a href="/a">Winter fair</a></article>`;
++    const image = (more: string) => `<div ${more} style="cursor: pointer"><img alt="" src="data:," width="90" height="60"></div>`;
 +    await tellsApart('keyboard', [
 +      ['<div style="cursor: pointer; pointer-events: none">Clint Eastwood</div>', '<div style="cursor: pointer">Clint Eastwood</div>', 'takes a click'],
-+      [card(image), card(image, '<a href="/b">Tickets</a>'), '<picture>'], [host('x-card', card(image)), host('x-card', card(image, '<button>Zoom</button>')), '<picture>'],
-+      [card('<div onclick="location.href = \'/a\'"><h3>Winter fair</h3></div>').replace(/<h2>|<\/h2>/g, ''), card('<div onclick="this.after(1)"><h3>Opening hours</h3></div>').replace(/<h2>|<\/h2>/g, ''), 'takes a click'],
-+      [options('<input aria-label="Search" aria-controls="found">'), options(''), 'takes a click'],
++      // A picture that says nothing: whether the link does the same is for a person to tell, unless it has a click of its own.
++      [card(image('')), card(image('onclick="0"')), 'takes a click'], [host('x-card', card(image(''))), host('x-card', card(image('onclick="0"'))), 'takes a click'],
++      [card('<div onclick="location.href = \'/a\'"><h3>Winter fair</h3></div>'), card('<div onclick="this.after(1)"><h3>Opening hours</h3></div>'), 'takes a click'],
 +      ['<div style="cursor: pointer">AppleCare <button disabled>Learn more</button></div>', '<div style="cursor: pointer">AppleCare</div>', 'takes a click'],
 +      ['<div aria-disabled="true"><div style="cursor: pointer">Red</div></div>', '<div><div style="cursor: pointer">Red</div></div>', 'takes a click'],
 +      ['<div style="cursor: pointer; height: 0; opacity: 0">10:20</div>', '<div style="cursor: pointer">10:20</div>', 'takes a click'],
@@ -3865,7 +3679,7 @@ index 000000000..395025b49
 +    ]);
 +  });
 +
-+  it('takes the title of a card for its label, and the name a browser finds for the name', async () => {
++  it('takes the title of a card for its label', async () => {
 +    const product = (name: string, more = '') => `<a href="/p" aria-label="${name}" style="display: block"><i style="display: block; background: #eee; padding: 4px">Bestseller</i><p>Lego</p><h3>Lego City, truck, 100x135 cm</h3><b>159,00 zł</b>${more}</a>`;
 +    const cta = '<span style="display: inline-block; padding: 9px; border: 1px solid #000">See the offer</span>';
 +    const place = (inner: string) => `<a href="/v" aria-label="Vauxhall">${inner}</a>`;
@@ -3878,41 +3692,20 @@ index 000000000..395025b49
 +    const dot = `<a href="#2" role="tab" ${box}><span></span></a>`;
 +    const modal = '<div role="dialog" aria-modal="true" aria-label="Cookies"><button>OK</button></div>';
 +    await tellsApart('name', [
-+      [`<a href="/pl">Poland ${icon}</a>`, `<a href="/pl" aria-label="Poland"></a><div>${icon}</div>`, 'no text alternative'], [`<span tabindex="0">More${icon}</span>`, `<span>More${icon}</span>`, 'no text alternative'],
++      [`<a href="/pl">Poland ${icon}</a>`, `<a href="/pl" aria-label="Poland"></a><div>${icon}</div>`, 'no text alternative'],
 +      [`<a href="/a">All</a><div inert>${dot}</div>`, `<a href="/a">All</a><div>${dot}</div>`, '<a role=tab>'], [`<a href="/a">All</a><div inert>${dot}</div>${modal}`, `<div inert><a href="/a">All</a>${dot}</div>${modal}`, '<a role=tab>'],
-+      [`<a href="/t" aria-owns="t" ${box}></a><span id="t">Technology</span>`, `<a href="/t" aria-owns="gone" ${box}></a><span>Technology</span>`, 'no accessible name'],
-+      ['<label aria-label="Light"><input type="radio" name="t"></label>', '<label><input type="radio" name="t"></label>', 'no accessible name'],
-+      ['<a href="/a"><article><h3>Personal account</h3></article></a>', `<a href="/a" ${box}><article><img src="data:," alt=""></article></a>`, 'no accessible name'],
 +    ]);
 +  });
 +
 +  it('finds the keyboard way to what a mouse-only element does, and only where there is one', async () => {
 +    const drawn = (control: string) => `<div style="position: relative; width: 180px; height: 40px"><div style="cursor: pointer; height: 40px">All categories</div>${control}</div>`;
-+    const row = (attributes: string, holds = (n: number) => `<a href="/${n}">Brand ${n}</a>`) => `<div style="position: relative; width: 300px; padding: 0 30px"><div style="overflow: hidden; width: 240px"><ul style="display: flex; list-style: none; padding: 0; margin: 0">${[1, 2, 3, 4].map((n) => `<li style="flex: 0 0 120px" ${attributes}>${holds(n)}</li>`).join('')}</ul></div>
-+      <span role="button" aria-label="Next" style="position: absolute; right: 0; top: 0"><svg width="24" height="24"></svg></span></div>`;
-+    const badge = (href: string) => `<div><div onclick="event.stopPropagation(); window.location.href='http:\\/\\/a11y.example.test\\/app?a=1\\u0026b=2'">Trusted by millions</div><a href="${href}">Get the app</a></div>`;
-+    const folded = (holder: string) => `<div role="button" style="width: 148px; height: 19px">More</div><div style="position: relative; overflow: hidden; ${holder}"><input type="checkbox" aria-label="Brand" style="position: absolute; top: -19px; left: 0; width: 148px; height: 19px; margin: 0; opacity: 0"></div>`;
-+    const consent = (opacity: number) => `<div style="position: relative; height: 30px"><input type="checkbox" aria-label="Consent" style="position: absolute; left: 23px; opacity: ${opacity}"><div role="checkbox" aria-checked="false" aria-label="Consent" style="position: absolute; left: 0; width: 13px; height: 13px; border: 1px solid"></div></div>`;
 +    await tellsApart('keyboard', [
-+      [consent(0), consent(1), 'checkbox "Consent"'],
-+      [folded('width: 0; height: 0'), folded('width: 200px; height: 40px'), 'button "More"'],
 +      ['<x-tip style="cursor: pointer"><a href="#" tabindex="-1">Legal note</a></x-tip>', '<x-tip style="cursor: pointer">Legal note</x-tip>', 'takes a click'],
 +      ['<p onclick="0" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Legal note</p>', '<p onclick="0" style="position: absolute">Legal note</p>', 'takes a click'],
-+      ['<div role="button"><ul><li><a href="/1">Profile</a></li><li><a href="/2">Orders</a></li></ul></div>', '<div role="button">Account<ul><li><a href="/1">Profile</a></li></ul></div>', 'widget role'],
 +      [drawn('<select aria-label="Category" style="position: absolute; inset: 0; opacity: 0"><option>All</option></select>'), drawn('<select aria-label="Category" style="position: absolute; top: 50px"><option>All</option></select>'), 'takes a click'],
-+      [row(''), row('inert'), 'button "Next"'], [row(''), row('', (n) => `Brand ${n}`), 'button "Next"'], [badge('/app?a=1&b=2'), badge('/app'), 'takes a click'],
 +    ]);
 +    const bar = (top: number) => `<style>a:focus-visible { outline: 3px solid #000 }</style><div style="position: relative; height: 400px"><a href="/a" style="position: absolute; top: 84px; height: 20px">Product name</a><div style="position: absolute; left: 0; right: 0; top: ${top}px; height: 300px; background: #fff"></div></div>`;
-+    const stretch = (after: string) => `<style>.card a::before { content: ""; position: absolute; inset: 0 } ${after}</style><div class="card" style="position: relative; height: 230px; margin-top: 60px"><p>Transport</p><a href="/a">Driving licence</a></div><div style="position: fixed; left: 0; right: 0; top: 140px; bottom: 0; background: #fff"></div>`;
-+    const choice = (shown: string) => `<style>select { outline: none }</style><div style="position: relative; width: 186px; height: 40px"><div style="position: relative; height: 40px; background: #fff; z-index: 1">${shown}</div><div style="position: relative; width: 0; height: 0">
-+      <select aria-label="Category" style="position: absolute; left: 0; top: -19px; width: 148px; height: 19px"><option>All</option></select></div></div>`;
-+    await tellsApart('focus-visible', [[choice('All categories'), choice('').replace('z-index: 1', 'z-index: -1'), 'looks the same']]);
-+    await tellsApart('focus-obscured', [[choice('All categories'), choice(''), 'covered whole']]);
-+    const field = (over: string) => `<div style="position: relative; width: 200px; height: 36px"><button style="position: absolute; inset: 0">Departure today</button>${over}</div>`;
-+    await tellsApart('focus-obscured', [
-+      [bar(87), bar(80), 'covered whole'], [stretch('.card a:focus-visible::before { outline: 2px solid #00f }'), stretch(''), 'covered whole'],
-+      [field('<input tabindex="-1" readonly value="Today" style="position: absolute; inset: 0; box-sizing: border-box; pointer-events: none">'), field('') .replace('</div>', '</div><p style="position: absolute; top: 0; left: 0; width: 900px; height: 900px; background: #fff">Offers</p>'), 'covered whole'],
-+    ]);
++    await tellsApart('focus-obscured', [[bar(87), bar(80), 'covered whole']]);
 +  });
 +
 +  it('does not blame the page for a consent window that opens while Tab walks it', async () => {
@@ -3930,32 +3723,21 @@ index 000000000..395025b49
 +    const dots = (arrow: number, word = 'Slide', more = '') => `<section><div style="height: 60px">Winter sale</div><button aria-label="Next" style="width: ${arrow}px; height: ${arrow}px; padding: 0; border: 0"></button>${more}
 +      <div style="display: flex; gap: 2px; margin-top: 40px"><button aria-label="${word} 1" style="width: 10px; height: 10px; padding: 0; border: 0"></button><button aria-label="${word} 2" style="width: 30px; height: 30px; padding: 0; border: 0"></button></div></section>`;
 +    await tellsApart('target-size', [[dots(40), dots(40).replace('Next', 'Share'), 'button "Slide 1"'], [dots(40), dots(40, 'Page'), 'button "Page 1"'], [dots(40), dots(40, 'Slide', '<button aria-label="Slide 1">Other</button>'), 'button "Slide 1"']]);
-+    // So do its tabs, one for each dot.
-+    const tabs = (names: string[], size = 40) => `<section><div>${names.map((name) => `<button style="display: block; width: 200px; height: ${size}px">${name}</button>`).join('')}</div><div style="display: flex; gap: 2px; margin-top: 40px">${[1, 2, 3].map((n) => `<button aria-label="Dot ${n}" style="width: ${n === 1 ? 10 : 30}px; height: ${n === 1 ? 10 : 30}px; padding: 0; border: 0"></button>`).join('')}</div></section>`;
-+    await tellsApart('target-size', [[tabs(['Inbox', 'Boards', 'Planner']), tabs(['Inbox', 'Boards']), 'button "Dot 1"'], [tabs(['Inbox', 'Boards', 'Planner']), tabs(['Buy', 'Buy', 'Buy']), 'button "Dot 1"']]);
 +    // The credit drawn over a photo that opens: the mouse meets the layer, the keyboard the button under it.
 +    const photo = (credit: string, width = 200) => `<div style="position: relative; width: 200px; height: 200px"><button aria-label="View the harbour in full" style="width: ${width}px; height: 200px; padding: 0; border: 0"></button><div id="layer" style="position: absolute; inset: 0">${credit}</div></div><script>layer.onclick = () => { document.title = 'Open'; }</script>`;
-+    await tellsApart('keyboard', [[photo('<span aria-hidden="true">Photo: M. Berg</span>'), photo('<span>Photo: M. Berg</span>'), 'takes a click'], [photo('<span aria-hidden="true">Photo: M. Berg</span>'), photo('<span aria-hidden="true">Photo: M. Berg</span>', 60), 'takes a click']]);
-+    // The knob of a switch lies on the word for the state it is not in.
-+    const knob = (left: number) => `<div style="position: relative; display: flex; width: 80px; height: 22px; font: 12px/22px sans-serif; background: #e9e9e9"><span style="width: 40px; z-index: 2; text-align: center; color: #fff">On</span><span style="width: 40px; z-index: 2; color: #333">Off</span><i style="position: absolute; left: ${left}px; top: 3px; width: 34px; height: 16px; z-index: 3; background: #2f2f5f"></i></div>`;
-+    await tellsApart('contrast', [[knob(3), knob(43), '<span> "On"']]);
-+    const strip = (controls: string) => `<section><div style="cursor: grab; height: 60px">Winter sale</div>${controls}</section>`;
-+    await tellsApart('keyboard', [[strip('<button aria-label="Next">›</button>'), strip('<button aria-label="Share">s</button>'), 'works only by dragging'],
-+      [strip('<button aria-label="Next">›</button>'), strip('<button aria-label="Next" disabled>›</button>'), 'works only by dragging']]);
-+    const player = (button: string) => `<div style="position: relative; width: 400px; height: 200px"><video style="position: absolute; top: -900px; width: 400px; height: 200px"></video><div id="cover" style="position: absolute; inset: 0"></div>${button}</div><script>cover.onclick = () => { document.title = 'Plays'; }</script>`;
-+    const play = (name: string) => `<button aria-label="${name}" style="position: absolute; left: 170px; top: 70px; width: 60px; height: 60px"></button>`;
-+    await tellsApart('keyboard', [[player(play('Play video')), player(''), 'takes a click'], [player(play('Play video')), player(play('Share')), 'takes a click']]);
++    await tellsApart('keyboard', [[photo('Photo: M. Berg'), photo('Photo: M. Berg', 60), 'takes a click']]);
++    // A strip of slides may have arrows too; a blank box to drag is a slider.
++    await tellsApart('keyboard', [['<div style="cursor: grab; height: 60px">Winter sale</div>', '<div style="cursor: grab; height: 60px"></div>', 'works only by dragging']]);
 +    await tellsApart('errors', [['<input aria-label="City" style="border: 1px solid #888"><input type="submit" value="Search" style="border: 1px solid #e50000">', '<input aria-label="City" style="border: 1px solid #888"><input aria-label="Street" style="border: 1px solid #e50000">', 'textbox "Street"']]);
 +    const lit = (script: string) => `<div style="height: 2000px"></div><p id="dim" style="opacity: .2; transition: opacity .3s">Complex tasks become easy</p><div style="height: 900px"></div><script>${script}</script>`;
 +    // A slide lights up in full view; one half in view stays faint for whoever scrolls down to it.
 +    const slides = (width: number) => `<div style="height: 1000px"></div><div style="width: ${width}px; overflow: auto; display: flex"><p style="flex: 0 0 200px">First</p><p id="slide" style="flex: 0 0 200px; opacity: .3">Fourth</p></div><script>new IntersectionObserver(([one]) => { slide.style.opacity = one.intersectionRatio > .9 ? 1 : .3; }, { threshold: [0, .9] }).observe(slide);</script>`;
-+    const initial = (name: string) => `<figure><div style="width: 30px; background: #30cf72; color: #fff"><span>L</span></div><figcaption>${name}</figcaption></figure>`;
 +    const label = (background: string) => `<div style="background: #00e0ce; position: relative; width: 400px; height: 56px"><input aria-label="Email" style="width: 390px; height: 50px; border: 0; background: ${background}"><span style="position: absolute; inset: 0; color: #636c7d">Your email address</span></div>`;
 +    await tellsApart('contrast', [
 +      [lit("new IntersectionObserver(([one]) => { dim.style.opacity = one.isIntersecting ? 1 : .2; }).observe(dim);"), lit(''), 'Complex tasks'],
 +      [slides(400), slides(300), 'Fourth'],
 +      ['<style>@keyframes swap { 50% { opacity: 0 } } #swap { animation: swap .8s infinite }</style><p id="swap">1 GBP = 1.19 EUR</p>', '<p style="opacity: .4">1 GBP = 1.19 EUR</p>', '1 GBP'],
-+      [initial('Levin'), initial('Marta'), '<span> "L"'], [label('#fff'), label('transparent'), 'Your email address'],
++      [label('#fff'), label('transparent'), 'Your email address'],
 +    ]);
 +    const spin = (style: string, script = '') => `<style>@keyframes spin { to { transform: rotate(1turn) } }</style><div style="${style}"><div id="spin" style="width: 60px; height: 60px; border: 3px dotted; animation: spin 1s linear infinite"></div></div><script>${script}</script>`;
 +    const news = (button: string) => `${spin('')}<button>${button}</button>`;

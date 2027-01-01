@@ -34,7 +34,6 @@ function kit(key) {
   const near = (el, css) => { for (let n = el; n; n = up(n)) if (n.matches(css)) return n; return null; };
   const active = () => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el && el !== document.documentElement ? el : document.body; };
   const byId = (el, ids) => (ids ?? '').split(/\s+/).filter(Boolean).map((id) => el.getRootNode().getElementById?.(id)).filter(Boolean);
-  const stack = (x, y, root = document) => root.elementsFromPoint(x, y).filter((el) => el.getRootNode() === root).flatMap((el) => (el.shadowRoot ? [...stack(x, y, el.shadowRoot), el] : [el]));
   const hitAt = (x, y) => { let el = document.elementFromPoint(x, y); while (el?.shadowRoot) { const deeper = el.shadowRoot.elementFromPoint(x, y); if (!deeper || deeper === el) break; el = deeper; } return el; };
 
   const ROLES = { button: 'button', a: 'link', summary: 'button', select: 'combobox', textarea: 'textbox', img: 'img', nav: 'navigation', dialog: 'dialog', li: 'listitem', form: 'form' };
@@ -149,12 +148,14 @@ function kit(key) {
   const ids = new WeakMap();
   const everything = (root) => [...root.querySelectorAll('*')].flatMap((el) => (el.shadowRoot ? [el, ...everything(el.shadowRoot)] : [el]));
   const initial = new WeakSet(everything(document));
-  let base, map = new Map(), last;
+  let base, map = new Map(), last, atLoad;
 
   const K = {
     // Not heard, but still under the pointer: a frame keeps the press to itself, and some pages stop it before anyone hears it.
     landed: ({ x, y }) => { const hit = hitAt(x, y); return landed || !!aimed && !!hit && inside(aimed, hit); },
-    active, inside, near, every, roots, stack, name, role, describe, clean, up, find, noisy, initial, hitAt, DIALOG, LIVE, NOW, focused,
+    active, inside, near, every, name, role, describe, clean, up, find, noisy, initial, hitAt, DIALOG, LIVE, NOW, focused,
+    // Whether a person could see it on the page as it loaded: a header that comes back, the first slide.
+    atLoad: (el) => atLoad.has(el),
     get last() { return last; }, get map() { return map; }, get base() { return base; },
     el: (c) => { const el = list[c.i - first]; return el?.isConnected ? el : find(c.selector); },
     info: (el) => {
@@ -171,15 +172,8 @@ function kit(key) {
       };
     },
     look: () => { map = scan(); return map; },
-    seen: (el) => {
-      if (map.has(el)) return true;
-      // The scan stops at a drawing; a link in one is seen where the drawing is.
-      let drawing = el.ownerSVGElement;
-      while (drawing?.ownerSVGElement) drawing = drawing.ownerSVGElement;
-      const r = drawing && map.has(drawing) && el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) ? el.getBoundingClientRect() : null;
-      return !!r && r.width > 1 && r.height > 1;
-    },
-    snap: () => { observer.takeRecords(); map = scan(); left = ''; base = { map, dirty, loads: performance.getEntriesByType('resource').length, opened, scrolls, url: location.href, values: values(), live: live(), focus: active() }; focused.length = 0; },
+    seen: (el) => map.has(el),
+    snap: () => { observer.takeRecords(); map = scan(); atLoad ??= new WeakSet(map.keys()); left = ''; base = { map, dirty, loads: performance.getEntriesByType('resource').length, opened, scrolls, url: location.href, values: values(), live: live(), focus: active() }; focused.length = 0; },
     // What changed since snap(). `own` is the control being used: its own colours and icons are told apart from the rest.
     diff: (c) => {
       dirty += observer.takeRecords().length;
@@ -214,9 +208,7 @@ function kit(key) {
     hush: () => { K.diff(); for (const el of Object.values(last).flat()) { const p = el.isConnected ? up(el) : null; noise.add(p && p !== document.body && p !== document.documentElement && !p.matches('main') ? p : el); } },
     controls: (tabs = false) => {
       K.look();
-      // A menu may be a transparent checkbox laid over its picture (role=button): there to use, though not itself seen.
-      const laid = tabs ? every('input[role=button], input[aria-haspopup]').filter((el) => !map.has(el) && map.has(up(el))) : [];
-      return [...map.keys(), ...laid].filter((el) => (el.tabIndex >= 0 || (tabs && /^(tab|radio|option|menuitemradio|menuitemcheckbox)$/.test(el.getAttribute('role')))) && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !near(el, '[inert], [aria-hidden=true]') && !noisy(el) && el !== document.body && el !== document.documentElement);
+      return [...map.keys()].filter((el) => (el.tabIndex >= 0 || (tabs && /^(tab|radio|option|menuitemradio|menuitemcheckbox)$/.test(el.getAttribute('role')))) && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !near(el, '[inert], [aria-hidden=true]') && !noisy(el) && el !== document.body && el !== document.documentElement);
     },
     // Where to press an element: a point where it, and no control inside or on top of it, takes the pointer.
     aim: (c) => {
@@ -274,6 +266,7 @@ function kit(key) {
       return { ...K.info(box), modal, by, initial: initial.has(box), stops: K.tabbables(box).length, close: close.filter((el) => CLOSE.test(name(el)) || /close|dismiss/i.test(`${el.className} ${el.id}`)).map(K.info)[0] ?? null };
     },
   };
+  history.scrollRestoration = 'manual'; // so that a reload starts at the top, as the first visit did
   window[at] = K;
 }
 
@@ -621,16 +614,21 @@ async function openers(t) {
     if (!box) { await popup(t, c, openIt); await t.restore(c); continue; }
     const at = box.initial ? box : c;
     const called = `the dialog ${box.element} opened by ${c.element}`;
-    let state = 'page';
-    for (let i = 0; i < 12 && state !== 'in'; i += 1) { state = await where(box); if (state !== 'in') await t.wait(40); }
-    if (state !== 'in') {
-      await t.press('Tab');
-      await t.wait(40);
-      const tabbed = await where(box);
-      if (tabbed !== 'in' && await pulled(c, box)) { await t.reset(); continue; }
-      if (tabbed !== 'in' && box.modal && box.stops) await t.add('dialog-focus', '2.4.3', at, `${called} does not take focus, and Tab goes on behind it; move focus into it when it opens (showModal() does)`);
-      else if (box.modal || tabbed !== 'in') await t.add('dialog-focus', '2.4.3', at, `${called} does not take focus when it opens, so a screen reader may not notice it`, 'review');
-    }
+    // The same with keys alone, as a person does it: some windows count the presses to hold focus, and a script's focus() misleads them.
+    const escapes = async (key) => {
+      await t.reset();
+      const { box: anew } = await openIt(c) ?? {};
+      if (!anew) return false;
+      let was = await where(anew) === 'in';
+      for (let i = 0; i < Math.min(anew.stops + 2, 40) && !t.over; i += 1) {
+        await t.press(key);
+        await t.wait(30);
+        const now = await where(anew);
+        if (now === 'out' && was && !await pulled(c, anew)) return true;
+        was ||= now === 'in';
+      }
+      return !was && !t.over; // it never got in: it was behind the window all along
+    };
     // Tab off either end: a modal must not let focus out to what it covers.
     if (box.modal && box.stops && !t.over) {
       for (const key of ['Tab', 'Shift+Tab']) {
@@ -642,7 +640,7 @@ async function openers(t) {
           if (await where(box) !== 'out' || await pulled(c, box)) continue;
           out = await t.ask((K, box) => { const a = K.active(), r = a.getBoundingClientRect(); const hit = K.hitAt(r.left + r.width / 2, r.top + r.height / 2); return a.matches('iframe') || !r.width ? null : { to: K.describe(a), covered: !!hit && !K.inside(a, hit) && !K.inside(hit, a) && K.last.shown.some((el) => K.inside(el, hit)) }; }, box);
         }
-        if (out && await isOpen(box)) { await t.add('dialog-background', '2.4.3', at, `while ${called} is open, ${key} moves focus to ${out.to} behind it; make the rest of the page inert (showModal() does)`, out.covered && !/^(<nav|navigation|menu)/.test(box.element) ? 'fail' : 'review'); break; } // a menu that fills the window may leave the header in use
+        if (out && await isOpen(box) && await escapes(key)) { await t.add('dialog-background', '2.4.3', at, `while ${called} is open, ${key} moves focus to ${out.to} behind it; make the rest of the page inert (showModal() does)`, out.covered && !/^(<nav|navigation|menu)/.test(box.element) ? 'fail' : 'review'); break; } // a menu that fills the window may leave the header in use
       }
     }
     // Leave it, first with Escape and then with its own button: focus must come back to where the person was.
@@ -674,7 +672,7 @@ async function popup(t, c, openIt) {
   const find = () => t.ask((K, c) => {
     const own = K.el(c), a = K.active();
     if (own && a === document.body) return { lost: true };
-    const boxes = K.tops(K.last.shown).filter((el) => !own || !K.inside(own, el));
+    const boxes = K.tops(K.last.shown).filter((el) => !(own && K.inside(own, el)) && !K.atLoad(el));
     const items = (el) => [...K.map.keys()].filter((d) => K.inside(el, d) && (d.tabIndex >= 0 || d.matches('[role=option], [role^=menuitem], [role=button], [role=link], [onclick]') || getComputedStyle(d).cursor === 'pointer' && getComputedStyle(K.up(d)).cursor !== 'pointer'));
     const box = boxes.map((el) => [el, items(el)]).sort((x, y) => y[1].length - x[1].length)[0];
     if (!box?.[1].length) return null;
@@ -684,6 +682,17 @@ async function popup(t, c, openIt) {
     const rect = box[0].getBoundingClientRect(), slide = [...K.up(box[0])?.children ?? []].filter((el) => { const r = el.getBoundingClientRect(); return el !== box[0] && el.localName === box[0].localName && r.width > 1 && r.height > 1 && Math.abs(r.top - rect.top) < 4 && Math.abs(r.left - rect.left) > 20; }).length >= 2;
     return { slide: slide && K.initial.has(box[0]), box: K.info(box[0]), initial: K.initial.has(box[0]), item: K.info(box[1][0]), entered: K.inside(box[0], a), stops: inBox.length, gap: inBox.length ? stops.indexOf(inBox[0]) - stops.indexOf(own) - 1 : -1, moved: a !== own };
   }, c);
+  // What a control opens can be shut again; a slide, or what the page draws as it scrolls, stays.
+  const shuts = async (box) => {
+    const gone = () => t.ask((K, box) => { K.look(); const el = K.el(box); return !el || !K.seen(el); }, box);
+    for (const act of [() => t.press('Escape'), async () => await t.focus(c) && t.press('Enter'), () => t.click(c)]) {
+      await act();
+      for (let n = 0; n < 5; n += 1) { await t.wait(80); if (await gone()) return true; }
+    }
+    return false;
+  };
+  // Shut, and opened once more with the page already where it scrolled to.
+  const opens = async (box) => await shuts(box) && await t.focus(c) && (await t.wait(t.local ? 60 : 700), !!await openIt(c)) && (await find())?.box?.selector === box.selector;
   let p = await find();
   if (p?.lost) {
     const next = await nextStop(t, c);
@@ -704,17 +713,19 @@ async function popup(t, c, openIt) {
   if (tab.in || await t.ask((K, [c, box]) => K.pulled(c, K.el(box)), [c, p.box])) return;
   const at = p.initial ? p.box : c;
   if (p.stops && tab.open) {
-    if (p.gap >= 5 || p.gap < -1) await t.add('popup-order', '2.4.3', at, `opens from ${c.element}, but Tab goes on past it: ${p.gap >= 5 ? `it comes ${p.gap} stops later` : 'it comes earlier in the page'}; put it right after the control, or move focus into it`, p.gap >= 5 ? 'fail' : 'review');
+    if ((p.gap >= 5 || p.gap < -1) && await opens(p.box)) await t.add('popup-order', '2.4.3', at, `opens from ${c.element}, but Tab goes on past it: ${p.gap >= 5 ? `it comes ${p.gap} stops later` : 'it comes earlier in the page'}; put it right after the control, or move focus into it`, p.gap >= 5 ? 'fail' : 'review');
     return;
   }
   // Nothing in it takes focus, or it shuts before focus gets there. Does it do anything for a mouse?
   await t.reset();
   if (!await openIt(c)) return;
   const again = await find();
-  if (!again?.item || again.entered || !t.ok(again.item)) { if (again?.item?.leaves && p.stops) await t.add('popup-keyboard', '2.1.1', at, `opens from ${c.element} and closes before Tab gets into it, so its links cannot be used with a keyboard; keep it open while focus moves in`); return; }
+  if (!again?.item || again.entered || !t.ok(again.item)) { if (again?.item?.leaves && p.stops && await opens(again.box)) await t.add('popup-keyboard', '2.1.1', at, `opens from ${c.element} and closes before Tab gets into it, so its links cannot be used with a keyboard; keep it open while focus moves in`); return; }
   p = again;
   await t.snap();
   if (!await t.click(p.item) || !(await t.answer(p.item, 400)).any) return;
+  await t.reset();
+  if (!await openIt(c) || !await opens(p.box)) return;
   await t.add('popup-keyboard', '2.1.1', p.initial ? p.item : c, `${p.item.element} in what ${c.element} opens answers a click, but neither Tab nor the arrow keys get to it; make it focusable, or move through it with the arrow keys`);
 }
 
@@ -763,8 +774,8 @@ async function tabWalk(t) {
       if (d.away && d.away !== 'changes the address') await t.add('focus-moves', '3.2.1', s, `${d.away} as soon as it gets focus; wait for Enter or a click`);
       else if (d.shown) {
         const box = await t.ask((K, c) => K.dialog(c), s);
-        // Suggestions under a field that keeps the focus and stays uncovered are no change of context, though a sheet may dim the rest.
-        const typing = s.field && box?.by === 'cover' && await t.ask((K, c) => { const el = K.el(c), r = el?.getBoundingClientRect(), hit = r && K.hitAt(r.left + r.width / 2, r.top + r.height / 2); return !!hit && K.active() === el && (K.inside(el, hit) || K.inside(hit, el)) && getComputedStyle(hit).position !== 'fixed'; }, s);
+        // Suggestions under a field that keeps the focus are no change of context, though a sheet may dim the rest.
+        const typing = s.field && box?.by === 'cover' && await t.ask((K, c) => K.active() === K.el(c), s);
         if (box?.modal && !typing) { // twice, or it is a window that opens by the clock
           await t.reset(); await t.focus(s);
           const again = await t.answer(s, 600, (d) => d.shown);
@@ -817,27 +828,22 @@ async function trap(t, ring, step) {
 async function unseen(t, stops) {
   const suspects = await t.ask((K, stops) => {
     K.look();
-    // A window over the whole page that keeps it from scrolling, as for cookies, is answered first: what lies further down waits for that.
-    const still = getComputedStyle(document.body).position === 'fixed' || [document.documentElement, document.body].some((n) => /hidden|clip/.test(getComputedStyle(n).overflowY));
-    const front = still && K.every(K.DIALOG).find((n) => { const r = n.getBoundingClientRect(); return K.seen(n) && getComputedStyle(n).position === 'fixed' && r.width >= innerWidth * .9 && r.height >= innerHeight * .9; });
-    return stops.filter((s) => { const el = K.el(s); return el && s.label && !s.frame && !/^(checkbox|radio|file)$/.test(el.type) && el.isConnected && !K.seen(el) && (!front || K.inside(front, el)); });
+    return stops.filter((s) => { const el = K.el(s); return el && s.label && !s.frame && !/^(checkbox|radio|file)$/.test(el.type) && el.isConnected && !K.seen(el) && !el.ownerSVGElement; }); // the scan stops at a drawing
   }, stops.filter((s) => s.label !== undefined));
   // The box of an inline link round a block has no size: what it holds is what people see.
   const look = (s) => t.ask((K, s) => { K.look(); const el = K.el(s), a = K.active(); return !!el && a === el && !K.seen(el) && !K.near(el, '[aria-hidden=true]') && ![...K.map].some(([n, at]) => n !== el && K.inside(el, n) && (at.text || n.matches('img, svg, video, canvas'))); }, s);
   const hidden = [];
   for (const s of suspects) {
     if (hidden.length >= 5 || t.over) break;
-    if (!await t.focus(s)) continue;
-    await t.wait(hidden.length ? 60 : 350); // it may slide or fade in
-    if (await look(s)) hidden.push(s);
+    // With Tab, as a person gets there: many carousels bring a slide into view for that key and not for a script's focus().
+    const before = stops[stops.findIndex((o) => o.i === s.i) - 1];
+    if (before && await t.focus(before)) await t.press('Tab');
+    if (!await t.ask((K, s) => K.active() === K.el(s), s) && !await t.focus(s)) continue;
+    let gone = true;
+    for (let n = 0; n < 8 && gone; n += 1) { await t.wait(100); gone = await look(s); } // it may slide or fade in
+    if (gone) hidden.push(s);
   }
-  // A header that slides away on the way down is seen at the top, and still takes focus further down.
-  const down = hidden.length > 0 && await t.ask(() => { const was = scrollY; scrollTo({ top: 0, behavior: 'instant' }); return was > 0; });
-  if (down) await t.wait(400);
-  for (const s of hidden) {
-    const top = down && await t.focus(s) && (await t.wait(60), !await look(s));
-    await t.add('focus-unseen', '2.4.7', s, top ? 'takes keyboard focus while it cannot be seen once the page is scrolled down (it is seen at the top); bring it back when it gets focus, or make it inert while it is away' : 'takes keyboard focus while it cannot be seen (transparent, clipped or off the screen); hide it with display: none, visibility: hidden or inert until it shows');
-  }
+  for (const s of hidden) await t.add('focus-unseen', '2.4.7', s, 'takes keyboard focus while it cannot be seen (transparent, clipped or off the screen); hide it with display: none, visibility: hidden or inert until it shows');
 }
 
 // Fields side by side that Tab visits in another order than they are drawn.
@@ -868,16 +874,15 @@ async function pointerCancel(t) {
       if (!keep) await t.snap();
       await t.page.mouse.down();
       const down = await t.answer(c, keep ? 60 : 70, (d) => d.any && !(d.scrolled && !d.text && !d.shown && !d.hidden));
-      const undo = await t.ask((K, c) => { const el = K.el(c); return !el ? '' : K.last?.shown.some((n) => /undo|cofnij|rückgängig|annuler/i.test(K.name(n))) ? 'undo' : ''; }, c);
       await t.page.mouse.move(1, 1, { steps: 2 });
       await t.page.mouse.up();
-      return { ...down, undo };
+      return down;
     };
     const real = (d) => d && (d.text || d.shown || d.hidden || d.val || d.moved || d.away);
     const first = await press();
     if (!real(first)) continue;
     const stays = async () => { await t.wait(150); return real(await t.diff(c)); };
-    if (first.undo || first.state || c.popup || !await stays()) { await t.restore(c); continue; } // a menu, a toggle, or let go outside took it back
+    if (first.state || c.popup || !await stays()) { await t.restore(c); continue; } // a menu, a toggle, or let go outside took it back
     await press(true); // pressing again undoes a toggle
     if (!first.away && !await stays()) { await t.restore(c); continue; }
     await t.reset();
@@ -891,98 +896,6 @@ async function pointerCancel(t) {
       if (await t.focus(c)) { await t.snap(); if (!await t.keys(c, ['Enter', ' '], 400)) await t.add('keyboard-activation', '2.1.1', c, `a press of the mouse ${did(second)}, but Enter and Space do nothing; act on click instead`); }
     }
     await t.reset();
-  }
-}
-
-// 1.4.13 and 2.1.1: what shows on hover must be reachable with the pointer, dismissible, and there for the keyboard too.
-async function hoverContent(t) {
-  const spots = await t.ask((K) => {
-    K.look();
-    const found = new Map();
-    const add = (el, wait) => { if (!el || !K.seen(el) || K.noisy(el) || found.has(el)) return; const r = el.getBoundingClientRect(); if (r.width * r.height < innerWidth * innerHeight * .4) found.set(el, wait); };
-    const rules = (list, root) => { for (const r of list) { if (r.cssRules && !r.selectorText) { if (!r.media || matchMedia(r.media.mediaText).matches) rules(r.cssRules, root); continue; }
-      if (!r.selectorText?.includes(':hover') || !/display|visibility|opacity|height|transform|clip|left|top|pointer-events|scale/.test(r.style?.cssText ?? '')) continue;
-      for (const part of r.selectorText.split(',')) { const m = part.match(/^(.*?):hover(.*)$/); if (!m || !/[\s>+~]|::/.test(m[2])) continue; try { [...root.querySelectorAll(m[1].trim() || '*')].slice(0, 4).forEach((el) => add(el, 60)); } catch { /* not a selector on its own */ } } } };
-    for (const root of K.roots) for (const sheet of [...root.styleSheets, ...root.adoptedStyleSheets]) try { rules(sheet.cssRules, root); } catch { /* another origin's */ }
-    for (const el of K.every('[aria-describedby], [data-tooltip], [data-tip], [data-tippy-content], [onmouseenter], [onmouseover], [onpointerenter], abbr, [class*=tooltip i], [class*=hint i], [aria-haspopup]')) add(el, 500);
-    return [...found].slice(0, 25).map(([el, wait]) => ({ ...K.info(el), wait }));
-  });
-  for (const at of await listeners(t, ['mouseenter', 'mouseover', 'pointerenter', 'pointerover'])) if (!spots.some((s) => s.i === at.i) && spots.length < 30 && at.small) spots.push({ ...at, wait: 500 });
-  for (const s of spots) {
-    if (t.over) return;
-    // Scrolled to first: a bar that sticks once the page moves is not shown by the pointer.
-    const point = async () => { await t.page.mouse.move(1, 1); const moved = await t.ask((K, s) => { const was = scrollY; K.aim(s); return Math.abs(scrollY - was) > 4; }, s); await t.wait(moved ? 300 : 60); await t.snap(); return t.ask((K, s) => K.aim(s) ?? (() => { const el = K.el(s); if (!el) return null; const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 20); const hit = K.hitAt(x, y); return hit && K.inside(el, hit) ? { x, y } : null; })(), s); };
-    const shows = () => t.ask((K, s) => {
-      const el = K.el(s);
-      const d = K.diff(); // no shortcut: hover styles leave no trace in the DOM
-      K.look();
-      const fresh = [...K.map.keys()].filter((n) => !K.base.map.has(n) && !K.noisy(n));
-      const box = K.tops(fresh).find((n) => K.clean(n.innerText).length > 1 && !K.clean(el?.innerText ?? '').replace(K.clean(n.innerText), '').includes(K.clean(n.innerText)));
-      if (!box || d.away) return null;
-      const r = box.getBoundingClientRect();
-      const under = []; // below it: not a banner that lies on top of both
-      for (const fx of [.1, .5, .9]) for (const fy of [.15, .5, .85]) for (const [i, n, all] of K.stack(r.left + r.width * fx, r.top + r.height * fy).map((n, i, all) => [i, n, all])) if (!all.slice(i).some((o) => K.inside(box, o)) && !K.inside(box, n) && !K.inside(n, box) && !K.inside(el, n) && K.base.map.get(n)?.text) under.push(n);
-      return { ...K.info(box), text: K.clean(box.innerText).slice(0, 60), x: r.left + r.width / 2, y: r.top + r.height / 2, covers: under.length > 0, left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    }, s);
-    const wait = async (ms) => { for (const until = Date.now() + ms; ;) { const box = await shows(); if (box || Date.now() > until) return box; await t.wait(50); } };
-    const from = await point();
-    if (!from) continue;
-    await t.page.mouse.move(from.x, from.y, { steps: 2 });
-    const box = await wait(s.wait);
-    if (!box) continue;
-    s.shot = await moment(t.page, s.selector);
-    const still = () => t.ask((K, b) => { K.look(); const el = K.el(b); return !!el && K.seen(el); }, box);
-    const words = JSON.stringify(box.text);
-    // Straight and quick to the nearest edge of it, then inside: it must wait for the pointer.
-    const spot = { x: Math.min(Math.max(from.x, box.left + 3), box.right - 3), y: Math.min(Math.max(from.y, box.top + 3), box.bottom - 3) };
-    // Not where a banner fixed over the page lies on it: there the pointer would be on the banner. Undefined when that is everywhere.
-    const to = await t.ask((K, [s, b, spot, r]) => {
-      const el = K.el(s), box = K.el(b);
-      const free = ({ x, y }) => { for (let n = K.hitAt(x, y); n && n !== document.body; n = K.up(n)) if (getComputedStyle(n).position === 'fixed') return K.inside(n, el) || K.inside(n, box); return true; };
-      return [spot, ...[.1, .5, .9].flatMap((fx) => [.1, .5, .9].map((fy) => ({ x: r.left + (r.right - r.left) * fx, y: r.top + (r.bottom - r.top) * fy })))].find(free);
-    }, [s, box, spot, { left: box.left, right: box.right, top: box.top, bottom: box.bottom }]);
-    if (!to) continue;
-    await t.page.mouse.move(to.x, to.y, { steps: 2 });
-    await t.wait(400);
-    const stays = await still();
-    if (!stays) await t.add('hover-content', '1.4.13', s, `shows ${words} on hover, which goes away when the pointer moves onto it, so it cannot be read magnified; keep it open while the pointer is on it`);
-    if (stays && box.covers) {
-      await t.press('Escape');
-      await t.wait(150);
-      // A bar fixed to the window that is there without the pointer too came with the scrolling.
-      const own = async () => { if (!await t.ask((K, [s, b]) => { for (let n = K.el(b); n && n !== document.body; n = K.up(n)) if (getComputedStyle(n).position === 'fixed') return !K.inside(n, K.el(s)); return false; }, [s, box])) return true; await t.page.mouse.move(1, box.top < 2 && box.left < 2 ? box.bottom + 5 : 1); await t.wait(700); return !await still(); };
-      if (await still() && await own()) await t.add('hover-content', '1.4.13', s, `shows ${words} on hover over other content, and Escape does not close it; let Escape dismiss it`);
-    }
-    // The same content without a mouse: on focus of it, of something around or inside it, or on Enter.
-    await point();
-    const reachable = await t.ask((K, [s, b]) => {
-      const el = K.el(s), box = K.el(b);
-      const near = [el, ...[el, box].filter(Boolean).flatMap((n) => K.every('a[href], button, input, [tabindex]', n))];
-      const up = K.up(el) && K.near(K.up(el), 'a[href], button, [tabindex]');
-      return [...new Set([...near, up].filter((n) => n && n.tabIndex >= 0))].slice(0, 6).map(K.info);
-    }, [s, box]);
-    // A menu of links that all stand elsewhere on the page too, where Tab gets to them, keeps nothing from anybody. When only most do,
-    // the page the item itself leads to may offer the rest, which a person has to look up.
-    const twins = await t.ask((K, [s, b]) => {
-      const el = K.el(s), box = K.el(b), inBox = box ? K.every('a[href], button, input, select, textarea, [tabindex]', box) : [];
-      const place = (n) => n.href.replace(/\/(?=$|[?#])/, ''), leads = (n) => n.localName === 'a' && /^(https?|file):/.test(n.href) && !n.getAttribute('href').startsWith('#');
-      const outside = K.tabbables().filter((n) => leads(n) && !K.inside(box, n)), others = new Set(outside.map(place));
-      const there = inBox.filter((n) => leads(n) && others.has(place(n))).length;
-      return { all: inBox.length > 0 && there === inBox.length, most: there >= inBox.length / 2 && there > 0 && outside.some((n) => K.inside(el, n) || n === el) };
-    }, [s, box]);
-    let ok = twins.all;
-    const elsewhere = ok;
-    for (const r of ok ? [] : reachable) {
-      await t.snap();
-      await t.focus(r);
-      if (await still() || (s.wait > 60 && (await t.wait(450), await still()))) { ok = true; break; }
-      if (!r.leaves && t.ok(r)) { await t.press('Enter'); await t.wait(120); if (await still()) { ok = true; break; } }
-      await t.ask((K) => K.active().blur?.());
-    }
-    const spokenAnyway = await t.ask((K, [s, b]) => { const el = K.el(s), box = K.el(b); const text = K.clean(box?.textContent ?? b.text); return !!el && text !== '' && K.name(el).includes(text); }, [s, box]);
-    if (!ok && reachable.length) await t.add('hover-only', '2.1.1', s, `shows ${words} on hover, but not on focus or Enter, so keyboard users never get it; ${twins.most ? 'not all of its links are elsewhere on the page: check that the page this item leads to has the rest, or show it on focus too' : 'show it on focus too'}`, spokenAnyway || s.leaves || twins.most ? 'review' : 'fail');
-    else if (!ok) await t.add('hover-only', '2.1.1', s, `shows ${words} on hover only and cannot take focus; put it on a <button> and show it on focus too`, 'review');
-    if (ok && !elsewhere) await t.restore(s);
   }
 }
 
@@ -1001,8 +914,7 @@ async function listeners(t, types) {
       const { result } = await cdp.send('Runtime.callFunctionOn', { objectId: object.objectId, returnByValue: true, arguments: [{ value: KEY }], functionDeclaration: `function (key) {
         const K = window[Symbol.for(key)];
         if (!K || !(this instanceof Element) || this === document.body || this === document.documentElement || !K.seen(this)) return null;
-        const r = this.getBoundingClientRect();
-        return { ...K.info(this), small: r.width * r.height < innerWidth * innerHeight * .4, box: { x: r.left, y: r.top, w: r.width, h: r.height } };
+        return K.info(this);
       }` });
       if (result?.value) found.push(result.value);
     }
@@ -1125,7 +1037,7 @@ async function silentMessage(t) {
 // At most 46 s each, on a page that keeps every check busy: the caller stops a rule at 60 s and drops what it found, and a page is loaded again between checks.
 export const rules = [
   rule('controls', '2.1.1, 4.1.2, 2.4.3', [16_000, deadKeys], [14_000, silentState], [16_000, openers]), // keyboard-activation, state-not-exposed, dialog-focus, dialog-background, dialog-return, popup-order, popup-keyboard, focus-lost
-  rule('moving-around', '2.1.2, 3.2.1, 2.4.3, 2.4.7, 2.5.2, 1.4.13, 2.5.7', [14_000, tabWalk], [16_000, hoverContent], [6_000, dragOnly], [8_000, pointerCancel]), // keyboard-trap, focus-moves, focus-unseen, focus-order-visual, hover-content, hover-only, drag-only, pointer-cancel
+  rule('moving-around', '2.1.2, 3.2.1, 2.4.3, 2.4.7, 2.5.2, 2.5.7', [14_000, tabWalk], [6_000, dragOnly], [8_000, pointerCancel]), // keyboard-trap, focus-moves, focus-unseen, focus-order-visual, drag-only, pointer-cancel
   rule('messages', '4.1.3', [30_000, silentMessage]), // silent-message
 ];
 

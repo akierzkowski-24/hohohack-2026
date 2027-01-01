@@ -1,5 +1,4 @@
 // Reading screenshots without a dependency: decodes the PNGs Chromium writes and counts what differs between two of them.
-// shortcut: visual, walk and looks.mjs still carry their own copy of decodePng; import this one when they are next changed.
 import { inflateSync } from 'node:zlib';
 
 /** 8 bits a channel, RGB or RGBA, not interlaced. */
@@ -32,7 +31,8 @@ export function decodePng(file) {
 }
 
 const LINEAR = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
-const luminance = (data, i) => 0.2126 * LINEAR[data[i]] + 0.7152 * LINEAR[data[i + 1]] + 0.0722 * LINEAR[data[i + 2]];
+/** Relative luminance of the pixel that starts at `i`. */
+export const luminance = (data, i) => 0.2126 * LINEAR[data[i]] + 0.7152 * LINEAR[data[i + 1]] + 0.0722 * LINEAR[data[i + 2]];
 
 /** Pixels that differ between two pictures of the same size: visibly at all, and by a contrast of 3:1 or more. */
 export function changed(before, after) {

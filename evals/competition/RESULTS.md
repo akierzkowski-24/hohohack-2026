@@ -6,7 +6,7 @@ How it was tested, and why it is fair: [`PLAN.md`](PLAN.md). Re-run: `npm instal
 
 | Tool | Caught | Tuning half | Held-out half | A rule can decide | Needs judgement | False alarms on 48 good pages |
 |---|--:|--:|--:|--:|--:|--:|
-| **Ours, `--deep`, after tuning** | **31** | 21/24 | 10/24 | 24/32 | 7/16 | 1 |
+| **Ours, `--deep`, after tuning** (30 since 31.12, [why](#the-rules-made-simpler-3112)) | **31** | 21/24 | 10/24 | 24/32 | 7/16 | 1 |
 | Ours, `--deep`, blind first run | 26 | 16/24 | 10/24 | 21/32 | 5/16 | 7 |
 | Ours without the new rules | 7 | 4/24 | 3/24 | 6/32 | 1/16 | 1 |
 | Pour | 7 | 4/24 | 3/24 | 7/32 | 0/16 | 0 |
@@ -29,7 +29,7 @@ How it was tested, and why it is fair: [`PLAN.md`](PLAN.md). Re-run: `npm instal
 
 Claude Haiku, tried in two ways next to our rules. Same scoring; the prompts were fixed before the held-out run, which was done once.
 
-- **Pairs** (`contrib/e2e-to-be-accessible/rules/meaning.mjs`): code picks a label and what it belongs to (title and headings, heading and its text, picture and alt, field, link and address). Haiku gets short numbered lines and one sheet of thumbnails, and answers by number.
+- **Pairs** (removed since): code picks a label and what it belongs to (title and headings, heading and its text, picture and alt, field, link and address). Haiku gets short numbered lines and one sheet of thumbnails, and answers by number.
 - **Whole page**: Haiku gets the source, screenshot and accessibility tree, with the prompt Sonnet had.
 
 | | Held-out half | A rule can decide | Needs judgement | False alarms on 24 good pages | Tokens a page (estimate) |
@@ -46,7 +46,7 @@ Claude Haiku, tried in two ways next to our rules. Same scoring; the prompts wer
 - Pairs on the home pages of GOV.UK, Intercity, Ryanair and IKEA: 179 pairs, all answered, none called wrong; about 1,800 to 4,100 tokens a site plus 300 to 600 for the answer. 177 further pairs were over the limit and not judged. So: no false alarm, and nothing found. One miss seen by hand: Intercity's time field is named `icsearch_aria_godzina`, a leftover code name. A rule can catch that.
 - One run each, so a point or two is noise. Whole real pages: next section.
 
-`node meaning.mjs ask|score` here repeats it with any model. The command calls none itself; `audit.mjs --ai` asks Haiku.
+The script for the pairs is gone since 31.12, because one question about the whole page does better ("One question instead of two" below). `node outline.mjs ask|score` here repeats that one with any model. The command calls none itself; `audit.mjs --ai` asks Haiku.
 
 ## Haiku on whole real pages (23.12, night)
 
@@ -233,6 +233,8 @@ Rules frozen (`cce0c99`, after all repairs above), `--deep`, on nine sites that 
 
 ### The single causes (31.12)
 
+**Later the same day** the repairs that helped one page only were taken out again, or their cases moved to "check by hand": see "The rules made simpler" below. The "Now" column tells what each repair did, not what the rules do today.
+
 Every cause still open, each with a test that fails on the old rules. Again with the pages in view, so no new share of wrong findings.
 
 | Wrong claim | Cause | Now |
@@ -255,6 +257,72 @@ Then the full audit again on these eight sites: every claim above is gone. bbcgo
 
 What disabled people themselves name, and which of it the audit finds: [`docs/what-people-say.md`](../../docs/what-people-say.md).
 
+## One question instead of two (31.12)
+
+`--ai` used to send Haiku two requests a page: one with pairs of labels and what they label, one with the outline of the whole page. Now it sends the outline only, with pictures of 600 px in place of 1000 px, and a first question that says what to compare each label with. The closer look at what a rule doubted (pictures with text, vague links) is still asked apart, and only when there is a doubt.
+
+| Haiku alone, no rules | Two requests | **One request** |
+|---|--:|--:|
+| Barriers caught, of 48 | 15 | **17** |
+| of these on the held-out half, of 24 | 7 | **8** |
+| `fail`s on the 48 good pages | 2 | **1** |
+| Firm claims on eight real home pages: right, petty, wrong | 14, 5, 1 | 13, 5, 1 |
+| Tokens read on a real page (estimate, mean of eight) | 15,700 | **8,600** |
+
+- **The label request had found next to nothing on real pages:** one claim in 303 labels on these eight pages (not checked), none in 179 on four others. On the benchmark it caught two pages the outline missed, a title and a heading that name something else. Saying so in the first question got back most of that: the label request would still add one.
+- **Smaller pictures cost nothing here:** 13 of 48 with either size, before the question was reworded. The outline has the words; the pictures only show how things look.
+- The question was reworded once, knowing which kinds of label the tuning half had missed, then frozen. One run each, so a difference of one or two pages is noise. The honest reading: no worse, for a little over half the tokens and one request.
+- Haiku ran as subagents, 24 pages to an agent, bad and good twin never with the same one. A Sonnet agent checked the 26 different claims in a browser without knowing which version made them. The tokens the model thinks with are not counted.
+- What is left of `--ai` has still never made a paid call. Every claim and verdict: [`one-question.json`](../results/phase4/one-question.json). To repeat it: `node outline.mjs ask <dir> cases`.
+
+## The rules made simpler (31.12)
+
+Two weeks of repairs had left many exceptions made for one page each. The exceptions were tried on other sites: one stayed if it fired there or states a general fact, and went if not. Rules that asked the same thing twice were merged. What a rule cannot know goes to "check by hand" in place of another special case.
+
+| | Before | After |
+|---|--:|--:|
+| Lines of code and tests, net | | about 870 fewer |
+| The 48 barriers: caught, of these held out | 31, 11 | **30, 10** |
+| False alarms on their 48 good pages | 1 | 1 |
+| Firm findings on six new sites, `--deep` | 192 | 188 |
+
+- **The new sites** (nps.gov, tudelft.nl, rspca.org.uk, wroclaw.pl, zdf.de, uni-heidelberg.de) appear nowhere else here and were chosen before any result was seen; the old and the new rules ran on the same morning. The lists to check by hand got shorter as well, from 101 to 80 entries.
+- **The barrier that is lost** is still pointed at, but as one to check by hand (`hover-only`): that claim had been wrong both times it was checked on real sites.
+- **Blind check:** two Sonnet agents tried the 62 different claims in a browser: 41 right, 9 petty, **12 wrong (19%; 11% to 31% is possible)**. The old rules had made every one of the 62 too, so the exceptions taken out had kept nothing wrong off these pages, and the share is the same as on the nine sites before. Every claim and verdict: [`simpler-rules.json`](../results/phase4/simpler-rules.json).
+- **Then, from all claims checked so far:** four rules were mostly wrong on real sites every time, 1 right of 15 (`state` 0 of 6, `errors` 1 of 5, `silent-picture` and `popup-order` 0 of 2 each), and no benchmark case needs them. The audit now lists what they say to be checked by hand (`UNPROVEN` in `audit.mjs`). In e2e tests `toBeAccessible()` still fails on `state` and `errors`, as they do find the planted bugs of the demo shop.
+- **Five general mistakes** behind the 12 are corrected, each with a test page: text in exactly the colour of its background, a link explained by the list item around its list (W3C technique H81), a box that names its own value as what it controls (Select2), a list of streets taken for the visitor's address, and "Plan your visit" taken for half a sentence. The bot check of Radware is now recognised.
+- **With all that in,** a third checker found none of 13 claims wrong on two more new sites, leeds.gov.uk and amnesty.nl (11 right, 2 petty). That is no proof of a lower share: 13 claims allow for up to 23%, and the old rules made the same 13.
+- **Lost with it:** hover is no longer tried inside iframes. bbcgoodfood.com and gdansk.pl may again show wrong claims that had a repair of their own (5 and 1 when last tried).
+
+## Ten more sites (31.12)
+
+The four open points of the section above, then the count again. First the repairs, each with a test page that fails on the old rules:
+
+| Open point | Cause | Now |
+|---|---|---|
+| Slides, tiles and a header taken for menus a button opened (zdf.de, uni-heidelberg.de) | whatever came into view after a press counted as opened, also what the page draws as it scrolls | only what was not there when the page loaded, shuts again, and opens a second time |
+| Focus called hidden on a slide (uni-heidelberg.de) | the rule put focus there by script; the carousel turns to a slide for the Tab key only | focus is brought with Tab |
+| Shift+Tab said to leave the search window (tudelft.nl) | the same: focus was placed by script, and with real keys it stays in | seen again with keys alone before it is reported |
+| Three W3C keyboard-trap examples "ran out of time" | they never did: Tab goes round a few controls for ever, and the walk gave up after 0.3 s without saying why | such a ring is a finding of its own (2.1.2); one to check by hand when the page names the key that leads out, or Escape or Shift+Tab gets out |
+| The mix-up of elements after a reload had no test | it needs a dialog first (which makes the rule reload) and the barrier on the second control | it has one |
+
+**`instructions` stays.** It found nothing on 50 real pages, so nothing wrong either, and it catches one of the 48 barriers that no other rule does.
+
+**The count.** Rules frozen, `--deep`, ten sites that appear nowhere else here, listed with spares before any result was seen: metoffice.gov.uk, start.stockholm, rnib.org.uk, toronto.ca, hamburg.de, barcelona.cat, nhm.ac.uk, and the spares uu.se, tcd.ie and unicef.org for three that refused us. Three Sonnet agents tried every claim in a browser without being told the rule.
+
+| | Claims | Right | Petty | Wrong |
+|---|---|---|---|---|
+| Nine sites, before the rules were made simpler | 94 | 63 | 13 | 18 (19%) |
+| Seven sites, after | 62 | 41 | 9 | 12 (19%) |
+| **These ten sites** | 66 | 49 | 11 | **6 (9%)** |
+
+- **Better, but no proof yet:** with 66 claims anything from 4% to 18% is possible, and a difference as large as this one to the 19% before still comes up by chance now and then. These are also other sites.
+- **On seven of the ten some rules did not finish** (three audits ran at a time). `controls`, where the slides and menus were, stopped short on three. What a rule does not get to, it cannot get wrong either.
+- **One claim is demoted, not repaired:** "takes a click but cannot take keyboard focus" was right once in the five times it was checked on real sites. The rule sees the click, not whether something else does the same. The audit now lists it to be checked by hand; with `--deep`, `mouse-only` makes the click and compares. In e2e tests `toBeAccessible()` still fails on it.
+- **Two causes of the six are general and are corrected after the count,** each with a test: an arrow between two slides taken for a toggle (barcelona.cat), and a link in a shadow root not seen beside a clickable card (toronto.ca). The other three (a cookie layer's see-through dimming on nhm.ac.uk, twice, and a zoom button's icon on barcelona.cat) are left as they are: one site each.
+- **The 48 barriers, run with the frozen rules:** 30 caught, 10 of them held out, 1 false alarm, as before. Not run again since the corrections that followed the count.
+- Every claim and verdict: [`ten-sites.json`](../results/phase4/ten-sites.json).
+
 ## Real sites with `--deep`
 
 GOV.UK: 0 findings. Intercity and Ryanair: 5 findings the normal audit does not have, all checked by hand and real: Intercity's "Deny" button fades to 3.8:1 on hover; Ryanair's "ONE MORE TRIP?" (1.98:1) and "CAR HIRE" (2.42:1) tab labels, a privacy link told apart only by colour (1.6:1), and a page 1060 px wide on a 320 px screen. Some rules ran out of time on both, and the 35 "check by hand" items on the three sites were not reviewed.
@@ -263,7 +331,8 @@ GOV.UK: 0 findings. Intercity and Ryanair: 5 findings the normal audit does not 
 
 | Tool | Real failures caught (of 110) | Good pages wrongly failed (of 115) |
 |---|--:|--:|
-| Ours with axe-core | 64 | 17 |
+| Ours with axe-core, 31.12 | 60 | 7 |
+| Ours with axe-core, 23.12 | 64 | 17 |
 | QualWeb | 63 | 12 |
 | Alfa | 59 | 1 |
 | SureA11y | 58 | 2 |
@@ -271,7 +340,7 @@ GOV.UK: 0 findings. Intercity and Ryanair: 5 findings the normal audit does not 
 | IBM | 51 | 5 |
 | All rivals together | 74 | 38 |
 
-Here we are level with the best on catching and worse on false alarms: 12 of our 16 come from `landmarks`.
+The repairs since 23.12 took away 10 of our 17 false alarms and 4 catches, so we now catch a little less than QualWeb (60 against 63) and wrongly fail fewer pages (7 against 12). The three keyboard-trap examples said to have run out of time on 31.12 finish now ("Ten more sites" above). They brought the seventh false alarm: a page where only a help link inside the trap tells the way out. The runner also counted what we list to check by hand as a failure; it no longer does, which changed two of those three pages and no other.
 
 ## What AI did that rules did not
 
@@ -282,4 +351,4 @@ It read what an event handler changes and compared that with what should change;
 - A page that navigates by itself can break the audit ("Execution context was destroyed").
 - `images-of-text` flags the numbers in a chart drawn as SVG.
 - The deep audit takes one to two minutes a page, and on heavy pages some rules run out of time; it then names them.
-- The rules in `walk`, `opened`, `looks`, `texts` and `documents` do not look inside iframes; the others use the first three with controls.
+- The rules in `walk`, `opened` (hover menus among them), `looks`, `texts` and `documents` do not look inside iframes; the others use the first three with controls.

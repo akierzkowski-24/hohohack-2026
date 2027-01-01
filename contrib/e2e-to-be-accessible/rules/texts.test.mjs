@@ -25,7 +25,7 @@ const wall = (img, name) => page(`<div id=c role=dialog aria-label=Cookies style
 const CASES = {
   'looks-like-heading': {
     bad: [[page(`${h2}<div class=big>Returns</div><p>${TEXT}</p>`), 'fail'], [page(`${h2}<p style="font-size:34px;font-weight:700">Trusted by 500 gardeners.</p><p>${TEXT}</p>`), 'fail'],
-      [page(`<div class=b>Shopping</div>${links('a')}<div class=b>Help</div>${links('b')}`), 'fail'], [page(`<div><strong>Free returns</strong><p>${TEXT}</p></div><div><strong>Fast parcels</strong><p>${TEXT}</p></div>`), 'fail'],
+      [page(`<div class=b>Shopping</div>${links('a')}<div class=b>Help</div>${links('b')}`), 'fail'], [page(`<p><b>Delivery</b></p><p>${TEXT}</p><p><b>Returns</b></p><p>${TEXT}</p>`), 'fail'], [page(`<div><strong>Free returns</strong><p>${TEXT}</p></div><div><strong>Fast parcels</strong><p>${TEXT}</p></div>`), 'fail'],
       [page(`<div style="display:flex">${['Free returns', 'Fast parcels', 'Fair prices'].map((t) => `<div style="width:220px;margin:10px"><strong>${t}</strong><p>${TEXT}</p></div>`).join('')}</div>`), 'review']],
     good: [page(`${h2}<div><span class=big style="cursor:pointer">Categories</span></div>${links('a')}`), page(`${h2}<h3>Returns</h3><p>${TEXT}</p><p><b>Note:</b> ${TEXT}</p>`), page(`${h2}<a class=big href=/x>Winter fern</a><p>${TEXT}</p><p class=big style="font-weight:400">${TEXT} ${TEXT}</p>`),
       page(`<h2>Delivery</h2><div class=big>All over Europe</div><p>${TEXT}</p>`), page(`<div class=review><div class=b>Anna Kowal</div><p>${TEXT}</p></div><div class=review><div class=b>Jan Nowak</div><p>${TEXT}</p></div>`),
@@ -37,8 +37,10 @@ const CASES = {
       [page(`<ul><li>${icon('M1 1', 'class=icon-check')} Backups<li>${icon('M2 2', 'class=icon-cross')} Support</ul>`), 'fail'], [page(`<div><svg width=130 height=32><path d="M0 0h130v32H0z"/></svg><span>®</span></div>`), 'fail']],
     good: [page(table(`${icon()}<span class=sr>Included</span>`, '<svg role=img aria-label="Not included" width=16 height=16><path d="M2 2l12 12"/></svg>')), page(`<table><tr><th>Product<th></tr><tr><td>Fern<td>${icon('M1 8h9')}</tr><tr><td>Moss<td>${icon('M1 8h9')}</tr></table>`),
       page(`<table><tr><th>Photo<th>Product</tr><tr><td>${pic('a')}<td>Fern</tr><tr><td>${pic('b')}<td>Moss</tr></table>`), page(`<p>Fern House <span arialabel="Free WiFi">${icon()}</span> Free WiFi</p><a href=/x>Go to ${icon()}</a><a href=/plus>Go to ${pic('p', 'alt="Fern Plus"')}</a>`),
+      page(`<a href=/visit>Plan your visit <svg width=60 height=40><path d="M0 0h60v40H0z"/></svg></a>`),
       page(`<div>Powered by <a href=/plus title="Fern Plus"><svg width=80 height=20 role=image><path d="M0 0h80v20H0z"/></svg></a></div>`),
-      page(`<p>Trusted by Oakland, Elmwood and Ashford.</p><div class=logos>${['oakland', 'elmwood', 'ashford'].map((n) => pic(n)).join('')}</div>`), page(`<ul><li>${icon('M1 1', 'class=icon-car')} Parking<li>${icon('M2 2', 'class=icon-wifi')} WiFi</ul>`)],
+      page(`<p>Trusted by Oakland, Elmwood and Ashford.</p><div class=logos>${['oakland', 'elmwood', 'ashford'].map((n) => pic(n)).join('')}</div>`), page(`<ul><li>${icon('M1 1', 'class=icon-car')} Parking<li>${icon('M2 2', 'class=icon-wifi')} WiFi</ul>`),
+      page('<div id=h></div><script>h.attachShadow({ mode: "open" }).innerHTML = "<svg width=60 height=20><path d=M0,0h9></path></svg><b>Fern</b>"</script>')],
   },
   'picture-twins': {
     bad: [[page(`<ul><li><a href=/de>${pic('de')} Deutsch</a><li><a href=/at>${pic('at')} Deutsch</a></ul>`), 'fail'], [page(`<div role=dialog style="display:none"><a href=/uk>${pic('uk')} English</a><a href=/us>${pic('us')} English</a></div>`), 'fail'],
@@ -48,10 +50,9 @@ const CASES = {
       page(`<nav>${['Women', 'Men'].map((t) => `<button aria-expanded=false>${t}</button><div style="display:none"><a href="/${t}">${pic(t)} Just arrived</a><a href="/${t}/sale">Sale ${t}</a></div>`).join('')}</nav>`)],
   },
   'code-name': {
-    bad: [[page(`${pic('hw-full', 'alt=hw-full')}`), 'fail'], [page(`${pic('trip', 'alt=Umbrella.Web.Cache.XmlProperty')}`), 'fail'], [page('<button aria-label=search_label_time>x</button>'), 'fail'], [page(`<button aria-label="Select Pill">${icon()}</button><button aria-label="Select Pill">${icon('M1 1h9')}</button>`), 'fail'],
-      [page('<a href=/f title=Facebook><i class=f></i></a>'), 'fail'], [page('<label><input type=checkbox name=name><span role=checkbox aria-label=name aria-checked=false>&nbsp;</span>On sale</label>'), 'fail'], [page(`<a href=/x><div role=button aria-label=Fern>${pic('a')}</div>Fern</a>`), 'fail']],
-    good: [page(`${pic('hotel', 'alt="St. Moritz. Dorf"')}${pic('film', 'alt=S.H.I.E.L.D.')}`), page(`${pic('coca-cola', 'alt="Coca-Cola"').replace('coca-cola.svg', 'x.svg')}${pic('b', 'alt="A fern"')}<button aria-label="Select date">${icon()}</button>`), page('<a href=/f aria-label=Facebook><i class=f></i></a><a href=/g><i class=f></i> Gallery</a>'),
-      page('<label><input type=checkbox name=name> On sale</label><label>Name <input name=name></label><a href=/r>report_2024_final</a>'), page(`<div role=button tabindex=0>Open</div><a href=/x>${pic('a')} Fern</a><button disabled>Label</button>`)],
+    bad: [[page('<a href=/f title=Facebook><i class=f></i></a>'), 'fail'], [page('<label><input type=checkbox name=name><span role=checkbox aria-label=name aria-checked=false>&nbsp;</span>On sale</label>'), 'fail'], [page(`<a href=/x><div role=button aria-label=Fern>${pic('a')}</div>Fern</a>`), 'fail']],
+    good: [page('<a href=/f aria-label=Facebook><i class=f></i></a><a href=/g><i class=f></i> Gallery</a>'),
+      page('<label><input type=checkbox name=name> On sale</label><label>Name <input name=name></label>'), page(`<div role=button tabindex=0>Open</div><a href=/x>${pic('a')} Fern</a>`)],
   },
   'other-language': {
     bad: [[page('<a lang=en href=/en>Inglés</a><a lang=ca href=/ca>Catalán</a>', { lang: 'es' }), 'fail'], [page('<a lang=en href=/de>Deutsch</a>'), 'fail'], [page('<button aria-label="Next slide">›</button>', { lang: 'pl' }), 'fail'],
@@ -59,17 +60,9 @@ const CASES = {
     good: [page(`<span lang='"en"'>Cartoon Competition</span>`), page('<a lang=en href=/en>English</a><a lang=ca href=/ca>Català</a><a hreflang=en href=/x>Inglés</a>', { lang: 'es' }), page('<button aria-label="Next slide">›</button><button aria-label=Close>x</button>'),
       page('<button aria-label="Menu">=</button><button aria-label="Newsletter">n</button><a href=/x aria-label="Star Wars">s</a><button aria-label="Close" lang=en>x</button>', { lang: 'pl' })],
   },
-  'own-data': {
-    bad: [[page('<label for=n>Wpisz adres email</label><input id=n name=newsletter-input>', { lang: 'pl' }), 'fail'], [page('<label>Phone number <input autocomplete=off></label>'), 'fail'], [page('<label>First name <input></label>'), 'fail'], [page('<label>Email or username <input></label>'), 'review']],
-    good: [page('<label>Email <input type=email autocomplete=email></label><label>Phone <input autocomplete="section-a tel"></label>'), page('<label>Email of a friend <input></label><label>Company phone <input></label>'), page('<form role=search><label>Search by postcode <input></label></form><label>Name of the fern <input></label>')],
-  },
   'shown-name': {
     bad: [[page(`<div><span>Marketing cookies</span><div role=switch tabindex=0 aria-checked=false aria-label=Toggle ${block}></div></div>`), 'fail'], [page('<div><p>Newsletter</p><input type=checkbox aria-label="Option one"></div>'), 'fail'], [page(`<a href=/x aria-label="Special offer">${pic('w', 'alt="Winter sale"')}</a>`), 'review']],
     good: [page(`<div><span id=m>Marketing cookies</span><div role=switch tabindex=0 aria-checked=false aria-labelledby=m ${block}></div></div>`), page('<label>Newsletter <input type=checkbox></label>'), page(`<a href="/" aria-label=Home>${pic('w', 'alt="Fern Shop"')}</a><a href=/x aria-label="Winter sale, ferns">${pic('w', 'alt="Winter sale"')}</a>`)],
-  },
-  'vague-link': {
-    bad: [[page('<div><a href=/quality/service-charters>Home</a></div>'), 'review'], [page('<div><a href=/jobs/general-staff>Infórmate</a></div>', { lang: 'es' }), 'review'], [page('<div><a href=/club>Learn more</a></div>'), 'review']],
-    good: [page('<a href="/">Home</a><a href=/en/home>Home</a>'), page('<p>Our club gives you free parcels: <a href=/club>learn more</a></p>'), page('<a href=/club>Learn more about the club</a><nav><a href=/club>More</a></nav>')],
   },
   'picture-text': {
     bad: [[page(banner(words)), 'review'], [page(`<img src="${words}" alt="" width=600 height=200>`), 'review'], [page(`<div style="height:2000px"></div>${banner(words)}`), 'review']],

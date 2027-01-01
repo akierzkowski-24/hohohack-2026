@@ -296,7 +296,7 @@ async function auditPage(browser, job, engines, settle) {
     const page = await openPage(browser, url, settle, ACCESSIBILITY_HISTORY_INIT_SCRIPT);
     try {
       const { findings, complete } = await auditAccessibility(page, accessibilityRules('audit', undefined), { timeoutMs: 40_000, signal: new AbortController().signal });
-      return Object.assign(findings.map((f) => ({ rule: f.rule, wcag: f.wcag.split(', '), chain: [[f.selector]], detail: f.detail, certainty: 'fail' })), complete ? {} : { lost: 'ran out of time' });
+      return Object.assign(findings.map((f) => ({ rule: f.rule, wcag: f.wcag.split(', '), chain: [[f.selector]], detail: f.detail, certainty: f.certainty ?? 'fail' })), complete ? {} : { lost: 'ran out of time' });
     } finally { await page.context().close(); }
   };
   const modules = async (address) => {

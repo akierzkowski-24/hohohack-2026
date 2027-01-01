@@ -64,9 +64,9 @@ function kit(read, locate, secureFieldSelector) {
     return `<${el.localName}${role(el) ? ` role=${role(el)}` : ''}${file ? ` src=${file}` : ''}>${text ? ` ${JSON.stringify(text)}` : ''}`;
   };
   const findings = [];
-  const add = (wcag, el, detail, certainty = 'fail') => {
+  const add = (wcag, el, detail, certainty = 'fail', more = {}) => {
     const selector = el === document.documentElement ? 'html' : locate(el);
-    if (!findings.some((f) => f.selector === selector && f.detail === detail)) findings.push({ wcag, selector, element: describe(el), detail, certainty });
+    if (!findings.some((f) => f.selector === selector && f.detail === detail)) findings.push({ wcag, selector, element: describe(el), detail, certainty, ...more });
   };
   const $$ = (selector, from = document.body) => {
     const light = [...(from?.querySelectorAll(selector) ?? [])];
@@ -75,6 +75,9 @@ function kit(read, locate, secureFieldSelector) {
   };
   const FIELD = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea, [contenteditable=true], [role=textbox], [role=combobox], [role=spinbutton]';
   const TYPED = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea';
+  const PAUSE = /pause|stop|mute|wstrzymaj|zatrzymaj|wycisz|pausieren|anhalten|stumm|arrêter|pausar|detener|ferma|зупинити/i;
+  /** A key or a name from the code in place of words. */
+  const KEY = /^([a-z0-9]+(_[a-z0-9]+)+|[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9_-]*){2,}|[a-z]+[a-zA-Z]*\.[a-z]+([A-Z_][a-zA-Z]*)+|([A-Z][a-zA-Z0-9]+\.){2,}[A-Z][a-zA-Z0-9]+|[A-Z0-9]+(_[A-Z0-9]+)+|\{\{.*\}\}|\$\{.*\}|\[object \w+\]|undefined|null|NaN)$/;
   const ids = (el, attribute) => (el.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
   const targets = (el, attribute) => ids(el, attribute).map((id) => el.getRootNode().getElementById(id)).filter(Boolean);
   const says = (el) => clean(el.textContent) !== '' || el.matches('[aria-label], [alt], [title], input, select') || el.querySelector('[aria-label], [alt]:not([alt=""]), [title], input, select') !== null;
@@ -117,7 +120,7 @@ function kit(read, locate, secureFieldSelector) {
     for (const key of [...url.searchParams.keys()]) if (/^(utm_.+|.*clid|igshid?|mc_[ce]id|_g[al]|cmp(id)?|icid|cref)$/i.test(key)) url.searchParams.delete(key);
     return `${url.host.replace(/^www\./, '')}${url.pathname.replace(/\/$/, '')}${url.hash.length > 1 && url.pathname === location.pathname ? url.hash : ''}`.toLowerCase() + url.search;
   };
-  return { place, roots, parentOf, closestTo, active, clean, locate, node, name, role, shown, painted, ownText, describe, add, findings, $$, FIELD, TYPED, ids, targets, says, words, wrapper, beside, hue };
+  return { place, roots, parentOf, closestTo, active, clean, locate, node, name, role, shown, painted, ownText, describe, add, findings, $$, FIELD, TYPED, PAUSE, KEY, ids, targets, says, words, wrapper, beside, hue };
 }
 
 export const inPage = (page, fn, arg = null) => page.evaluate(`(${fn})((${kit})(${readSemanticsFunction}, ${locateElement}, ${JSON.stringify(SECURE_FIELD_SELECTOR)}), ${JSON.stringify(arg)})`);
@@ -223,10 +226,10 @@ function groupName(k) {
   }
 }
 
-// ---------------------------------------------------------------- Lists, tables and headings that only look like it
+// ---------------------------------------------------------------- Lists and tables that only look like it, empty headings
 
 function fakeStructure(k) {
-  const { $$, add, shown, painted, clean, ownText, name, words } = k;
+  const { $$, add, shown, painted, clean, name } = k;
   const BULLET = /^[•●▪◦‣∙■○➤►✓✔]\s*(?=.*\p{L}{3})/u, DASH = /^[-–—*]\s+(?=.*\p{L}{3})/u;
   const mark = (el) => {
     const drawn = getComputedStyle(el, '::before').content.replace(/^"|"$/g, '');
@@ -270,25 +273,6 @@ function fakeStructure(k) {
     if (!k.closestTo(heading, '[aria-hidden=true]') && heading.checkVisibility({ visibilityProperty: true }) && clean(heading.textContent) === '' && name(heading) === '' && !heading.querySelector('svg, img:not([alt=""]), [aria-label]') && ![...heading.querySelectorAll('*')].some((n) => name(n) !== '')) add('1.3.1, 2.4.6', heading, 'is an empty heading, a stop in the heading list that says nothing; remove it or give it text');
   }
 
-  // Text that heads what follows but is not a heading. The patch's `landmarks` reports large bold text; this is what it leaves.
-  const HEADED = 'h1, h2, h3, h4, h5, h6, [role], li, table, header, footer, nav, aside, figure, blockquote, label, a, button, summary, legend, dt, dd';
-  const base = Number.parseFloat(getComputedStyle(document.body).fontSize) || 16;
-  const bold = [];
-  for (const el of $$('p, div')) {
-    const text = clean(el.textContent);
-    if (text.length < 3 || text.length > 80 || !/^\p{L}/u.test(text) || /[.!,;:]$/.test(text) || !painted(el) || !shown(el) || k.closestTo(el, HEADED) || el.querySelector('h1, h2, h3, h4, h5, h6, img, svg, input, button, a, div, p')) continue;
-    let next = el.nextElementSibling;
-    while (next && !painted(next)) next = next.nextElementSibling;
-    if (!next || words(next.textContent).length < 10 || next.matches('h1, h2, h3, h4, h5, h6')) continue;
-    const style = getComputedStyle(el), size = Number.parseFloat(style.fontSize);
-    const only = el.childElementCount === 1 && ownText(el) === '' && el.firstElementChild.matches('b, strong');
-    const body = getComputedStyle(next);
-    if (el.localName === 'p' && only && Number(body.fontWeight) < 600 && size < 22) bold.push(el);
-    else if (size >= 22 && size >= base * 1.35 && size > Number.parseFloat(body.fontSize) * 1.3 && !(Number(style.fontWeight) >= 600 && el.childElementCount === 0)) {
-      add('1.3.1', el, `is ${Math.round(size)}px text heading the text below it but not a heading, so heading navigation skips it; use <h2> to <h6>`, /(^|[-_\s])(title|heading|headline)/i.test(el.className) ? 'fail' : 'review');
-    }
-  }
-  for (const el of bold) add('1.3.1', el, 'is a paragraph all in bold that heads the text below it, so heading navigation skips it; use a heading element', bold.length > 1 ? 'fail' : 'review');
 }
 
 // ---------------------------------------------------------------- Pictures
@@ -301,10 +285,9 @@ function altQuality(k) {
   const STOCK = /^(product|item|article|hero|banner|gallery|slide|card|news|post|user|team|produkt\w*|artyku\w*)?[ -]?(image|photo|picture|thumbnail|img|zdj[eę]cie|obraz|bild|foto|imagen)?( \d+)?$/i;
   const CONTENT = /(^|[-_/.])(chart|graph|diagram|infographic|schema|flowchart|map|floor-?plan|timetable|schedule|menu|price-?list|size-?(chart|guide)|wykres|mapa|cennik|rozmiarow\w*|diagramm|karte)([-_.\d]|$)/i;
   const LETTERED = /(^|[-_/.])(banner|promo|sale|offer|quote|headline|heading|slogan|poster|flyer|leaflet|button|btn|cta|text|napis|baner|promocja|angebot)([-_.\d]|$)/i;
+  const ASSET = /^(logo|logotype|icon|ico|img|image|picture|pic|full|small|large|big|bg|background|banner|hero|thumb|thumbnail|final|copy|white|black|dark|light|colou?r|desktop|mobile|default|header|footer|sm|md|lg|xl|xs|\d+x?\d*(px)?|v\d+|x\d|svg|png|jpe?g|webp)$/i;
   const source = (el) => (el.currentSrc || el.getAttribute('src') || '');
   const file = (el) => source(el).startsWith('data:') ? '' : decodeURIComponent((source(el).split(/[?#]/)[0].split('/').pop() || '').replace(/%(?![0-9a-f]{2})/gi, ''));
-  // One picture in two sizes keeps its file name in another folder; a name that says nothing ("image-1") proves nothing.
-  const motif = (el) => { const stem = file(el).toLowerCase().replace(/(\.[a-z]{3,4})+$/, ''); return stem.length >= 8 && !STOCK.test(stem.replace(/[-_]/g, ' ')) ? stem : source(el).split(/[?#]/)[0]; };
   const same = new Map();
   let repeats = 0, lettered = 0; // both are often one template's doing: five examples are enough
   for (const el of $$('img, [role=img], input[type=image], area[alt]')) {
@@ -312,9 +295,10 @@ function altQuality(k) {
     const alt = name(el), box = el.getBoundingClientRect();
     if (alt !== '' && shown(el)) {
       if (FILE.test(alt) || CAMERA.test(alt)) { add('1.1.1', el, `has a file name for its text alternative (${JSON.stringify(alt.slice(0, 60))}); say what the picture shows, or alt="" if it only decorates`); continue; }
-      // "Bild" is the German word for picture, and on a page in another language as likely a name, such as the newspaper's.
-      const foreign = /^bild$/i.test(alt) && !/^de/i.test(k.closestTo(el, '[lang]')?.lang ?? '');
-      if (EMPTY_WORD.test(alt)) { add('1.1.1', el, `has the text alternative ${JSON.stringify(alt)}, which says nothing of the picture${foreign ? ' unless it is a name' : ''}; say what it shows, or alt="" if it only decorates`, foreign ? 'review' : 'fail'); continue; }
+      if (k.KEY.test(alt)) { add('1.1.1', el, `is read out as ${JSON.stringify(alt.slice(0, 60))}, a key from the code and not words; the translation or text is missing`); continue; }
+      const stem = file(el).replace(/(\.[a-z]\w{1,4})+$/i, '').replace(/[.-][0-9a-f]{8,}$/i, ''), parts = alt.split(/[-_]+/);
+      if (stem.toLowerCase() === alt.toLowerCase() && parts.length > 1 && !/\s/.test(alt)) { add('1.1.1', el, `has the name of its file (${JSON.stringify(alt.slice(0, 60))}) for a text alternative; say what the picture shows, or alt="" if it only decorates`, parts.length > 2 || parts.some((part) => ASSET.test(part)) ? 'fail' : 'review'); continue; }
+      if (EMPTY_WORD.test(alt)) { add('1.1.1', el, `has the text alternative ${JSON.stringify(alt)}, which says nothing of the picture; say what it shows, or alt="" if it only decorates`); continue; }
       if (alt.length > 250) add('1.1.1', el, `has a ${alt.length}-character text alternative a listener cannot skip through; shorten it and put the rest on the page`, 'review');
       if (lettered < 5 && words(alt).length >= 3 && el.localName === 'img' && box.width >= 120 && (LETTERED.test(file(el)) || /\d+\s?%|\b(only|save|from|tylko|od|ab|nur)\b.*\d|[!]$/i.test(alt)) && ++lettered) add('1.4.5', el, 'may be a picture of words, which cannot be restyled or read when enlarged; use real text over the picture', 'review');
       // Its own words again right beside it: a listener hears them twice.
@@ -331,7 +315,7 @@ function altQuality(k) {
     }
   }
   for (const [alt, els] of same) {
-    const pictures = Map.groupBy(els, motif);
+    const pictures = Map.groupBy(els, (el) => source(el).split(/[?#]/)[0]);
     if (pictures.size < 2 || new Set(els.map((el) => { const link = k.closestTo(el, 'a[href]'); return link ? k.place(link) : el; })).size < 2) continue;
     const second = [...pictures.values()][1][0];
     // "social-avatar" for five logos: a name from the code. A word such as "t-shirt" has a short part, "coca-cola" stands in the text too.
@@ -370,7 +354,7 @@ const STOPWORDS = Object.fromEntries(Object.entries({
 }).map(([code, list]) => [code, list.split(' ')]));
 
 function language(k, stopwords) {
-  const { $$, add, shown, painted, clean, ownText, name } = k;
+  const { $$, add, shown, painted, clean, ownText } = k;
   const sets = Object.entries(stopwords).map(([code, list]) => [code, new Set(list)]);
   const NAMES = { en: 'English', pl: 'Polish', de: 'German', fr: 'French', es: 'Spanish', it: 'Italian', uk: 'Ukrainian', ru: 'Russian', nl: 'Dutch', pt: 'Portuguese', cs: 'Czech', sk: 'Slovak', sv: 'Swedish', da: 'Danish', ro: 'Romanian', hu: 'Hungarian', tr: 'Turkish' };
   const KIN = [['cs', 'sk'], ['da', 'no', 'nb', 'nn', 'sv'], ['es', 'ca', 'gl', 'pt', 'an'], ['uk', 'ru', 'be', 'bg', 'mk', 'sr'], ['nl', 'af', 'fy'], ['de', 'lb', 'gsw', 'nds'], ['it', 'co', 'sc'], ['fr', 'oc'], ['ro', 'mo'], ['en', 'sco']];
@@ -434,11 +418,6 @@ function language(k, stopwords) {
     }
   }
 
-  const ENGLISH_UI = /^(close|close (menu|dialog|modal)|search|next|previous|prev|next slide|previous slide|open|open menu|toggle (menu|navigation)|main (menu|navigation)|skip to (main )?content|skip to main|loading|back to top|go to slide \d+|slide \d+ of \d+|show more|show password|shopping cart|play video|pagination|breadcrumb|carousel|remove|dismiss|scroll to top)$/i;
-  if (/^(pl|de|fr|es|it|uk|cs|sk|pt|ro|hu)$/.test(declared) && wrong !== 'en') {
-    const english = $$('[aria-label], img[alt], [title]').filter((el) => langOf(el) === declared && shown(el) && ENGLISH_UI.test(clean(el.getAttribute('aria-label') ?? el.getAttribute('alt') ?? el.getAttribute('title'))));
-    if (english.length) add('3.1.2', english[0], `is named in English (${JSON.stringify(name(english[0]).slice(0, 40))})${english.length > 1 ? `, as are ${english.length - 1} more` : ''} on a ${NAMES[declared]} page; only screen reader users meet this untranslated text`, 'review');
-  }
   const NATIVE = { english: 'en', deutsch: 'de', français: 'fr', español: 'es', italiano: 'it', polski: 'pl', українська: 'uk', русский: 'ru', nederlands: 'nl', português: 'pt', čeština: 'cs', slovenčina: 'sk', svenska: 'sv', dansk: 'da', română: 'ro', magyar: 'hu', türkçe: 'tr', 日本語: 'ja', 中文: 'zh', 한국어: 'ko', العربية: 'ar', עברית: 'he', ελληνικά: 'el' };
   const choices = $$('a, button, option').filter((el) => { const code = NATIVE[clean(el.textContent).toLowerCase()]; return code && code !== langOf(el.querySelector('[lang]') ?? el) && shown(el); });
   if (choices.length >= 2) add('3.1.2', choices[0], `and ${choices.length - 1} more language names carry no lang, so each is read with the page's voice; add lang to each`, 'review');
@@ -471,7 +450,7 @@ function pageTitle(k) {
 // ---------------------------------------------------------------- Links, headings and labels that do not tell things apart
 
 function namesApart(k) {
-  const { $$, add, shown, clean, name, role, words, targets, FIELD, TYPED, painted } = k;
+  const { $$, add, shown, clean, name, role, words, targets, FIELD, TYPED, KEY, painted } = k;
   const plain = (text) => words(text).join(' ');
   /** The text a screen reader can ask for around a link: its list item, paragraph, cell. */
   const context = (el) => {
@@ -491,7 +470,7 @@ function namesApart(k) {
     return own.length === 1 && (own[0].compareDocumentPosition(el) & 4) !== 0 && alone(box);
   };
   // The patch reports "click here" and "read more"; these are the other words and languages it does not know.
-  const VAGUE = /^(open|view|show|info|info here|download|pdf|start|continue|visit|website|see details|view details|view more|find out more|discover|zobacz|zobacz więcej|sprawdź|dowiedz się więcej|przejdź|pobierz|otwórz|pokaż|hier|hier klicken|mehr|mehr erfahren|weiterlesen|weiter|zum artikel|ansehen|ici|cliquez ici|en savoir plus|lire la suite|voir plus|aquí|haga clic aquí|leer más|ver más|más información|qui|clicca qui|leggi tutto|scopri di più|тут|детальніше|читати далі|більше)$/;
+  const VAGUE = /^(open|view|show|info|info here|download|pdf|start|continue|visit|website|see details|view details|view more|find out more|discover|zobacz|zobacz więcej|sprawdź|przejdź|pobierz|otwórz|pokaż|hier|hier klicken|mehr|mehr erfahren|weiterlesen|weiter|zum artikel|ansehen|ici|cliquez ici|en savoir plus|lire la suite|voir plus|aquí|haga clic aquí|leer más|ver más|más información|qui|clicca qui|leggi tutto|scopri di più|тут|детальніше|читати далі|більше|infórmate|saber más|consultar|ver|descubre|descubre más|descúbrelo|more info|more information|discover more|explore|see all|view all|sprawdź szczegóły|dowiedz się więcej|poznaj szczegóły|mehr infos|jetzt entdecken|entdecken|details ansehen|découvrir|voir|je découvre|scopri|leggi di più|vai|link|external (link|site|website)|serwis zewnętrzny)$/;
   /** One of a menu or a plain list of links, where a word is enough: the others, and the menu's name, say what it belongs to. */
   const inMenu = (el) => {
     if (k.closestTo(el, 'nav, [role=navigation], [role=menu], [role=menubar], footer, [role=contentinfo], [class*=breadcrumb i]')) return true;
@@ -503,7 +482,7 @@ function namesApart(k) {
   const links = $$('a[href]').filter((el) => role(el) === 'link' && shown(el) && name(el) !== '');
   const loose = [];
   for (const el of links) {
-    if (VAGUE.test(plain(name(el))) && !context(el) && !headed(el) && !inMenu(el)) { loose.push(el); add('2.4.4', el, `says only ${JSON.stringify(name(el))}, and nothing around it says of what; name the destination in the link`, k.closestTo(el, 'article, section, [class*=card i], tr') ? 'review' : 'fail'); }
+    if (VAGUE.test(plain(name(el))) && !context(el) && !headed(el) && !inMenu(el)) { loose.push(el); add('2.4.4', el, `says only ${JSON.stringify(name(el))}, and nothing around it says of what; name the destination in the link`, k.closestTo(el, 'article, section, [class*=card i], tr') ? 'review' : 'fail', { rule: 'vague-link' }); }
     else if (/^https?:\/\/\S{40,}$/.test(name(el))) add('2.4.4', el, 'is a long web address read out character by character; use words for where it goes', 'review');
   }
   for (const [text, els] of Map.groupBy(links, (el) => plain(name(el)))) {
@@ -534,12 +513,14 @@ function namesApart(k) {
   for (const el of fields) {
     const own = name(el);
     if (FIELD_WORD.test(plain(own))) add('2.4.6, 3.3.2', el, `is labelled only ${JSON.stringify(own)}, which does not say what to enter; name what it asks for`);
-    else if (/^[a-z]+([_-][a-z0-9]+)+$|^[a-z]+([A-Z][a-z0-9]+)+$/.test(own) && [el.id, el.getAttribute('name')].includes(own)) add('2.4.6, 3.3.2', el, `is labelled with its name in the code (${JSON.stringify(own)}); use words a person would`);
+    else if (KEY.test(clean(el.getAttribute('aria-label'))) || (/^[a-z]+(-[a-z0-9]+)+$|^[a-z]+([A-Z][a-z0-9]+)+$/.test(own) && [el.id, el.getAttribute('name')].includes(own))) add('2.4.6, 3.3.2', el, `is labelled with its name in the code (${JSON.stringify(own)}); use words a person would`);
   }
-  for (const el of $$('button, a[href], [role=button]').filter(shown)) {
+  const PART = /^((select|custom|base|my|your) )?(pill|btn|chip|component|element|widget|wrapper|container|label|placeholder|slot|string|input|checkbox|button)$/; // what the component is called
+  for (const el of $$('button, a[href], summary, [role=button], [role=link], [role=tab], [role=menuitem], [role=checkbox], [role=switch], [role=radio]').filter(shown)) {
     // "SVG" or "ICON" in plain sight is a subject or a title, not what a tool wrote for a picture.
     if (/^(icon|svg|ikona)$/.test(plain(name(el))) && plain(el.innerText) === plain(name(el))) continue;
-    if (/^(button|btn|icon|link|knopf|przycisk|ikona|schaltfläche|svg|icon button)( ?\d+)?$/.test(plain(name(el)))) add('4.1.2, 2.4.6', el, `is named only ${JSON.stringify(name(el))}, which does not say what it does`);
+    if (/^(button|btn|icon|link|knopf|przycisk|ikona|schaltfläche|svg|icon button)( ?\d+)?$/.test(plain(name(el))) || (PART.test(plain(name(el))) && !clean(el.innerText))) add('4.1.2, 2.4.6', el, `is named only ${JSON.stringify(name(el))}, which does not say what it does`);
+    else if (KEY.test(clean(el.getAttribute('aria-label')))) add('4.1.2, 2.4.6', el, `is named ${JSON.stringify(name(el))}, a key from the code and not words; the translation or text is missing`);
     else if (ICON.test(name(el)) && !el.hasAttribute('aria-label')) add('4.1.2', el, `is read out with the code name of its icon (${JSON.stringify(ICON.exec(name(el))[2])}); put aria-hidden="true" on the icon and name the control in words`);
   }
   // Two fields of one group that sound the same.
@@ -611,28 +592,26 @@ function instructions(k) {
 
 function fieldPurpose(k) {
   const { $$, add, shown, name, clean, ownText, painted, targets, words, beside, TYPED } = k;
-  const PURPOSE = [
-    ['email', /^(your |twój |ihre |deine |votre |tu |my )?(e-?mail|e-?mail address|adres e-?mail|e-?mail-?adresse|adresse e-?mail|correo electrónico|indirizzo e-?mail)$/, /^(email|username)$/],
-    ['tel', /^(your |twój )?((mobile |cell |tele)?phone( number)?|mobile( number)?|telefon|numer telefonu|nr telefonu|telefonnummer|handynummer|téléphone|teléfono|telefono)$/, /^tel(-.*)?$/],
-    ['given-name', /^(your )?(first name|given name|forename|imię|vorname|prénom)$/, /^(given-name|name)$/],
-    ['family-name', /^(your )?(last name|surname|family name|nazwisko|nachname|familienname|apellidos?|cognome)$/, /^(family-name|name)$/],
-    ['name', /^(your )?(full name|name and surname|imię i nazwisko|vor- und nachname|nom complet|nombre completo)$/, /^(name|cc-name)$/],
-    ['postal-code', /^(post ?code|postal code|zip( code)?|kod pocztowy|plz|postleitzahl|code postal|código postal|cap)$/, /^postal-code$/],
-    ['cc-number', /^(card number|credit card number|numer karty|kartennummer)$/, /^cc-number$/],
+  const PURPOSE = [ // token, the words that ask for it, how many words at most, tokens that fit
+    ['email', /(^|\s)(e ?mail\p{L}*|correo electrónico|courriel)(\s|$)/u, 7, /^(email|username)$/],
+    ['tel', /(^|\s)((mobile|cell|tele)? ?phone( number)?|telefon\p{L}*|telefoon\p{L}*|téléphone|teléfono|telefono|handynummer|numer komórki|mobile number)(\s|$)/u, 6, /^tel(-.*)?$/],
+    ['given-name', /^(your |twoje |ihr )?(first name|given name|forename|imię|vorname|prénom|nombre|nome|voornaam)$/u, 4, /^(given-name|name)$/],
+    ['family-name', /^(your |twoje |ihr )?(last name|surname|family name|nazwisko|nachname|familienname|nom de famille|apellidos?|cognome|achternaam)$/u, 4, /^(family-name|name)$/],
+    ['name', /^(your |twoje |ihr )?(full name|name and surname|imię i nazwisko|vor und nachname|nom complet|nombre completo|nome e cognome)$/u, 5, /^(name|cc-name)$/],
+    ['postal-code', /^(your |twój )?(post ?code|postal code|zip( code)?|kod pocztowy|plz|postleitzahl|code postal|código postal|cap)$/u, 4, /^postal-code$/],
+    ['cc-number', /^(your )?(credit )?(card number|numer karty|kartennummer)$/, 4, /^cc-number$/],
   ];
-  const label = (el) => clean(name(el).toLowerCase().replace(/\((required|optional|wymagane|opcjonalne|optional|pflichtfeld)\)|[*:]/g, ''));
-  const HANDLED = /^(e-?mail|tel|phone|mobile|full-?name|name|given-?name|first-?name|family-?name|last-?name|surname|bill-?name|zip|postal|postal-?code|postcode|bill-?zip|card|card-?number|cc-?number|ccnum)$/i; // the patch reads these names itself
-  const fields = $$(TYPED).filter((el) => shown(el) && !el.disabled && !el.readOnly);
-  const asks = new Map(fields.map((el) => [el, PURPOSE.find(([, pattern]) => pattern.test(label(el)))]));
-  for (const [el, purpose] of asks) {
-    if (purpose) {
-      const [token, , fits] = purpose;
-      const own = (el.getAttribute('autocomplete') ?? el.form?.getAttribute('autocomplete') ?? '').trim().toLowerCase();
-      const last = own.split(/\s+/).pop();
-      const mates = [...asks].filter(([other, p]) => p && other.form === el.form).length;
-      if (last && !/^(on|off)$/.test(last)) {
-        if (!fits.test(last) && /^[a-z-]+\d?$/.test(last) && /^(name|given-name|family-name|email|tel|postal-code|street-address|address-.*|cc-.*|country.*|organization|bday.*|username|nickname)$/.test(last)) add('1.3.5', el, `asks for ${JSON.stringify(name(el).slice(0, 40))} but its autocomplete says "${last}", so the browser fills in the wrong data; set autocomplete="${token}"`);
-      } else if (mates >= 2 && !HANDLED.test(el.getAttribute('name') ?? el.id) && !/^(email|tel)$/.test(el.type) && el.form) add('1.3.5', el, `asks for the person's ${token} but does not say so; set autocomplete="${token}"`);
+  const ANOTHER = /friend|recipient|colleague|gift|invit|refer|company|business|search|find|filter|track|order number|znajom|przyjaci|odbiorc|obdarow|firm|szuka|empfänger|freund|suche|destinataire|\bami\b|amig|destinatari|recherch|busca|cerca/iu;
+  const BOTH = /\b(or|lub|albo|oder|ou|o|of)\b|\/|username|user name|login|nazwa użytkownika|benutzername/iu;
+  for (const el of $$(TYPED).filter((field) => shown(field) && !field.disabled && !field.readOnly)) {
+    const said = clean(name(el) || el.placeholder), text = words(said.replace(/\([^)]*\)/g, '')).filter((w) => !/^(wpisz|podaj|enter|type|please|required|wymagane|twój|swój|adres|address|adresse|indirizzo|dirección)$/.test(w)).join(' ').replace(/\be mail/g, 'email');
+    const [token, , , fits] = PURPOSE.find(([, asks, most]) => asks.test(text) && words(said).length <= most) ?? [];
+    if (token && el.type !== 'search' && !k.closestTo(el, '[role=search]')) {
+      const own = (clean(el.getAttribute('autocomplete')) || clean(el.form?.getAttribute('autocomplete'))).toLowerCase(), last = own.split(' ').pop(), sure = BOTH.test(said) ? 'review' : 'fail';
+      const around = `${said} ${targets(el, 'aria-describedby').map((t) => t.textContent).join(' ')} ${el.id} ${el.getAttribute('name')} ${el.form?.getAttribute('action') ?? ''} ${clean(k.closestTo(el, 'fieldset')?.querySelector('legend')?.textContent)}`;
+      if (!own || /^(on|off|none|no|false|true|nope|new|disabled)$/.test(own)) {
+        if (!ANOTHER.test(around)) add('1.3.5', el, `asks for the visitor's own ${{ tel: 'phone number', 'given-name': 'first name', 'family-name': 'last name', 'postal-code': 'postcode', 'cc-number': 'card number' }[token] ?? token} (${JSON.stringify(said.slice(0, 40))}), but autocomplete is ${own ? JSON.stringify(own) : 'missing'}, so browsers and helper tools cannot fill it in or show its purpose; set autocomplete="${token}"`, sure);
+      } else if (!fits.test(last) && /^(name|given-name|family-name|email|tel|postal-code|street-address|address-.*|cc-.*|country.*|organization|bday.*|username|nickname)$/.test(last)) add('1.3.5', el, `asks for ${JSON.stringify(said.slice(0, 40))} but its autocomplete says "${last}", so the browser fills in the wrong data; set autocomplete="${token}"`, sure);
     }
     // A star only eyes can see, on a field that does not say it is required.
     const star = [...(el.labels ?? [])].flatMap((l) => $$('[aria-hidden=true]', l)).find((part) => /^[*✱]$/.test(clean(part.textContent)) && painted(part));
@@ -646,26 +625,14 @@ function fieldPurpose(k) {
 // ---------------------------------------------------------------- Sound and video
 
 function media(k) {
-  const { $$, add, painted, name, shown } = k;
-  const PAUSE = /pause|stop|mute|wstrzymaj|zatrzymaj|wycisz|pausieren|anhalten|stumm|arrêter|pausar|detener|ferma|зупинити/i;
+  const { $$, add, painted, name, shown, PAUSE } = k;
   const pausable = $$('button, [role=button], [role=switch], input[type=checkbox]').some((el) => shown(el) && PAUSE.test(name(el) || el.textContent));
-  const PLAY = /play|odtwórz|odtwarz|abspielen|wiedergabe|lire|lecture|reproducir|riproduci|відтвор/i;
-  // A button that lies on this very video: named for pausing, or for playing while the video stands still, as it does out of view.
-  const switchOn = (el) => {
-    const b = el.getBoundingClientRect();
-    let box = k.parentOf(el);
-    for (let i = 0; box && i < 5; box = k.parentOf(box), i++) if ($$('button, [role=button], [role=switch]', box).some((button) => {
-      const r = button.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
-      return shown(button) && x > b.left && x < b.right && y > b.top && y < b.bottom && (PAUSE.test(name(button)) || (el.paused && PLAY.test(name(button))));
-    })) return true;
-    return false;
-  };
   for (const el of $$('video, audio')) {
     const visible = el.localName === 'video' && painted(el);
     if (el.localName === 'video' && !visible) continue;
     const long = el.loop || !(el.duration <= 5);
     const known = el.loop || Number.isFinite(el.duration);
-    if (visible && el.autoplay && el.muted && !el.controls && long && !pausable && !switchOn(el)) add('2.2.2', el, 'plays by itself and has no way to stop it, which distracts people from reading; add controls or a pause button', el.loop && !k.closestTo(el, 'a') ? 'fail' : 'review');
+    if (visible && el.autoplay && el.muted && !el.controls && long && !pausable) add('2.2.2', el, 'plays by itself and has no way to stop it, which distracts people from reading; add controls or a pause button', el.loop && !k.closestTo(el, 'a') ? 'fail' : 'review');
     if (el.autoplay && !el.muted && !el.controls && !pausable && (el.loop || !(el.duration <= 3))) add('1.4.2', el, 'starts sound by itself with no way to stop it, over which a screen reader cannot be heard; do not autoplay, or add controls', known && !(el.localName === 'video' && el.mozHasAudio === false) && el.localName === 'audio' ? 'fail' : 'review');
     if (visible && !el.muted && !el.querySelector('track[kind=captions], track[kind=subtitles]') && ![...el.textTracks].some((t) => /captions|subtitles/.test(t.kind))) add('1.2.2', el, 'has no captions track; add one unless the captions are in the picture or there is no speech', 'review');
     const near = `${k.closestTo(el, 'figure, article, section, div, main')?.innerText ?? ''} ${el.getRootNode() === document ? '' : el.getRootNode().textContent}`;
@@ -768,12 +735,10 @@ function afterSubmit(k, [key, index, aborted, dialogs, round]) {
   const LIVE = '[aria-live]:not([aria-live=off]), [role=alert], [role=status], [role=log], output';
   const ERROR = /required|invalid|incorrect|please|must|error|wrong|not valid|enter |missing|too (short|long)|can.t be (blank|empty)|cannot be (blank|empty)|wymagan|nieprawidłow|niepoprawn|błąd|błęd|podaj|wpisz|uzupełnij|proszę|wybierz|pflicht|bitte|ungültig|fehler|erforderlich|obligatoire|invalide|obligatorio|no válido|non valido|обов.язков|невірн/i;
   const VAGUE = /^(this |the |your )?(field |value |input |entry )?(is |has |has an? )?(an? )?(invalid|error|errors|wrong|incorrect|not valid|bad)( (value|input|format|field|entry|data))?$|^(please )?(check|correct|fix) (this|the|your)?( field| value| input| entry| errors?)?$|^(błąd|błędn[aey]( wartość| format| dane)?|nieprawidłow[aey]( wartość| format| dane)?|niepoprawn[aey]( wartość| format| dane)?|ungültig(e eingabe|er wert)?|fehler|invalide|inválido|non valido|невірно)$/i;
-  // A whole sentence that still says no more than no: "The day you chose cannot be used".
-  const REFUSED = /^(sorry |oops |error )?((we )?(can t|cannot|can not|could not|couldn t) (use|accept|process|take) )?(this|the|that|your)( \p{L}+){1,12}$|^((podan|wybran|wpisan)\p{L}* |ta |ten |to )*(data|dzień|termin|wartość)( \p{L}+){1,6}$|^(das|dieses|der|dieser)( \p{L}+){2,8}$/iu;
   const SAYS_NO = /\b(cannot|can not|can t|could not|couldn t|is not|isn t|not) (be )?(use|used|accept|accepted|process|processed|take|taken|valid|allowed|possible|available|supported|correct)\b|\b(is|was) (invalid|unavailable|wrong|incorrect)\b|nieprawidłow|niepoprawn|niedostępn|nie (jest|może|został)|nicht|ungültig/i;
-  // What would explain it: a day, a limit, a number, a reason.
+  // What would explain a no: a day, a limit, a number, a reason.
   const REASON = /\d|(mon|tues|wednes|thurs|fri|satur|sun)day|week ?(day|end)|holiday|between|before|after|at least|at most|earliest|latest|within|\bonly\b|until|\bpast\b|future|closed|full|taken|booked|because|already|must|format|poniedział|wtor|środ|czwart|piąt|sobot|niedziel|tylko|najwcześniej|(mon|diens|donners|frei|sams|sonn)tag|mittwoch|\bnur\b|frühestens/i;
-  const refused = (text) => { const said = words(text).join(' '); return VAGUE.test(said) || (REFUSED.test(said) && SAYS_NO.test(said) && !REASON.test(text)); };
+  const refused = (text) => { const said = words(text).join(' '); return VAGUE.test(said) || (SAYS_NO.test(said) && !REASON.test(text)); };
   const active = k.active();
   const moved = active && active !== document.body && active !== button && !button.contains(active) ? active : null;
   if (moved?.matches(k.FIELD)) moved.blur(); // a focus ring is not an error look
@@ -889,7 +854,7 @@ function watchPage() { // before the page's own scripts
 }
 
 function sampleTime(k, start) {
-  const { $$, painted, ownText, clean, name, shown, TYPED } = k;
+  const { $$, painted, ownText, clean, name, shown, TYPED, PAUSE } = k;
   const key = Symbol.for('content.time');
   const state = window[key] ??= { fields: [], moving: new Map(), tick: 0 };
   const SESSION = /(session|sesj\p{L}*|sitzung|сесі\p{L}*)[^.!?]{0,60}(expir|end|time|clos|wygas|zakończ|koniec|abgelaufen|läuft|beendet|заверш)|timed? ?out|(expired|wygasł\p{L}*|abgelaufen)[^.!?]{0,40}(session|again|sesj|ponownie|erneut)|logged (you )?out|(signed|sign) (you )?out (soon|in|due|because)|inactiv|nieaktywnoś|wylogowan\p{L}* (z powodu|automatycznie)|inaktivität|(time|czas|zeit) (is up|has run out|ran out|minął|upłynął|ist abgelaufen)|no longer (held|reserved)/iu;
@@ -916,7 +881,6 @@ function sampleTime(k, start) {
   const lost = state.fields.filter((el) => !el.isConnected || !painted(el) || el.disabled).length;
   let moving = null;
   if (state.tick === 6) {
-    const PAUSE = /pause|stop|wstrzymaj|zatrzymaj|pausieren|anhalten|arrêter|pausar|detener|ferma|зупинити/i;
     const steady = [...state.moving].filter(([el, seen]) => seen.ticks.size >= 4 && el.isConnected && !k.closestTo(el, '[role=timer], [role=progressbar], [role=status], [aria-live], [aria-busy=true], [aria-hidden=true], time, video, svg, canvas') && !/load|spin|skeleton|progress/i.test(el.getAttribute('class') ?? ''));
     if (steady.length && !$$('button, [role=button], [role=switch], input[type=checkbox]').some((el) => PAUSE.test(name(el) || el.textContent))) {
       const slides = Map.groupBy(steady, ([el]) => k.parentOf(el));

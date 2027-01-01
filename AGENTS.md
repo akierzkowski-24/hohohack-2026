@@ -31,6 +31,7 @@ An accessibility audit that uses the page the way people do: real Tab keys, focu
 - CI (`.github/workflows/ci.yml`) runs only checks that need no API key. Add a new `rules/*.test.mjs` to its list.
 - Public numbers must match `docs/real-world.md` and `evals/competition/RESULTS.md`, with their limits next to them. No claim that a site is "WCAG compliant".
 - Keep changes minimal and avoid unnecessary dependencies.
+- An exception in a rule must be a general fact or be seen on more than one site. For a single page's false alarm, send what the rule cannot know to `certainty: 'review'` instead of adding a special case.
 - Never commit secrets or `.env`; keep synthetic keys only.
 - When editing e2e tests, read `.agents/skills/e2e/SKILL.md` first.
 - Select test subsets with e2e tags (`{ tags: [...] }` + `--tag`), not title `--grep` lists.

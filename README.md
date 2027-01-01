@@ -4,7 +4,7 @@
 
 **Your tests pass. Can everyone use the page?** A test clicks with a mouse, so it never notices a button the keyboard can't reach, or a cookie banner that hides where you are. This repo finds those barriers: it opens the page in a real browser, presses Tab, takes pictures of the focus, measures the layout and shrinks the window to 320 px. No account needed.
 
-**AI is optional.** Rules do the work: they cost nothing and send your page to no one. Add `--ai` and Claude Haiku also looks for what no rule can judge, such as a picture whose description is wrong, for about a tenth of a cent a page.
+**AI is optional.** Rules do the work: they cost nothing and send your page to no one. Add `--ai` and Claude Haiku also looks for what no rule can judge, such as a picture whose description is wrong. That is one question a page, for well under a cent ([tested](#does-the-ai-step-need-to-be-that-big)).
 
 It started as a hackathon project at Ho Ho Hack 2026 in Warsaw.
 
@@ -21,9 +21,9 @@ npm run audit -- https://www.gov.uk https://your-site.example
 You get one report a site, sorted by [WCAG 2.2](https://www.w3.org/TR/WCAG22/) criterion, with a CSS selector for every finding:
 
 ```
-2.1.1 Keyboard (1)
-  <div> "Open" takes a click but cannot take keyboard focus
-    at body > main > div
+2.5.3 Label in name (1)
+  button "Submit order" shows "Buy now", which its spoken name does not contain; start the name with the words shown
+    at body > main > button:nth-of-type(3)
 ```
 
 ## Three ways to use it
@@ -38,8 +38,8 @@ You get one report a site, sorted by [WCAG 2.2](https://www.w3.org/TR/WCAG22/) c
 
 | Option | What it does |
 |---|---|
-| `--deep` | Also uses the page: opens dialogs, fills forms, zooms, measures contrast from pixels, reads up to three linked PDFs and reports those without tags. Takes one to two minutes a page. On unseen sites nearly one in five kinds of finding was wrong (last count: 18 of 94) |
-| `--ai` | `--deep`, then Claude Haiku reads an outline of the page for what no rule can judge. Adds to the list to check by hand. Needs `ANTHROPIC_API_KEY`; about a tenth of a cent a page at the list price |
+| `--deep` | Also uses the page: opens dialogs, fills forms, zooms, measures contrast from pixels, reads up to three linked PDFs and reports those without tags. Takes one to two minutes a page. On unseen sites about one in ten to one in five kinds of finding was wrong (last counts: 12 of 62, then 6 of 66) |
+| `--ai` | `--deep`, then Claude Haiku reads an outline of the page with small pictures, for what no rule can judge. Adds to the list to check by hand. Needs `ANTHROPIC_API_KEY`; well under a cent a page at the list price |
 | `--strict` | Adds what the law does not ask for: WCAG level AAA (44 px targets, stronger contrast and focus marks, easy reading), the system's setting for less motion, and three things people in forums complain about: small or thin text, fixed bars that fill a zoomed window, pages that never end ([what people say](docs/what-people-say.md)). Listed apart, never counted |
 | `PHONE=1` | Audits a phone-sized window |
 | `JSON=out.json` | Saves every finding |
@@ -93,16 +93,45 @@ Seen on 23.12.2026; sites change. All results, and three claims we had to take b
 | 12 home pages the rules had never seen | **87% of findings were right** (321 real, 46 false alarms, 3 not confirmed) |
 | 9 more unseen pages, full `--deep` report, 24 December | 10% false alarms (345 real, 40 false, 30 undecided; [details](evals/results/fresh/RESULTS.md)). Counts every finding, before the newest rules |
 | 16 unseen sites, the merged rules with `--deep`, 24 December | 16-18% of the kinds of finding were wrong (12 of 71 after the last repairs; the sample is small, so 10% or 27% is possible too). Repairing 14 causes did not lower it on new sites ([details](evals/competition/RESULTS.md)) |
-| 9 more unseen sites, `--deep`, 31 December | 19% wrong (18 of 94; 12% or 28% is possible too), so no better yet. The causes are repaired since, all but one, not measured again ([details](evals/competition/RESULTS.md#measured-again-on-new-sites-3112)) |
-| 48 barriers, each on a bad page and a fixed twin, with `--deep` | 31 caught, 1 false alarm. The best of ten other tools caught 7, axe-core 5 |
-| The half of those 48 we never tuned on | 11 of 24. This is the number to expect on new barriers of this kind |
-| W3C's own examples (225, without `--deep`) | 64 of 110 failures caught, 17 of 115 good pages wrongly failed. axe-core: 57 and 1 |
+| 9 more unseen sites, `--deep`, 31 December | 19% wrong (18 of 94; 12% or 28% is possible too), so no better yet ([details](evals/competition/RESULTS.md#measured-again-on-new-sites-3112)) |
+| 7 more unseen sites, 31 December, after the rules were made simpler | 19% wrong again (12 of 62; 11% or 31% is possible too). Five causes and four weak rules were dealt with afterwards ([details](evals/competition/RESULTS.md#the-rules-made-simpler-3112)) |
+| 10 more unseen sites, 31 December, after that | 9% wrong (6 of 66; 4% or 18% is possible too), so better, but the difference may still be chance. On seven of the ten some rules did not finish ([details](evals/competition/RESULTS.md#ten-more-sites-3112)) |
+| 48 barriers, each on a bad page and a fixed twin, with `--deep` | 30 caught, 1 false alarm. The best of ten other tools caught 7, axe-core 5 |
+| The half of those 48 we never tuned on | 10 of 24. This is the number to expect on new barriers of this kind |
+| W3C's own examples (225, without `--deep`) | 60 of 110 failures caught, 7 of 115 good pages wrongly failed. axe-core: 57 and 1 |
 
 - **We wrote the 48 barriers ourselves,** and they lean towards what only shows in use.
 - **The findings on real pages were judged by AI agents** on the live page, with a sample checked twice. No person has gone through them, and no screen reader was used.
 - **A large AI model reading the same 48 pages caught 44.** Rules are for what has to be cheap and give the same answer every time.
 
 Method and full tables: [`docs/real-world.md`](docs/real-world.md), [`evals/competition/RESULTS.md`](evals/competition/RESULTS.md).
+
+### Does the AI step need to be that big?
+
+No. It used to send two requests a page: one about every label, one about the page as a whole. On 31 December we tried it with one request, smaller pictures and a clearer question:
+
+| Claude Haiku alone, without the rules | Two requests | One request |
+|---|--:|--:|
+| Barriers caught, of the 48 | 15 | **17** |
+| Of the 24 we never tuned on | 7 | **8** |
+| False alarms on the 48 fixed twins | 2 | **1** |
+| Claims on eight real home pages: right, petty, wrong | 14, 5, 1 | 13, 5, 1 |
+| Tokens read a page (estimate) | 15,700 | **8,600** |
+
+So it is no worse, for a little over half the reading, and the label code is gone. A difference of one or two pages is chance: each was run once, inside Claude Code and not through the paid API, and a second model checked the claims on the live pages ([details](evals/competition/RESULTS.md#one-question-instead-of-two-3112)). `node evals/competition/outline.mjs ask <dir> cases` writes the 96 questions to repeat it with any model.
+
+### Does it need all those exceptions?
+
+No. Two weeks of fixing false alarms had left many exceptions that helped a single page. On 31 December we took out those that did nothing on other sites, and merged rules that asked the same thing twice:
+
+| | Before | After |
+|---|--:|--:|
+| Findings on six sites it had never seen | 192 | 188 |
+| Barriers caught, of the 48 | 31 | 30 |
+| False alarms on the 48 fixed twins | 1 | 1 |
+| Lines of code and tests | | about 870 fewer |
+
+The share of wrong findings did not move either: exceptions written for one page do not help on the next. Now a rule that cannot be sure says "check by hand" instead ([details](evals/competition/RESULTS.md#the-rules-made-simpler-3112)).
 
 ## What it can't tell you
 

@@ -60,7 +60,7 @@ Each outline line is: its label (e1, e2, …), tag, attributes, [facts measured 
 After the page come parts headed "WHEN PRESSED" (what appeared after a click on that line, and what the control tells a screen reader before and after) and "IN FRAME". The last picture shows what opened.
 Find real WCAG 2.2 A/AA failures that block or mislead people. A wrong finding counts against you as much as a missed one. No best-practice advice.
 Work through these questions one at a time, comparing the outline with the screenshots:
-1. Do labels tell the truth? title, headings, alt text, control names, link text: does any name another thing, or is it a code name or placeholder nobody can understand?
+1. Do labels tell the truth? Compare each with what it labels: the title with the headings, every heading with the text under it, alt text with the picture, a field's name with its type and choices, link text with the address. Does any name another thing, or is it a code name or placeholder nobody can understand?
 2. Does any control or meaningful picture have no name, or a name that differs from the text on it?
 3. Is anything clickable by mouse only, with no link or button in it or right beside it that does the same?
 4. Does text that looks like a heading, list, table or label in the screenshot lack that role in the outline?
@@ -149,16 +149,16 @@ export async function readPage(page, blank) {
     await v.start();
     await v.past(); // the outline has the cookie window; the pictures show the page behind it
     const height = Math.min(await page.evaluate(() => document.documentElement.scrollHeight), SLICES * SLICE), shot = await page.screenshot({ fullPage: true });
-    await blank.setViewportSize({ width: 1000, height: 1250 });
-    for (let y = 0; y < height; y += SLICE) { // drawn smaller, so one slice costs about 1,700 tokens
-      await blank.setContent(`<!doctype html><style>body{margin:0;height:1250px;overflow:hidden}img{width:1000px;display:block;margin-top:${-y * 1000 / width}px}</style><img src="${png(shot)}">`);
+    await blank.setViewportSize({ width: 600, height: 750 });
+    for (let y = 0; y < height; y += SLICE) { // drawn smaller, as the outline has the words: one slice costs about 600 tokens, and judged no worse than at 1,700
+      await blank.setContent(`<!doctype html><style>body{margin:0;height:750px;overflow:hidden}img{width:600px;display:block;margin-top:${-y * 600 / width}px}</style><img src="${png(shot)}">`);
       sheets.push(await blank.screenshot());
     }
     used = await pressed(v, refs.length).catch(() => used); // the page as loaded is still worth asking about
   } finally { await v.stop(); }
   refs.push(...used.refs);
   if (used.shots.length) {
-    await blank.setContent(`<!doctype html><style>body{margin:0;font:14px sans-serif;columns:2;column-gap:10px}figure{margin:0 0 8px;break-inside:avoid}img{max-width:100%;max-height:560px;border:1px solid red}</style>${used.shots.map((s) => `<figure>${s.of.replace(/[<&]/g, ' ')}<br><img src="${png(s.png)}"></figure>`).join('')}`);
+    await blank.setContent(`<!doctype html><style>body{margin:0;font:14px sans-serif;columns:2;column-gap:10px}figure{margin:0 0 8px;break-inside:avoid}img{max-width:100%;max-height:336px;border:1px solid red}</style>${used.shots.map((s) => `<figure>${s.of.replace(/[<&]/g, ' ')}<br><img src="${png(s.png)}"></figure>`).join('')}`);
     sheets.push(await blank.screenshot());
   }
   const text = [`${ASK}\n\n${head}${full ? '\n(the outline was cut at the end)' : ''}\n${lines.join('\n')}`, ...inFrames.parts, ...used.parts].join('\n\n');

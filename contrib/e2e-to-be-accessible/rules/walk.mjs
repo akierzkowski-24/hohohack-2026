@@ -8,44 +8,15 @@
 // 2.4.11 (so a see-through layer hides nothing). While a rule runs, only GET requests pass and the page cannot navigate.
 //
 // shortcut: Chromium only (screenshots over CDP), main frame only; walk the frames too once an audit needs it.
-import { inflateSync } from 'node:zlib';
 import { inPage } from './content.mjs';
 import { moment } from './moments.mjs';
+import { decodePng } from './pixels.mjs';
 
 const KEY = 'a11y.walk';
 const BUDGET = 23_000;
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 // ---------------------------------------------------------------- pictures
-
-/** Decodes the PNGs Chromium writes: 8 bits a channel, RGB or RGBA, not interlaced. */
-function decodePng(file) {
-  const width = file.readUInt32BE(16), height = file.readUInt32BE(20), size = file[25] === 6 ? 4 : 3;
-  const parts = [];
-  for (let at = 8; at < file.length;) {
-    const length = file.readUInt32BE(at);
-    if (file.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(file.subarray(at + 8, at + 8 + length));
-    at += length + 12;
-  }
-  const raw = inflateSync(Buffer.concat(parts)), stride = width * size, data = new Uint8Array(stride * height);
-  for (let y = 0; y < height; y += 1) {
-    const filter = raw[y * (stride + 1)], from = y * (stride + 1) + 1, to = y * stride;
-    for (let i = 0; i < stride; i += 1) {
-      const left = i >= size ? data[to + i - size] : 0, up = y > 0 ? data[to + i - stride] : 0;
-      let guess = 0;
-      if (filter === 1) guess = left;
-      else if (filter === 2) guess = up;
-      else if (filter === 3) guess = (left + up) >> 1;
-      else if (filter === 4) {
-        const corner = i >= size && y > 0 ? data[to + i - stride - size] : 0;
-        const a = Math.abs(up - corner), b = Math.abs(left - corner), c = Math.abs(left + up - 2 * corner);
-        guess = a <= b && a <= c ? left : b <= c ? up : corner;
-      }
-      data[to + i] = raw[from + i] + guess;
-    }
-  }
-  return { width, height, size, data };
-}
 
 /** The window as it is painted. Equal pictures have equal bytes, so they are decoded only when they differ. */
 class Picture {

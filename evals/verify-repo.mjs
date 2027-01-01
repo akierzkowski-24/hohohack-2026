@@ -30,9 +30,9 @@ for (const [, name] of readme.matchAll(/\bnpm run ([a-zA-Z0-9:_-]+)/g)) {
   if (!scripts.has(name)) fails.push(`README.md references "npm run ${name}" but root package.json has no "${name}" script`);
 }
 
-// 3. Every evals/results/*.json must parse cleanly.
+// 3. Every JSON in evals/results must parse cleanly.
 const resDir = resolve(root, 'evals/results');
-for (const f of readdirSync(resDir).filter((x) => x.endsWith('.json'))) {
+for (const f of readdirSync(resDir, { recursive: true }).filter((x) => x.endsWith('.json'))) {
   try { JSON.parse(readFileSync(resolve(resDir, f), 'utf8')); }
   catch (e) { fails.push(`evals/results/${f}: invalid JSON (${e.message})`); }
 }

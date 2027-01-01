@@ -7,11 +7,10 @@ import { framePage } from './frame.mjs';
 const { chromium } = createRequire(new URL('../../../package.json', import.meta.url))('playwright-core');
 const rules = (await Promise.all(['behaviour', 'visual', 'content'].map((name) => import(`./${name}.mjs`)))).flatMap((m) => m.rules);
 const photo = (color) => `<div style="padding:30px;font:16px Arial;color:#fff;background:linear-gradient(${color},${color})"><p id=x>Winter sale starts today</p></div>`;
-const tip = (script) => `<style>.tip{position:absolute;top:100%;left:0;width:220px;background:#222;color:#fff;padding:8px;visibility:hidden}#w:hover .tip{visibility:visible}</style><span id=w style="position:relative;display:inline-block"><button>Hardiness</button><span class=tip id=tip>Survives frost to minus ten</span></span><p>Plant it in spring, in a sunny place.</p>${script}`;
 const key = (tag) => `<p id=more hidden>Closed on 25 and 26 December.</p><${tag} style="padding:20px;width:200px" onclick="this.previousElementSibling.hidden=false">Show holidays</${tag.split(' ')[0]}>`;
 const cases = [ // module, rule reported, barrier, twin
   ['contrast-painted', 'contrast-painted', photo('#ddd'), photo('#222')],
-  ['moving-around', 'hover-content', tip(''), tip("<script>onkeydown = (e) => { if (e.key === 'Escape') w.style.display = 'none'; }</script>")],
+  ['moving-around', 'focus-moves', '<input aria-label=Name onfocus="n.focus()"><input aria-label=Email><input aria-label=Phone id=n>', '<input aria-label=Name><input aria-label=Email><input aria-label=Phone id=n>'],
   ['controls', 'keyboard-activation', key('div role=button tabindex=0'), key('button')],
 ];
 const doc = (body) => `<!doctype html><html lang=en><title>t</title><body style="margin:20px">${body}`;

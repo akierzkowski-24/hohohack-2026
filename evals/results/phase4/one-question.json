@@ -1,0 +1,372 @@
+{
+ "date": "2026-12-31",
+ "note": "Firm claims of Claude Haiku 5.5 (as subagents, no API call) on eight home pages, asked in two requests with full-size pictures (before) and in one request with smaller pictures and a clearer first question (now). verdict: a Sonnet agent on the live page, not told which version made the claim.",
+ "benchmark": {
+  "cases": 48,
+  "two requests": {
+   "caught": 15,
+   "tuning half": 8,
+   "held-out half": 7,
+   "fails on good pages": 2
+  },
+  "one request": {
+   "caught": 17,
+   "tuning half": 9,
+   "held-out half": 8,
+   "fails on good pages": 1
+  }
+ },
+ "claims": [
+  {
+   "id": "c1",
+   "url": "https://www.intercity.pl",
+   "wcag": "4.1.2",
+   "element": "<button role=button>",
+   "selector": "#carousel > div > div > div > div:nth-of-type(3) > button:nth-of-type(1)",
+   "claim": "Three carousel arrow buttons have no name; screen reader users hear only \"button\" and cannot tell what they do.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Three focusable carousel dot buttons (not arrows) with empty name in Chromium tree; Enter on one moves the carousel."
+  },
+  {
+   "id": "c2",
+   "url": "https://www.gdansk.pl",
+   "wcag": "2.4.4",
+   "element": "<a role=link>",
+   "selector": "#main > main > div:nth-of-type(2) > div > div > div:nth-of-type(1) > div > nav > div > div > a",
+   "claim": "The \"extra\" link in the navigation has no name (image with no alt); screen reader users hear an unnamed link.",
+   "said by": [
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Visible link href 'extra', image alt empty; Chromium gives link with empty name."
+  },
+  {
+   "id": "c3",
+   "url": "https://www.intercity.pl",
+   "wcag": "2.1.1",
+   "element": "<div>",
+   "selector": "#carousel > div > div > div > div:nth-of-type(2) > div:nth-of-type(1)",
+   "claim": "Carousel arrows are plain divs with a mouse-pointer cursor and no keyboard focus or name; keyboard and screen reader users cannot move the carousel.",
+   "said by": [
+    "one request"
+   ],
+   "verdict": "wrong",
+   "evidence": "Arrows are unfocusable divs, but the dot buttons are Tab-reachable and Enter moved the carousel; keyboard users can move it."
+  },
+  {
+   "id": "c4",
+   "url": "https://www.gdansk.pl",
+   "wcag": "1.1.1",
+   "element": "image \"11\"",
+   "selector": "#article-325594 > div:nth-of-type(1) > img",
+   "claim": "Picture alt \"11\" is read in front of the link text \"Sporo zmian w komunikacji miejskiej...\" (same on e422); the link name is wrong and misleads.",
+   "said by": [
+    "two requests"
+   ],
+   "verdict": "petty",
+   "evidence": "Image named '11' precedes the full headline inside the link; headline still read."
+  },
+  {
+   "id": "c5",
+   "url": "https://www.gdansk.pl",
+   "wcag": "4.1.2",
+   "element": "<button role=button> \"Poprzedni\"",
+   "selector": "#main > main > div:nth-of-type(2) > div > div > div:nth-of-type(2) > div > div > div > div:nth-of-type(2) > button:nth-of-type(1)",
+   "claim": "Carousel arrow buttons have no name (same on e206, e337, e338, e393, e394, e409, e410); screen reader users hear only \"button\" and cannot tell what they do.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Visible owl-prev/next buttons have empty names; inner 'Poprzedni'/'Następny' text is visibility:hidden."
+  },
+  {
+   "id": "c6",
+   "url": "https://www.nobelprize.org",
+   "wcag": "1.1.1",
+   "element": "image \"HeleneMariussen-Nobel2026_103.JPG\"",
+   "selector": "#content > div > section:nth-of-type(3) > div > ul > li:nth-of-type(2) > article > div > div:nth-of-type(2) > figure > div > div > picture > img",
+   "claim": "Photo alt text is a file name, \"HeleneMariussen-Nobel2026_103.JPG\" (same on e171 and e301 \"Blood_typing_game_carrier_2_3_600x400.png\"); screen reader users hear file names instead of what the picture shows.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Chromium names the images by file name, e.g. 'HeleneMariussen-Nobel2026_103.JPG' and 'Blood_typing_game_carrier_2_3_600x400.png'."
+  },
+  {
+   "id": "c7",
+   "url": "https://www.polregio.pl",
+   "wcag": "1.1.1",
+   "element": "image \"Icon\"",
+   "selector": "body > div:nth-of-type(2) > div:nth-of-type(3) > section:nth-of-type(1) > div > ul > div:nth-of-type(1) > div:nth-of-type(1) > section > div > div > a:nth-of-type(1) > div > img",
+   "claim": "Decorative icons before the links have alt \"Icon\" (same on e103, e106, e110, e145, e148, e151); screen reader users hear \"Icon\" before every link.",
+   "said by": [
+    "two requests"
+   ],
+   "verdict": "petty",
+   "evidence": "Links read 'Icon Rozkład jazdy' and so on: noise, but the real label follows."
+  },
+  {
+   "id": "c8",
+   "url": "https://www.intercity.pl",
+   "wcag": "2.5.3",
+   "element": "button \"Wybierz sposób logowania\"",
+   "selector": "#login-selector",
+   "claim": "Login button is named \"Wybierz sposób logowania\" but shows \"logowanie i rejestracja\"; voice users saying the visible words will not match it.",
+   "said by": [
+    "two requests"
+   ],
+   "verdict": "right",
+   "evidence": "Visible 'logowanie i rejestracja'; accessible name 'Wybierz sposób logowania' does not contain it."
+  },
+  {
+   "id": "c9",
+   "url": "https://www.intercity.pl",
+   "wcag": "4.1.2",
+   "element": "button \"Kalendarz\"",
+   "selector": "#date_picker_trigger",
+   "claim": "The Kalendarz button keeps aria-expanded=false while the calendar is open, so screen reader users are not told it opened.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "petty",
+   "evidence": "aria-expanded stays false, but focus moves into the calendar onto 'Selected. Thursday, December 31', so opening is announced."
+  },
+  {
+   "id": "c10",
+   "url": "https://www.visitscotland.com",
+   "wcag": "2.4.4",
+   "element": "link \"fab fa-youtube\"",
+   "selector": "#site-footer > div:nth-of-type(1) > div > div > div > div:nth-of-type(3) > div > ul > li:nth-of-type(1) > a",
+   "claim": "Footer social links are named \"fab fa-youtube\", \"fab fa-x-twitter\" and so on (icon class names), so screen reader users hear code instead of where the link goes. Same on e317, e319, e321.",
+   "said by": [
+    "one request"
+   ],
+   "verdict": "petty",
+   "evidence": "Links are named 'fab fa-youtube' etc.; ugly, but the platform name is still heard."
+  },
+  {
+   "id": "c11",
+   "url": "https://www.eff.org",
+   "wcag": "2.4.4",
+   "element": "<a role=link>",
+   "selector": "#main-content > div:nth-of-type(2) > div:nth-of-type(2) > div > div > div > div:nth-of-type(5) > div > div > div:nth-of-type(1) > article > header > div:nth-of-type(1) > div:nth-of-type(2) > div > div > a",
+   "claim": "The \"Surveillance Self-Defense\" image link has no name, and the same fault is on e180 for the \"No AI Overview\" card; screen reader users hear an unnamed link.",
+   "said by": [
+    "one request"
+   ],
+   "verdict": "petty",
+   "evidence": "Both image links are unnamed, but each card has a named text link to the same address."
+  },
+  {
+   "id": "c12",
+   "url": "https://www.cam.ac.uk",
+   "wcag": "4.1.2",
+   "element": "button \"Menu\"",
+   "selector": "#header > div > section:nth-of-type(1) > div > nav > div > button",
+   "claim": "The Menu button never states that it is open (no aria-expanded), and the full-screen menu it opens is a nav named \"Homepage - slider\"; screen reader users are not told the menu appeared or what it is.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Menu button exposes no expanded state after Enter, focus stays on it; opened panel's nav is named 'Homepage - slider'."
+  },
+  {
+   "id": "c13",
+   "url": "https://www.gdansk.pl",
+   "wcag": "1.1.1",
+   "element": "image \"gcm-download-1920-20260818-omggs-walne-zgromadzenie-ug-081.9\"",
+   "selector": "#article-325539 > div > div:nth-of-type(1) > div > img",
+   "claim": "Picture alt text is a file name, \"gcm-download-1920-20260818-omggs-walne-zgromadzenie-ug-081.934653d9\" (same on e481 and e580; IMG_1389 and similar on e126 and e132); screen reader users hear file names.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Image names are long file names like 'gcm-download-1920-...' and 'IMG_1389' in Chromium's tree."
+  },
+  {
+   "id": "c14",
+   "url": "https://www.gdansk.pl",
+   "wcag": "2.5.3",
+   "element": "button \"Przycisk więcej\"",
+   "selector": "#imprezy > nav > div > div > a",
+   "claim": "The events link shows \"Imprezy (Kalendarz wydarzeń)\" but its aria-label is \"Przycisk więcej\" (\"more button\"); voice users saying the visible words cannot activate it.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Visible 'Imprezy (Kalendarz wydarzeń)'; Chromium name is 'Przycisk więcej'."
+  },
+  {
+   "id": "c15",
+   "url": "https://www.nobelprize.org",
+   "wcag": "4.1.2",
+   "element": "button \"Open the search menu\"",
+   "selector": "#search-trigger-js",
+   "claim": "The header icon button has no name (its icon is an unlabelled svg role=img); screen reader users hear only \"button\" and cannot tell it opens search.",
+   "said by": [
+    "two requests"
+   ],
+   "verdict": "wrong",
+   "evidence": "Chromium names the button 'Open the search menu' from the svg title, with expanded=false."
+  },
+  {
+   "id": "c16",
+   "url": "https://www.polregio.pl",
+   "wcag": "4.1.2",
+   "element": "<button role=button>",
+   "selector": "#top-bar > div:nth-of-type(2) > nav > div > div:nth-of-type(3) > div:nth-of-type(2) > div > form > div > span > button",
+   "claim": "Search submit button has no name, so screen reader users hear only \"button\" and cannot tell what it does.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Opened search by keyboard: submit button is visible, Tab-reachable and has no name."
+  },
+  {
+   "id": "c17",
+   "url": "https://www.intercity.pl",
+   "wcag": "2.5.3",
+   "element": "link \"Bilet tygodniowy, miesięczny, kwartalny\"",
+   "selector": "#carousel > div > div > div > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div > div > div > h3 > a",
+   "claim": "Link \"Kup bilet okresowy\" is named \"Bilet tygodniowy, miesięczny, kwartalny\", not its visible text; voice users saying the label will not reach it. Same for e108 (\"Kup bilet Interrail\").",
+   "said by": [
+    "two requests"
+   ],
+   "verdict": "right",
+   "evidence": "'Kup bilet okresowy' is named 'Bilet tygodniowy, miesięczny, kwartalny'; 'Kup bilet Interrail' is named 'Global Pass, One Country Pass'."
+  },
+  {
+   "id": "c18",
+   "url": "https://www.intercity.pl",
+   "wcag": "4.1.2",
+   "element": "combobox \"icsearch_aria_godzina\"",
+   "selector": "#ic-seek-time",
+   "claim": "The departure time box is named \"icsearch_aria_godzina\", a code name, instead of \"Godzina\"; screen reader users cannot tell what to enter.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Time input is named 'icsearch_aria_godzina' in Chromium's tree."
+  },
+  {
+   "id": "c19",
+   "url": "https://www.gdansk.pl",
+   "wcag": "2.4.4",
+   "element": "<a role=link>",
+   "selector": "#main > main > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(4) > div > div:nth-of-type(3) > div > div:nth-of-type(2) > a",
+   "claim": "An empty link with no text sits over the date box beside e81; screen reader users hear an unnamed link.",
+   "said by": [
+    "one request"
+   ],
+   "verdict": "petty",
+   "evidence": "Unnamed focusable 0x0 link, immediately followed by a named link to the same article."
+  },
+  {
+   "id": "c20",
+   "url": "https://www.polregio.pl",
+   "wcag": "1.1.1",
+   "element": "image \"Umbraco.Web.PublishedCache.XmlPublishedCache.XmlPublishedPro\"",
+   "selector": "#slickslide > div > div > div:nth-of-type(3) > a > img",
+   "claim": "The promo banner image has the code text \"Umbraco.Web.PublishedCache.XmlPublishedCache.XmlPublishedProperty\" as alt, which screen reader users hear in place of the offer.",
+   "said by": [
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Banner images carry alt 'Umbraco...XmlPublishedProperty', which is the whole link name."
+  },
+  {
+   "id": "c21",
+   "url": "https://www.visitscotland.com",
+   "wcag": "4.1.2",
+   "element": "link \"fab fa-youtube\"",
+   "selector": "#site-footer > div:nth-of-type(1) > div > div > div > div:nth-of-type(3) > div > ul > li:nth-of-type(1) > a",
+   "claim": "Footer social links are named by icon class codes \"fab fa-youtube\" (same on e317 \"fab fa-x-twitter\", e319 \"fab fa-facebook\", e321 \"fab fa-instagram\"); screen reader users hear code instead of the platform name.",
+   "said by": [
+    "two requests"
+   ],
+   "verdict": "petty",
+   "evidence": "Names are 'fab fa-youtube', 'fab fa-x-twitter' etc.; a name exists and includes the platform."
+  },
+  {
+   "id": "c22",
+   "url": "https://www.gdansk.pl",
+   "wcag": "2.4.4",
+   "element": "<a role=link>",
+   "selector": "#main > div:nth-of-type(2) > header > div > div:nth-of-type(2) > a",
+   "claim": "Header image link has no alt and no text (same on e123); screen reader users hear only \"link\" and cannot tell where it goes.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Visible header EU logo link, image without alt; link name empty."
+  },
+  {
+   "id": "c23",
+   "url": "https://www.eff.org",
+   "wcag": "2.4.4",
+   "element": "<a role=link>",
+   "selector": "#site_banner > div > a:nth-of-type(1)",
+   "claim": "Picture links with no accessible name (same on e48 \"Surveillance Self-Defense\" card and e180 EFFector post); screen reader users hear only \"link\" and cannot tell where it goes.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Top donation banner link is unnamed, with its message only in the picture; card picture links also unnamed."
+  },
+  {
+   "id": "c24",
+   "url": "https://www.nobelprize.org",
+   "wcag": "2.5.3",
+   "element": "button \"Search for laureates\"",
+   "selector": "#content > div > section:nth-of-type(5) > div:nth-of-type(1) > div > form > div > button",
+   "claim": "The birthday \"Enter\" button is named \"Search for laureates\", so the visible word \"Enter\" is not in its name; voice users saying \"Enter\" cannot activate it.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "right",
+   "evidence": "Visible 'Enter'; accessible name 'Search for laureates'."
+  },
+  {
+   "id": "c25",
+   "url": "https://www.polregio.pl",
+   "wcag": "1.1.1",
+   "element": "image \"Umbraco.Web.PublishedCache.XmlPublishedCache.XmlPublishedPro\"",
+   "selector": "#slickslide > div > div > div:nth-of-type(1) > a > img",
+   "claim": "Carousel slide pictures have the code name alt \"Umbraco.Web.PublishedCache.XmlPublishedCache.XmlPublishedProperty\" (same on e70, e73); screen reader users hear gibberish instead of the offer.",
+   "said by": [
+    "two requests"
+   ],
+   "verdict": "right",
+   "evidence": "Slide links are named only 'Umbraco.Web.PublishedCache.XmlPublishedCache.XmlPublishedProperty'."
+  },
+  {
+   "id": "c26",
+   "url": "https://www.intercity.pl",
+   "wcag": "2.1.1",
+   "element": "<div> \"A A A\"",
+   "selector": "#navbarSupportedContent > div > div:nth-of-type(2)",
+   "claim": "The text-size \"A A A\" controls are a plain div with unnamed spans and no keyboard access; people who need larger text cannot use them.",
+   "said by": [
+    "two requests",
+    "one request"
+   ],
+   "verdict": "petty",
+   "evidence": "Tab never reaches the A A A spans, so the claim holds, but browser zoom gives the same result."
+  }
+ ]
+}

@@ -3,8 +3,8 @@
 // axe and the toBeAccessible() rules what a CSS value already decides. What pixels cannot settle is a 'review'.
 //
 // shortcut: Chromium only (screenshots and forced states come over CDP); use page.screenshot when another browser is audited.
-import { inflateSync } from 'node:zlib';
-import { moment, moments } from './moments.mjs';
+import { moments } from './moments.mjs';
+import { decodePng, luminance } from './pixels.mjs';
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 /** Rules that share one page. Each compares the page with how it finds it, and puts the window back; the last one need not. */
@@ -24,35 +24,6 @@ const within = (ms, body) => async (page, { signal } = {}) => {
 
 // ---------------------------------------------------------------- pixels
 
-/** Decodes the PNGs Chromium writes: 8 bits a channel, RGB or RGBA, not interlaced. */
-function decodePng(file) {
-  const width = file.readUInt32BE(16), height = file.readUInt32BE(20), size = file[25] === 6 ? 4 : 3;
-  const parts = [];
-  for (let at = 8; at < file.length;) {
-    const length = file.readUInt32BE(at);
-    if (file.toString('latin1', at + 4, at + 8) === 'IDAT') parts.push(file.subarray(at + 8, at + 8 + length));
-    at += length + 12;
-  }
-  const raw = inflateSync(Buffer.concat(parts)), stride = width * size, data = new Uint8Array(stride * height);
-  for (let y = 0; y < height; y += 1) {
-    const filter = raw[y * (stride + 1)], from = y * (stride + 1) + 1, to = y * stride;
-    for (let i = 0; i < stride; i += 1) {
-      const left = i >= size ? data[to + i - size] : 0, up = y > 0 ? data[to + i - stride] : 0;
-      let guess = 0;
-      if (filter === 1) guess = left;
-      else if (filter === 2) guess = up;
-      else if (filter === 3) guess = (left + up) >> 1;
-      else if (filter === 4) {
-        const corner = i >= size && y > 0 ? data[to + i - stride - size] : 0;
-        const a = Math.abs(up - corner), b = Math.abs(left - corner), c = Math.abs(left + up - 2 * corner);
-        guess = a <= b && a <= c ? left : b <= c ? up : corner;
-      }
-      data[to + i] = raw[from + i] + guess;
-    }
-  }
-  return { width, height, size, data };
-}
-
 /** A picture of part of the document (CSS px from its top left corner), drawn `scale` times larger so glyphs are solid. */
 async function shoot(cdp, clip, scale) {
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale }, optimizeForSpeed: true });
@@ -61,8 +32,6 @@ async function shoot(cdp, clip, scale) {
   return { ...png, k, clip, at: (x, y) => (Math.round((y - clip.y) * k) * png.width + Math.round((x - clip.x) * k)) * png.size };
 }
 
-const LINEAR = Float64Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
-const luminance = (data, i) => 0.2126 * LINEAR[data[i]] + 0.7152 * LINEAR[data[i + 1]] + 0.0722 * LINEAR[data[i + 2]];
 const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const apart = (a, i, b, j) => Math.max(Math.abs(a[i] - b[j]), Math.abs(a[i + 1] - b[j + 1]), Math.abs(a[i + 2] - b[j + 2]));
 const quantile = (sorted, share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
@@ -712,21 +681,6 @@ function twoTone(focused, plain) {
   return both >= all * 0.4;
 }
 
-/** Whether a ring lies right against a control that it stands out from, as a pink one round a white button on a dark bar. `box` is the control in the picture, in its pixels. */
-function againstControl(focused, plain, box) {
-  const { data, size, width, k } = focused, reach = Math.round(1.5 * k), changed = (i) => apart(data, i, plain.data, i) >= 6;
-  let all = 0, strong = 0;
-  for (let i = 0; i < data.length; i += size) {
-    const x = (i / size) % width, y = Math.floor(i / size / width);
-    if (x < box.x || x >= box.x + box.width || y < box.y || y >= box.y + box.height || changed(i)) continue;
-    const beside = [x - reach < box.x && i - reach * size, x + reach >= box.x + box.width && i + reach * size, y - reach < box.y && i - reach * width * size, y + reach >= box.y + box.height && i + reach * width * size].filter((j) => j !== false && j >= 0 && j < data.length);
-    if (!beside.length) continue;
-    all += 1;
-    if (beside.some((j) => changed(j) && ratio(luminance(data, i), luminance(data, j)) >= 2.95)) strong += 1;
-  }
-  return all > 0 && strong >= all * 0.8;
-}
-
 /** Tabs through the page and compares each control with and without focus: the ring must differ from what it is drawn on. */
 const focusContrast = (page, stop) => withCdp(page, async (cdp) => {
   const out = [], seen = new Set();
@@ -778,8 +732,8 @@ const focusContrast = (page, stop) => withCdp(page, async (cdp) => {
       if (strong >= 2.95) continue;
       const ring = inner < changes.length * 0.1;
       if (ring && twoTone(focused, plain)) continue;
-      const { k } = focused, stands = ring && strong >= 2 && againstControl(focused, plain, { x: (at.x - x) * k, y: (at.y - y) * k, width: at.width * k, height: at.height * k });
-      out.push(...await moments(page, [finding('focus-contrast', '1.4.11', at.about, `shows keyboard focus with a change of only ${strong.toFixed(2)}:1 ${ring ? 'around it' : 'in its colours'}, under 3:1${stands ? ', though the ring stands out from the control itself; check that it is easy to see' : '; use a darker or thicker outline'}`, ring && !stands ? 'fail' : 'review')], { near: true }));
+      // From 2:1 up it may still be clear against the control it touches, as a pink ring round a white button.
+      out.push(...await moments(page, [finding('focus-contrast', '1.4.11', at.about, `shows keyboard focus with a change of only ${strong.toFixed(2)}:1 ${ring ? 'around it' : 'in its colours'}, under 3:1; use a darker or thicker outline`, ring && strong < 2 ? 'fail' : 'review')], { near: true }));
     }
   } finally {
     await thaw(page).catch(() => undefined);
@@ -791,34 +745,17 @@ const focusContrast = (page, stop) => withCdp(page, async (cdp) => {
 // ---------------------------------------------------------------- layout: resize, reflow, spacing, overlap
 
 /**
- * Where every text is and how much of it can be read: cut by a clipping box, painted over by other text. Taken before and
- * after a change of size or spacing, so only what the change broke is reported.
+ * Where every text is, and which are painted over each other. Taken before and after a change of size or spacing, so only
+ * what the change broke is reported. Text that is cut off is for looks.mjs.
  */
 function layoutState(L) {
-  // On the next slide, which sticks out of the box that cuts it, with arrows beside the row that are there to use: not lost.
-  // Without such arrows the slide is out of reach for whoever cannot swipe.
-  const slide = (chain, clipper) => {
-    const NAMED = /^(go to |show )?(the )?(next|prev(ious)?|nast[eę]pn\w*|poprzedni\w*|weiter|zur[uü]ck|n[aä]chst\w*|vorherig\w*|suivante?|pr[eé]c[eé]dente?|siguiente|anterior)( (slide|item)s?)?$/i;
-    const item = chain.slice(0, chain.indexOf(clipper)).findLast((node) => { const r = node.getBoundingClientRect(); return [...(node.parentElement?.children ?? [])].filter((other) => { const q = other.getBoundingClientRect(); return q.width > 0 && Math.abs(q.top - r.top) < 4; }).length >= 2; });
-    const many = item && item.parentElement.children.length >= 3; // two beside each other may be any two columns, so their arrows must say what they are
-    if (!item) return false;
-    const r = item.getBoundingClientRect(), cut = clipper.getBoundingClientRect();
-    if (r.right <= cut.right + 4 && r.left >= cut.left - 4) return false;
-    for (let around = L.up(item), n = 0; around && around !== document.body && n < 5; around = L.up(around), n += 1) {
-      if (around.getBoundingClientRect().height > cut.height + 260) break;
-      if ([...around.querySelectorAll('button, [role=button]')].some((b) => L.usable(b) && ((many && L.says(b).length <= 2) || NAMED.test((b.getAttribute('aria-label') ?? b.textContent).trim())) && !item.parentElement.contains(b))) return true;
-    }
-    return false;
-  };
   const leaves = L.leaves().slice(0, 1500);
   const texts = leaves.map((el) => {
     const lines = L.lines(el).map((r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom }));
     if (lines.length === 0) return null;
     const chain = L.chain(el), own = getComputedStyle(el);
-    let area = 0, seen = 0, out = own.position, side = false, lost = 0, held = false, scrolls = false;
+    let out = own.position, held = false, pinned = false;
     const kept = lines.map((q) => ({ ...q }));
-    let soft = own.textOverflow === 'ellipsis' || own.webkitLineClamp !== 'none';
-    let pinned = false, clipper = null;
     chain.forEach((node, n) => {
       const s = getComputedStyle(node);
       if (/fixed|sticky/.test(s.position)) pinned = true;
@@ -828,34 +765,17 @@ function layoutState(L) {
       if (n > 0 && out === 'absolute' && s.position === 'static' && s.transform === 'none') return;
       if (n > 0) out = s.position;
       if (s.display === 'inline' || s.display === 'contents' || node === document.body) return;
-      if (s.webkitLineClamp !== 'none' || (s.textOverflow === 'ellipsis' && s.overflowX !== 'visible')) soft = true;
       const box = node.getBoundingClientRect();
       const cut = (axis, from, to, a, b) => {
         if (axis === 'visible' || held) return;
-        if (/auto|scroll/.test(axis)) { held = true; scrolls = true; return; }
-        if (!clipper && lines.some((q) => q[a] < from - 2 || q[b] > to + 2)) clipper = node;
+        if (/auto|scroll/.test(axis)) { held = true; return; }
         for (const q of kept) { q[a] = Math.max(q[a], from); q[b] = Math.min(q[b], to); }
       };
       cut(s.overflowX, box.left, box.right, 'l', 'r');
       cut(s.overflowY, box.top, box.bottom, 't', 'b');
     });
-    lines.forEach((q, n) => {
-      const w = q.r - q.l, h = q.b - q.t, kw = Math.max(0, kept[n].r - kept[n].l), kh = Math.max(0, kept[n].b - kept[n].t);
-      area += w * h; seen += kw * kh;
-      // A line is lost when a third of its height or a letter's width is gone.
-      if (kh < h * 0.65) lost += 1;
-      else if (kw < w - Math.max(6, h * 0.5)) { lost += 1; side = true; }
-    });
-    const box = el.getBoundingClientRect();
-    // One of a row of boxes that slide by: it is meant to be cut.
-    const row = chain.slice(0, 6).some((node) => { const p = node.parentElement; if (!p || p.children.length < 3) return false; const r = node.getBoundingClientRect(); return [...p.children].filter((c) => { const q = c.getBoundingClientRect(); return q.width > 0 && Math.abs(q.top - r.top) < 4; }).length >= 3; });
-    return {
-      slid: side && slide(chain, clipper), folded: !side && lost > 0 && L.folds(clipper),
-      id: L.id(el), decor: L.decor(el), text: L.says(el).slice(0, 80), size: parseFloat(own.fontSize), visible: seen > 0, cut: seen > 0 ? lost : 0, gone: seen === 0,
-      side: side && row, soft, pinned, ownClip: /hidden|clip/.test(own.overflowY) && el.scrollHeight > el.clientHeight + 1, scrolls,
-      right: Math.max(...lines.map((q) => q.r)) + scrollX, left: box.left + scrollX,
-      kept: kept.filter((q) => q.r > q.l && q.b > q.t),
-    };
+    const left = kept.filter((q) => q.r > q.l && q.b > q.t);
+    return { id: L.id(el), decor: L.decor(el), text: L.says(el).slice(0, 80), size: parseFloat(own.fontSize), visible: left.length > 0, pinned, kept: left };
   }).filter(Boolean);
   // Text on text: the bands where the letters are, so tight line spacing is no overlap.
   const bands = texts.filter((t) => t.visible).flatMap((t) => t.kept.map((q) => ({ t, l: q.l, r: q.r, a: q.t + (q.b - q.t) * 0.32, b: q.t + (q.b - q.t) * 0.72 }))).sort((p, q) => p.a - q.a);
@@ -892,19 +812,14 @@ function layoutState(L) {
 }
 const abouts = (page, ids) => inPage(page, (L, list) => list.map((id) => (L.el(id) ? L.about(L.el(id)) : null)), ids);
 
-/** What reads worse after than before, as findings: text cut off and text printed over other text. */
-async function layoutBroken(page, before, after, { rule, wcag, when, fix, certain = true, skipOwnClip = false }) {
+/** Text printed over other text after the change and not before, as findings. */
+async function layoutBroken(page, before, after, { rule, wcag, when, fix, certain = true }) {
   const was = new Map(before.texts.map((t) => [t.id, t]));
   const old = new Set(before.overlaps.map((o) => [o.top, o.under].sort().join()));
-  const cut = after.texts.filter((t) => {
-    const b = was.get(t.id);
-    return t.cut > 0 && !t.slid && !t.decor && b && b.visible && b.cut === 0 && !b.gone && t.text.length > 1 && !t.scrolls && !(skipOwnClip && t.ownClip);
-  }).slice(0, 12);
   const over = after.overlaps.filter((o) => !old.has([o.top, o.under].sort().join()) && was.get(o.under)?.visible && !was.get(o.under).decor && !was.get(o.top)?.decor).slice(0, 12);
-  const names = await abouts(page, [...cut.map((t) => t.id), ...over.map((o) => o.under), ...over.map((o) => o.top)]);
-  const out = cut.flatMap((t, n) => (names[n] ? [finding(rule, wcag, names[n], `is cut off ${when}; ${t.folded ? 'check that the button after it shows the rest' : fix}`, certain && !t.soft && !t.side && !t.pinned && !t.folded ? 'fail' : 'review')] : []));
+  const names = await abouts(page, over.flatMap((o) => [o.under, o.top])), out = [];
   over.forEach((o, n) => {
-    const under = names[cut.length + n], top = names[cut.length + over.length + n];
+    const under = names[2 * n], top = names[2 * n + 1];
     if (under && top) out.push(finding(rule, wcag, under, `${o.hides ? 'is covered by' : 'runs into'} ${top.element} ${when}; ${fix}`, certain && !o.hides ? 'fail' : 'review'));
   });
   return moments(page, out);
@@ -917,12 +832,9 @@ async function layoutLost(page, before, after, { rule, wcag, when }) {
   const all = [...said].join(' ');
   const controls = before.controls.filter((c) => c.main && !kept.has(c.id) && c.name && !named.has(c.name) && !named.has(c.href));
   const texts = before.texts.filter((t) => t.visible && !t.pinned && !shown.has(t.id) && t.text.length >= 3 && !all.includes(t.text.toLowerCase()));
-  const ids = [...controls.map((c) => c.id), ...texts.map((t) => t.id)], fresh = after.texts.filter((t) => t.visible && !before.texts.some((b) => b.id === t.id && b.visible)).map((t) => t.id);
+  const ids = [...controls.map((c) => c.id), ...texts.map((t) => t.id)];
   // Still in the page and switched off by the layout, not rebuilt by a script under another element.
-  const hidden = await inPage(page, (L, [list, fresh, links]) => {
-    const shown = fresh.map((id) => L.el(id)).filter(Boolean), words = (el) => L.says(el).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-    // A shorter wording of the same, shown beside it only now.
-    const reworded = (top) => { const own = (top.textContent ?? '').toLowerCase(); return shown.some((el) => top.parentElement?.contains(el) && words(el).length > 1 && words(el).every((word) => own.includes(word))); };
+  const hidden = await inPage(page, (L, [list, links]) => {
     // The arrow of a row that slides sideways and that Tab still moves: 'scrolls', so everybody can, or 'drags' at best, which only a person can try.
     const arrow = (top) => {
       if (![top, ...top.querySelectorAll('*')].some((n) => n.matches('button, [role=button]')) || (top.textContent ?? '').trim().length > 2) return '';
@@ -934,17 +846,14 @@ async function layoutLost(page, before, after, { rule, wcag, when }) {
     };
     // Nothing in it that is not still there under the same address.
     const linked = (top) => { const own = [top, ...top.querySelectorAll('a[href], button, input, select, textarea')].filter((n) => n.matches('a[href], button, input, select, textarea')); return own.length > 0 && own.every((n) => n.localName === 'a' && links.includes(n.href)) && own.map((n) => n.textContent).join('').replace(/\s/g, '') === (top.textContent ?? '').replace(/\s/g, ''); };
-    // The first lines of an article, whose title is still there to follow.
-    const teaser = (top) => {
-      const card = L.closest(L.up(top) ?? top, 'article, [role=article], li, [role=listitem]');
-      return !!card && !top.matches('button, input, select, textarea') && !top.querySelector('button, input, select, textarea') && [...card.querySelectorAll('a[href]')].some((a) => !top.contains(a) && L.visible(a) && a.textContent.trim() !== '' && (L.closest(a, 'h1, h2, h3, h4, h5, h6, [role=heading]') || a.querySelector('h1, h2, h3, h4, h5, h6, [role=heading]')));
-    };
+    // The first lines of an article, with a link beside them that is still there to follow.
+    const teaser = (top) => !top.matches('a, button, input, select, textarea') && !top.querySelector('button, input, select, textarea') && [...L.closest(L.up(top) ?? top, 'article, [role=article], li')?.querySelectorAll('a[href]') ?? []].some((a) => !top.contains(a) && L.visible(a));
     const gone = new Set(list.map((id) => L.el(id)).filter((el) => el?.isConnected && !L.visible(el) && !L.decor(el)));
     // Inside something else that is gone: report the outermost once.
     return [...new Set([...gone].map((el) => { let top = el; for (const node of L.chain(el)) if (node !== document.body && node !== document.documentElement && !node.checkVisibility() && node.getBoundingClientRect().width === 0) top = node; return top; }))]
-      .filter((el) => !L.closest(el, 'header, footer, nav, aside, [role=navigation], [role=banner]') && !linked(el) && !reworded(el) && arrow(el) !== 'scrolls').slice(0, 5).map((el) => ({ ...L.about(el), drags: arrow(el) === 'drags', teaser: !el.matches('a') && teaser(el), text: (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), control: el.matches('a[href], button, input, select, textarea') || el.querySelector('a[href], button, input, select, textarea') !== null }));
-  }, [ids, fresh, after.controls.map((c) => c.href).filter(Boolean)]);
-  return hidden.map((h) => finding(rule, wcag, h, `${h.control ? 'and what it does' : `(${JSON.stringify(h.text)})`} disappears ${when} with nothing in its place${h.drags ? ', unless the row beside it can be dragged' : h.teaser ? ', unless the page its title leads to says it too' : ''}; keep it, or put it behind a visible control`, after.opener || h.drags || h.teaser ? 'review' : 'fail'));
+      .filter((el) => !L.closest(el, 'header, footer, nav, aside, [role=navigation], [role=banner]') && !linked(el) && arrow(el) !== 'scrolls').slice(0, 5).map((el) => ({ ...L.about(el), drags: arrow(el) === 'drags', teaser: teaser(el), text: (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), control: el.matches('a[href], button, input, select, textarea') || el.querySelector('a[href], button, input, select, textarea') !== null }));
+  }, [ids, after.controls.map((c) => c.href).filter(Boolean)]);
+  return hidden.map((h) => finding(rule, wcag, h, `${h.control ? 'and what it does' : `(${JSON.stringify(h.text)})`} disappears ${when} with nothing in its place${h.drags ? ', unless the row beside it can be dragged' : h.teaser ? ', unless the page linked beside it says it too' : ''}; keep it, or put it behind a visible control`, after.opener || h.drags || h.teaser ? 'review' : 'fail'));
 }
 
 async function resizeTo(page, width, height) {
@@ -997,10 +906,6 @@ const reflowLoss = async (page, stop) => {
     await resizeTo(page, 320, 640);
     const after = await inPage(page, layoutState), when = 'at 320 px (400% zoom)';
     const out = await layoutBroken(page, before, after, { rule: 'reflow-loss', wcag: '1.4.10', when, fix: 'let it wrap' });
-    // Text pushed past the edge of a page that does not scroll sideways.
-    const past = after.sideways ? [] : after.texts.filter((t) => t.visible && !t.scrolls && !t.pinned && !t.decor && t.left >= 0 && t.left < 300 && t.right > 334 && t.text.length > 1).slice(0, 8);
-    const names = await abouts(page, past.map((t) => t.id));
-    past.forEach((t, n) => { if (names[n] && !out.some((f) => f.selector === names[n].selector)) out.push(finding('reflow-loss', '1.4.10', names[n], `runs off the edge ${when} and the page does not scroll to it; let it wrap`, t.side || t.soft ? 'review' : 'fail')); });
     if (after.sideways && after.scrollWidth > 322) {
       // Whose fault: the outermost element past the edge that is not a table, picture or code, which may scroll both ways.
       const culprit = await inPage(page, (L) => {
@@ -1035,7 +940,7 @@ const textOverlap = async (page) => {
     before.overlaps.forEach((o, n) => { if (!o.hides && out.length < 12) out.push(finding('text-overlap', '1.4.3', names[2 * n], `is printed over by ${names[2 * n + 1].element}, so neither can be read; move them apart`, 'review')); });
     await setStyle(page, 'spacing', '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }');
     const after = await inPage(page, layoutState);
-    out.push(...await layoutBroken(page, before, after, { rule: 'text-overlap', wcag: '1.4.12', when: 'once text spacing is widened', fix: 'let its box grow', skipOwnClip: true }));
+    out.push(...await layoutBroken(page, before, after, { rule: 'text-overlap', wcag: '1.4.12', when: 'once text spacing is widened', fix: 'let its box grow' }));
     return out;
   } finally {
     await setStyle(page, 'spacing').catch(() => undefined);

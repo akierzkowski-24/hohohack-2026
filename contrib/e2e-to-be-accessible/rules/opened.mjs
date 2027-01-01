@@ -406,11 +406,8 @@ const stateOf = (v, c) => v.ask((k, W, i) => { const el = W.el(i); return el?.is
 async function open(v, c) {
   c.before = await stateOf(v, c);
   if (c.before.expanded === 'true') return null; // open already
-  if (c.tag === 'input') await v.snap(); // such a field may open its window as soon as it has focus
+  await v.snap(); // before focus, which may open it already
   const focused = await v.focus(c.i);
-  if (c.tag !== 'input') await v.snap();
-  // Focus alone may open it, and say so: then there is nothing left for Enter to open.
-  const byFocus = focused && c.before.expanded === 'false' && (await stateOf(v, c)).expanded === 'true';
   if (focused) await v.page.keyboard.press('Enter');
   const look = async (ms) => await seek(ms, true) ?? seek(0, false);
   const seek = (ms, wait) => v.until(ms, (k, W, [i, wait]) => {
@@ -422,13 +419,15 @@ async function open(v, c) {
     const part = document.getElementById(own.getAttribute('aria-controls') ?? ''), named = (el) => !!part && (W.inside(part, el) || W.inside(el, part));
     if (wait && part && !els.some(named)) return null; // not there yet
     const main = els.sort((a, b) => named(b) - named(a) || area(b) - area(a)).find((el) => W.clean(el.textContent)) ?? els[0];
-    return { i: W.ref(main), what: `${k.locate(main)}`, title: W.clean(main.innerText).slice(0, 50) };
+    // One like it went away as it came: the next slide or another page of results, nothing that opened.
+    const instead = W.tops([...W.base].filter((el) => !W.now.has(el) && !W.inside(own, el))).some((el) => W.clean(el.textContent) && (W.group(el) === W.group(main) || (W.up(el) && W.up(el) === W.up(main) && el.localName === main.localName)));
+    return { i: W.ref(main), what: `${k.locate(main)}`, title: W.clean(main.innerText).slice(0, 50), instead };
   }, [c.i, wait]);
   let got = await look(focused ? 450 : 0);
   if (!got && !v.left && (await stateOf(v, c)).expanded === c.before.expanded && await v.click(c.i)) { got = await look(450); if (got) got.clicked = true; await v.page.mouse.move(1, 1); }
   if (got?.away) { await v.reload(); return null; }
   if (got) { await sleep(v.local ? 60 : 250); got.shot = await moment(v.page, c.selector); return got; }
-  if (!byFocus) await falseState(v, c);
+  await falseState(v, c);
   return null;
 }
 
@@ -478,7 +477,7 @@ async function checkOpened(v, c, got) {
   // What does not close again was brought by scrolling or belongs to the page.
   if (past && how) await v.add('popup-focus', '2.4.3', { ...c, more: 0, shot: got.shot }, `opens a panel over the page (${JSON.stringify(got.title)}), but focus stays here and Tab goes on past it: ${s.gap < 0 ? 'the panel comes earlier in the page' : `its first control is ${s.gap} stops away`}; move focus into the panel, or put it right after this control`);
   // Did anything tell a screen reader that it opened? Only for what this control opens and shuts.
-  if (!how || !after.shows || d?.blocks || s.focusIn || s.moved || s.spoke || c.before.told !== after.told || (s.popup && how !== 'itself')) return;
+  if (!how || got.instead || !after.shows || d?.blocks || s.focusIn || s.moved || s.spoke || c.before.told !== after.told || (s.popup && how !== 'itself')) return;
   const stale = c.before.expanded !== '';
   if (v.silent.has(c.g)) return; // one finding for all of its kind
   if (!stale) {
@@ -492,8 +491,6 @@ async function checkOpened(v, c, got) {
     // Then it is a tooltip. One that focus brings up as well needs no state, nor one that came with the mouse on its way to click; one that waits for Enter does.
     if (hovered && (got.clicked || !await v.gone(got.i, 900) || !await v.focus(c.i) || await v.until(500, there, [got.i, got.title]))) return;
     if (hovered) how = 'the mouse';
-    // Still there after it was "closed": every press only draws the same list anew.
-    if (how === 'itself' && got.title && await v.until(300, (k, W, title) => [...W.seen()].some((n) => !W.base.has(n) && W.clean(n.innerText).slice(0, 50) === title), got.title)) return;
   }
   v.silent.add(c.g);
   await v.add('toggle-state', '4.1.2', { ...c, shot: got.shot }, stale ? `opens ${JSON.stringify(got.title)}, but aria-expanded stays "${after.expanded}", so a screen reader says it is still closed; change it to "true" when it opens`
@@ -686,10 +683,20 @@ async function hovered(v) {
     await v.page.mouse.move(at.x, at.y, { steps: 3 });
     let again = null; // it may be drawn anew each time
     for (const end = Date.now() + 1_000; again?.text !== box.text && Date.now() < end;) { await sleep(70); again = await show(); }
+    let lost = false;
+    if (again?.text === box.text) { // straight to the nearest edge of it: it must wait for the pointer
+      const to = await v.ask((k, W, [i, at]) => { const r = W.el(i).getBoundingClientRect(); return { x: Math.min(Math.max(at.x, r.left + 3), r.right - 3), y: Math.min(Math.max(at.y, r.top + 3), r.bottom - 3) }; }, [again.i, at]);
+      if (Math.hypot(to.x - at.x, to.y - at.y) < 300) { // what shows further off, such as a slide, is not for the pointer to go to
+        await v.page.mouse.move(to.x, to.y, { steps: 2 });
+        await sleep(400);
+        lost = !await v.shows(again.i);
+      }
+    }
     await v.page.mouse.move(1, 1);
     if (again?.text !== box.text || !await v.gone(again.i, 900)) continue;
     box = again;
     if (stuck) await v.add('hover-dismiss', '1.4.13', s, `shows ${words} when the mouse is on it, laid over other content, and Escape does not close it; only moving the pointer away does, which people who use magnification cannot do without losing their place; let Escape close it`);
+    if (lost) await v.add('hover-content', '1.4.13', s, `shows ${words} on hover, which goes away when the pointer moves onto it, so it cannot be read magnified; keep it open while the pointer is on it`);
     if (!v.over()) await hoverOnly(v, s, box, words);
     if (box.controls > 3 && !v.over(3_000)) await deeper(v, at, box);
   }
@@ -719,13 +726,12 @@ async function deeper(v, at, box) {
 
 /** 2.1.1: is what the mouse brings up there for the keyboard too? */
 async function hoverOnly(v, s, box, words) {
-  if (!box.controls) return; // text only: a description may give the same
   const tries = await v.ask((k, W, [i, b, name]) => {
     const own = W.el(i), box = W.el(b), now = W.seen();
     if ([...box.querySelectorAll('a[href], button, [tabindex]')].concat(box).some((n) => W.tabbable(n) && n.checkVisibility({ visibilityProperty: true }))) return null; // only see-through: Tab gets there
     // The control itself, one around it, those in it, and a button beside it that may open the same.
     const all = [own, W.near(own, 'a[href], button, [tabindex]'), ...own.querySelectorAll('a[href], button, [tabindex], summary'), ...[...(W.up(own)?.children ?? [])].flatMap((n) => [n, ...n.querySelectorAll(':scope > button, :scope > * > button')]).filter((n) => n.matches('button, [role=button]'))];
-    return { stops: [...new Set(all)].filter((n) => n && now.has(n) && W.tabbable(n) && !W.inside(box, n)).slice(0, 6).map((n) => ({ ...W.info(k, n), safe: !W.leaves(n) && !W.danger(k, n) && !(n.form && n.type === 'submit') })), host: W.leaves(own) || !!own.querySelector('a[href]'),
+    return { stops: [...new Set(all)].filter((n) => n && now.has(n) && W.tabbable(n) && !W.inside(box, n)).slice(0, 6).map((n) => ({ ...W.info(k, n), safe: !W.leaves(n) && !W.danger(k, n) && !(n.form && n.type === 'submit') })),
       // Does it take focus itself? A button beside it may be there for something else.
       mine: [own, W.near(own, 'a[href], button, [tabindex]'), ...own.querySelectorAll('a[href], button, [tabindex], summary')].some((n) => n && now.has(n) && W.tabbable(n) && !W.inside(box, n)),
       // The same button in plain view, or a menu in the header whose link may lead to the same.
@@ -741,7 +747,8 @@ async function hoverOnly(v, s, box, words) {
     for (const key of ['ArrowDown', 'ArrowRight', ...(t.safe ? ['Enter'] : [])]) { await v.page.keyboard.press(key); if (await brought(key === 'Enter' ? 700 : 300)) { await v.page.keyboard.press('Escape'); if (!await v.gone(box.i)) await v.page.keyboard.press(key); return; } }
     await v.ask((k, W) => { W.active().blur?.(); });
   }
-  if (box.button && tries.stops.length) await v.add('hover-only', '2.1.1', box.button, `comes into view only while the mouse is on ${s.element}: Tab skips it, and focus on ${tries.stops[0].element} does not bring it up, so it cannot be used with a keyboard; show it on :focus-within too, or keep it in view`, s.leaves || tries.soft ? 'review' : 'fail');
+  if (!box.controls) { if (tries.mine) await v.add('hover-only', '2.1.1', s, `shows ${words} on hover, but not on focus or Enter, so keyboard users never see it; show it on focus too`, tries.stops.every((n) => n.safe) ? 'fail' : 'review'); }
+  else if (box.button && tries.stops.length) await v.add('hover-only', '2.1.1', box.button, `comes into view only while the mouse is on ${s.element}: Tab skips it, and focus on ${tries.stops[0].element} does not bring it up, so it cannot be used with a keyboard; show it on :focus-within too, or keep it in view`, s.leaves || tries.soft ? 'review' : 'fail');
   else if (!tries.mine) await v.add('hover-only', '2.1.1', s, `opens ${words} for the mouse only: it takes no focus and nothing in it or beside it does, so the ${box.controls} controls it opens cannot be reached with a keyboard; make it a <button aria-expanded> that opens the same on Enter`, box.controls > 1 ? 'fail' : 'review');
   else await v.add('hover-only', '2.1.1', s, `opens ${words} for the mouse only: neither focus nor the keys on ${tries.stops[0].element} brings up its ${box.controls} controls; add a button that opens it, unless the page the link goes to has all of them`, 'review');
 }
@@ -838,7 +845,7 @@ async function useIt(v, s) {
 
 /** Tries the controls around it that take focus: does one of them do the same? null when time ran out. */
 async function sameByKeys(v, s, hit) {
-  if (hit.away) return v.ask((k, W, url) => [...document.querySelectorAll('a[href]')].some((a) => a.href.split('#')[0] === url.split('#')[0] && W.tabbable(a)), hit.away);
+  if (hit.away) return v.ask((k, W, url) => [...document.querySelectorAll('a[href]'), ...W.seen()].some((a) => a.href?.split?.('#')[0] === url.split('#')[0] && W.tabbable(a)), hit.away); // seen() looks into shadow roots too
   const tries = await v.ask((k, W, i) => {
     const own = W.el(i), name = k.clean(own.textContent).toLowerCase(), now = W.seen();
     let box = own;
@@ -964,7 +971,7 @@ async function counts(v) {
 
 export const rules = [
   rule('opened', '4.1.2, 2.4.3, 2.1.1', opened), // dialog-name, dialog-role, dialog-focus, popup-focus, opened-name, toggle-state, mouse-only (switches), chosen-by-looks
-  rule('hovered', '1.4.13, 2.1.1', hovered), // hover-dismiss, hover-only
+  rule('hovered', '1.4.13, 2.1.1', hovered), // hover-dismiss, hover-content, hover-only
   rule('pressed', '2.1.1, 4.1.2', pressed), // mouse-only, role-missing
   rule('chosen', '4.1.2, 1.3.1', async (v) => { await v.past(); await v.snap(); await chosen(v, null); }), // chosen-by-looks
   rule('told', '4.1.2, 4.1.3, 2.1.1', told), // suggestions-silent, count-silent, mouse-only (suggestions)

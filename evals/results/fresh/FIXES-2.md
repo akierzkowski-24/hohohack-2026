@@ -1,5 +1,7 @@
 # FIXES-2: false alarms of the `--deep` modules, and what `--deep` covers
 
+> These lists are a record of 24.12. On 31.12 repairs that had helped a single site were taken out again ([why](../../competition/RESULTS.md#the-rules-made-simpler-3112)).
+
 Written in two steps. Part 1 is `rules/{behaviour,visual,content}.mjs`.
 
 The task gave the counts per rule the wrong way round ("focus-contrast 8 real / 42 false"). `blind-score.json` says 42 real and 8 false, and the reasons agree with it. This work follows the data. The totals, 187 real and 116 false, are right.
