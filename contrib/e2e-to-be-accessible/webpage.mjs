@@ -1,6 +1,6 @@
 // The audit as one web page to pass on: HTML=report.html npm run audit -- <url>
 // Every kind of problem once, with a picture of the first place it was found. The file holds its pictures, so it can be mailed as it is.
-import { escHtml as esc } from '../../app/lib/format.mjs';
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 import { crop } from './rules/moments.mjs';
 
 const WHO = Object.entries({

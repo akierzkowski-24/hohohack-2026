@@ -1,4 +1,4 @@
-// Zero-AI rules about forms, ARIA wiring, words, language, time and several pages, on top of axe-core and the patch's 24.
+// Zero-AI rules about forms, ARIA wiring, words, language, time and several pages, on top of axe-core and the patch's 25.
 //
 //   rules      one page:       run(page, { signal }) => findings
 //   siteRules  several pages:  run([await collectPageInfo(page), ...]) => findings, each with the url it is on
@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { moments } from './moments.mjs';
 
 const require = createRequire(new URL('../../../package.json', import.meta.url));
-const web = pathToFileURL(require.resolve('@e2e-dev/web/engine')); // the reader the 24 rules use, so names agree
+const web = pathToFileURL(require.resolve('@e2e-dev/web/engine')); // the reader the 25 rules use, so names agree
 const { readSemanticsFunction } = await import(new URL('in-page/read-semantics.js', web));
 const { SECURE_FIELD_SELECTOR } = await import(new URL('read-node.js', web));
 

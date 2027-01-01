@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { journey, parseStep, report } from './journey.mjs';
+import { journey, journeyHtml, parseStep, report } from './journey.mjs';
 
 const { chromium } = createRequire(new URL('../../package.json', import.meta.url))('playwright-core');
 const DONE = `document.querySelector('#out').textContent = 'Thank you'`;
@@ -61,6 +61,18 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 assert.deepEqual(parseStep('fill Discount code = A=B').value, 'A=B');
 assert.throws(() => parseStep('fill Password'), /cannot read/);
 assert.throws(() => parseStep('buy it all'), /cannot read/);
+const shotCtx = await browser.newContext();
+const shotPage = await shotCtx.newPage();
+await shotPage.goto(`http://127.0.0.1:${server.address().port}/1`);
+const shotResult = await journey(shotPage, ['press Pay now', 'see Thank you'], { screenshots: true });
+assert.equal(shotResult.state, 'stuck');
+assert.match(shotResult.steps[0].shot ?? '', /^data:image\/jpeg;base64,/);
+const htmlOut = journeyHtml({ url: 'http://shop.example/<bad>', result: shotResult, total: 2 });
+assert.match(htmlOut, /STUCK/);
+assert.match(htmlOut, /2\.1\.1/);
+assert.match(htmlOut, /<img src="data:image\/jpeg;base64,/);
+assert.doesNotMatch(htmlOut, /<bad>/);
+await shotCtx.close();
 await browser.close();
 server.close();
 console.log(`${cases.length - failed}/${cases.length} journeys as expected`);

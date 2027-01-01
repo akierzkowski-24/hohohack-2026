@@ -401,20 +401,22 @@ class Hands {
   }
 }
 
-/** Checks that share one page, each with its own time (ms). The page is loaded again between two only when the first left a trace. */
+/** Checks that share one page, each with its own time (ms) and what the ones before it left over. The page is loaded again between two only when the first left a trace. */
 const rule = (id, wcag, ...checks) => ({
   id, wcag, mutates: true,
   run: async (page, { signal } = {}) => {
     const t = await new Hands(page, signal, 0).start();
     try {
       const fresh = await t.trace();
+      let left = 0;
       for (const [n, [budget, body]] of checks.entries()) {
         if (signal?.aborted || page.isClosed()) { t.short = true; break; }
-        t.end = Date.now() + budget;
+        t.end = Date.now() + budget + left;
         try {
           if (n && await t.trace() !== fresh) await t.reset();
           await body(t);
         } catch (err) { if (!t.over && !/closed|destroyed|navigat/i.test(err.message)) throw err; t.short = true; if (/destroyed/.test(err.message)) await t.ready().catch(() => {}); }
+        left = Math.max(0, t.end - Date.now());
       }
     } finally { await t.stop(); }
     if (t.short) t.findings.incomplete = true;

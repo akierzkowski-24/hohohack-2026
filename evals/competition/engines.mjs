@@ -157,7 +157,7 @@ export const newRules = once(async () => {
   return { rules, broken };
 });
 
-// The 24 rules straight from the patch, loaded as audit.mjs loads them. Only for act.mjs: audit.mjs itself refuses the nearly empty W3C pages.
+// The 25 rules straight from the patch, loaded as audit.mjs loads them. Only for act.mjs: audit.mjs itself refuses the nearly empty W3C pages.
 const patchRules = once(async () => {
   const patch = readFileSync(new URL('0001-feat-web-add-expect-context-.toBeAccessible.patch', contrib), 'utf8');
   const file = patch.split(/^diff --git /m).find((part) => part.includes('+++ b/packages/web/src/accessibility.ts'));

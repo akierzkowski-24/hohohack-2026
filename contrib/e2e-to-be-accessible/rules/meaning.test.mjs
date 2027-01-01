@@ -51,6 +51,8 @@ assert.deepEqual(judged.left.map((f) => f.rule), ['other'], 'a suspicion the mod
 const silent = await judge(page, await browser.newPage(), suspected, async () => ({ answer: '' }));
 assert.deepEqual([silent.left.length, silent.skipped], [3, 2], 'what it did not answer stays, and is counted');
 assert.deepEqual((await judge(page, await browser.newPage(), suspected, async (text) => ({ answer: /outline/.test(text) ? '' : '1 a lamp | unsure\n2 complaints | ok' }))).left.map((f) => f.rule), ['picture-text', 'other'], 'so does one it is unsure of');
+const shared = [{ rule: 'picture-text', wcag: '1.1.1', selector: '#offer' }, { rule: 'alt-quality', wcag: '1.1.1', selector: '#offer' }];
+assert.deepEqual((await judge(page, await browser.newPage(), shared, async (text) => ({ answer: /outline/.test(text) ? '' : '1 offer | ok\n2 offer | unsure' }))).left.map((f) => f.rule), ['alt-quality'], 'a settled rule on the same selector does not drop an unsure one');
 assert.equal((await judge(page, await browser.newPage(), [], async (text) => { assert.match(text, /outline/); return { answer: 'none' }; })).findings.length, 0, 'without a doubt there is one request');
 // A cookie window in a shadow root must not be photographed instead of the picture under it.
 await page.setContent(`<h1>Lamps</h1><img id=lamp alt="A red lamp" width=100 height=100 src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><rect width='100' height='100' fill='red'/></svg>"><div id=consent></div>`);

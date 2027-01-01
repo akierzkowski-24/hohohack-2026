@@ -2,6 +2,10 @@
 //
 //   npm run journey -- https://shop.example 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'
 //   npm run journey -- https://shop.example steps.txt        one step a line, # starts a comment
+//   --storage-state <file>  Playwright storageState JSON for authenticated apps
+//   --header <Name: Value>  extra HTTP header for every request (repeatable)
+//   HTML=journey.html       writes a single-file HTML report with screenshots of stuck/failed steps (or final step)
+//   JSON=journey.json       writes the structured step report as JSON (without embedded screenshots)
 //
 //   press <words>          Tab to the control people see or hear by these words, then Enter (or Space, or arrow keys in a group)
 //   fill <field>=<value>   Tab to the field and type; in a list, type the option
@@ -13,10 +17,11 @@
 //
 // It really does what the steps say: do not end a journey on a live shop with "press Pay". Values are never printed.
 // shortcut: in Chromium only, and it does not know what a screen reader says between the steps; test that with people.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { changed } from './rules/pixels.mjs';
+import { esc } from './webpage.mjs';
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const words = (text) => (text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -191,9 +196,13 @@ const holds = async (handle, wanted) => { const now = await value(handle).catch(
  * Walks the steps on a Playwright page. Returns { steps: [{ step, state: 'ok' | 'stuck' | 'failed', keys, notes: [[wcag, text]] }], state }.
  * 'stuck' is a barrier: the mouse could, the keyboard could not. 'failed' ends the journey.
  */
-export async function journey(page, lines) {
+export async function journey(page, lines, { screenshots = false } = {}) {
   const plan = lines.map((line) => (typeof line === 'string' ? parseStep(line) : line)), steps = [];
-  for (const { verb, wanted, value: typed, text } of plan) {
+  const snap = async () => {
+    const buf = await page.screenshot({ type: 'jpeg', quality: 75 }).catch(() => null);
+    return buf ? `data:image/jpeg;base64,${buf.toString('base64')}` : undefined;
+  };
+  for (const [idx, { verb, wanted, value: typed, text }] of plan.entries()) {
     const done = { step: text, state: 'ok', keys: 0, notes: [] };
     steps.push(done);
     const fail = (why) => { done.state = 'failed'; done.notes.push(['', why]); };
@@ -202,7 +211,12 @@ export async function journey(page, lines) {
       for (const until = Date.now() + 6_000; !shown && Date.now() < until; shown || await sleep(200)) {
         for (const frame of page.frames()) shown ||= await frame.getByText(pattern(wanted)).filter({ visible: true }).count().catch(() => 0) > 0;
       }
-      if (!shown) { fail('these words never showed on the page'); break; }
+      if (!shown) {
+        fail('these words never showed on the page');
+        if (screenshots) done.shot = await snap();
+        break;
+      }
+      if (screenshots && idx === plan.length - 1) done.shot = await snap();
       continue;
     }
     let target = null;
@@ -237,17 +251,30 @@ export async function journey(page, lines) {
         }
       } else if (target) done.notes.push(trapped ? ['2.1.2', `is out of reach: Tab goes round ${seen} other control${seen === 1 ? '' : 's'} and never gets out`] : ['2.1.1', `cannot be reached: Tab went through all ${seen} controls`]);
       if (!works) {
-        if (!target) { fail(stop ? 'the keyboard did nothing here' : `nothing on the page goes by these words, for the eye or for the keyboard (${seen} controls tried)`); break; }
+        if (!target) {
+          fail(stop ? 'the keyboard did nothing here' : `nothing on the page goes by these words, for the eye or for the keyboard (${seen} controls tried)`);
+          if (screenshots) done.shot = await snap();
+          break;
+        }
+        if (screenshots) done.shot = await snap();
         await aim(target.handle);
         const mouse = verb === 'fill'
           ? await target.handle.evaluate((el) => el.localName).then((tag) => (tag === 'select' ? target.handle.selectOption({ label: typed }, { timeout: 3_000 }) : target.handle.fill(typed, { timeout: 3_000 }))).then(() => holds(target.handle, typed), () => false)
           : await target.handle.hover({ timeout: 3_000 }).then(() => sleep(100)).then(() => answered(page, () => target.handle.click({ timeout: 3_000 })), () => false);
-        if (!mouse) { fail('a mouse gets nowhere here either, so this is not a keyboard barrier'); break; }
+        if (!mouse) {
+          fail('a mouse gets nowhere here either, so this is not a keyboard barrier');
+          break;
+        }
         done.state = 'stuck';
       }
       await settle(page);
       if (popup.length) { page = popup.at(-1); await settle(page); } // the journey goes on in the new window
-    } catch (err) { fail(err.message.split('\n')[0]); break; } finally { page.context().off('page', onPopup); }
+      if (screenshots && idx === plan.length - 1 && done.state === 'ok') done.shot = await snap();
+    } catch (err) {
+      fail(err.message.split('\n')[0]);
+      if (screenshots) done.shot = await snap();
+      break;
+    } finally { page.context().off('page', onPopup); }
   }
   return { steps, state: steps.at(-1)?.state === 'failed' ? 'failed' : steps.some((s) => s.state === 'stuck') ? 'stuck' : 'ok' };
 }
@@ -261,24 +288,108 @@ export function report({ steps, state }, total) {
   return lines.join('\n');
 }
 
+/** Single-file HTML report for a keyboard journey, embedding screenshots of stuck/failed steps (or the final step). */
+export function journeyHtml({ url, result, total, date = new Date() }) {
+  const badge = (state) => ({ ok: 'ok', stuck: 'STUCK', failed: 'FAILED' }[state] ?? state);
+  const stuck = result.steps.filter((s) => s.state === 'stuck').length;
+  const summary = result.state === 'ok'
+    ? `Done by keyboard alone, all ${total} steps.`
+    : result.state === 'stuck'
+      ? `Blocked without a mouse: ${stuck} step${stuck === 1 ? '' : 's'} of ${total} worked only with a mouse.`
+      : `Journey stopped at step ${result.steps.length} of ${total}.`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Keyboard journey: ${esc(url)}</title>
+<style>
+:root { color-scheme: light; --ink: #1c1f26; --soft: #525866; --line: #d5d9e2; --ok: #0a6e31; --stuck: #b3005a; --failed: #9e1c1c; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 1.0625rem/1.55 system-ui, sans-serif; color: var(--ink); background: #f5f6f9; }
+main { max-width: 56rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+h2 { font-size: 1.15rem; margin: 0; }
+.summary { font-size: 1.2rem; font-weight: 600; margin: .75rem 0 1.5rem; }
+article { background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: 1.1rem 1.25rem; margin: .75rem 0; }
+.badge { display: inline-block; font: 700 .75rem/1 system-ui, sans-serif; padding: .3rem .5rem; border-radius: .25rem; color: #fff; margin-right: .5rem; vertical-align: middle; }
+.ok { background: var(--ok); }
+.stuck { background: var(--stuck); }
+.failed { background: var(--failed); }
+.meta { color: var(--soft); font-size: .9rem; margin: .35rem 0 0; }
+ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+figure { margin: .75rem 0 0; }
+img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1>Keyboard journey report</h1>
+<p class="meta">${esc(url)} · ${esc(date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
+<p class="summary">${esc(summary)}</p>
+${result.steps.map((s, i) => `<article>
+<h2><span class="badge ${esc(s.state)}">${esc(badge(s.state))}</span>${i + 1}. ${esc(s.step)}</h2>
+${s.keys ? `<p class="meta">${s.keys} key${s.keys === 1 ? '' : 's'} to get there</p>` : ''}
+${s.notes.length ? `<ul>${s.notes.map(([wcag, text]) => `<li>${wcag ? `<strong>${esc(wcag)}</strong> ` : ''}${esc(text)}</li>`).join('')}</ul>` : ''}
+${s.shot ? `<figure><img src="${esc(s.shot)}" alt="Screenshot at step ${i + 1}: ${esc(s.step)}"></figure>` : ''}
+</article>`).join('\n')}
+</main>
+</body>
+</html>
+`;
+}
+
+function parseJourneyArgs(argv) {
+  const opts = { help: false, storageState: '', headers: {}, rest: [] };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (!arg.startsWith('-')) { opts.rest.push(arg); continue; }
+    const eq = arg.indexOf('='), flag = eq > 0 ? arg.slice(0, eq) : arg;
+    if (flag === '--help' && eq < 0) { opts.help = true; continue; }
+    if (flag === '--storage-state' || flag === '--header') {
+      const value = eq > 0 ? arg.slice(eq + 1) : argv[++i];
+      if (!value) throw new Error(`missing value for ${flag}`);
+      if (flag === '--storage-state') opts.storageState = value;
+      else {
+        const colon = value.indexOf(':');
+        if (colon <= 0) throw new Error(`invalid --header ${JSON.stringify(value)}; expected "Name: Value"`);
+        opts.headers[value.slice(0, colon).trim()] = value.slice(colon + 1).trim();
+      }
+      continue;
+    }
+    throw new Error(`unknown option ${flag}; --help lists them`);
+  }
+  return opts;
+}
+
 /** The address a person typed: example.com and localhost:3000 work as they do in a browser. */
 export const address = (typed) => (/^(https?|file|data|about):/i.test(typed) ? typed : `${/^(localhost|127\.0\.0\.1|\[::1\]|[\w.-]+\.localhost)([:/]|$)/i.test(typed) ? 'http' : 'https'}://${typed}`);
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [url, ...rest] = process.argv.slice(2);
+  let opts;
+  try { opts = parseJourneyArgs(process.argv.slice(2)); } catch (err) { console.error(err.message); process.exit(2); }
+  if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n//\n// When the keyboard')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
+  const [url, ...rest] = opts.rest;
   const lines = rest.length === 1 && existsSync(rest[0]) ? readFileSync(rest[0], 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : rest;
-  if (!url || !lines.length) { console.error("usage: node journey.mjs <url> 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'   (or a file with one step a line)"); process.exit(2); }
+  if (!url || !lines.length) { console.error("usage: node journey.mjs <url> [--storage-state <file>] [--header 'Name: Value'] 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'   (or a file with one step a line)"); process.exit(2); }
   let plan;
   try { plan = lines.map(parseStep); } catch (err) { console.error(err.message); process.exit(2); }
   const { chromium } = createRequire(new URL('../../package.json', import.meta.url))('playwright-core');
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({ viewport: process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 }, locale: 'en-GB' });
+    const context = await browser.newContext({
+      viewport: process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 },
+      locale: 'en-GB',
+      ...(opts.storageState && { storageState: opts.storageState }),
+      ...(Object.keys(opts.headers).length && { extraHTTPHeaders: opts.headers }),
+    });
     const page = await context.newPage();
     const response = await page.goto(address(url), { waitUntil: 'load', timeout: 45_000 });
     if (response?.status() >= 400) throw new Error(`not tried: the page answered HTTP ${response.status()}`);
     await page.waitForTimeout(2_000); // late scripts and banners
-    const result = await journey(page, plan);
+    const result = await journey(page, plan, { screenshots: Boolean(process.env.HTML) });
+    if (process.env.HTML) writeFileSync(process.env.HTML, journeyHtml({ url: address(url), result, total: plan.length }));
+    if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ date: new Date().toISOString(), url: address(url), state: result.state, steps: result.steps.map(({ shot, ...step }) => step) }, null, 2) + '\n');
     console.log(`\n== ${url}, keyboard only\n${report(result, plan.length)}`);
     process.exitCode = { ok: 0, stuck: 1, failed: 2 }[result.state];
   } catch (err) { console.error(err.message.split('\n')[0]); process.exitCode = 2; } finally { await browser.close(); }

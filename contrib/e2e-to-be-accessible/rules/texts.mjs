@@ -540,7 +540,12 @@ const readers = [
 
 /** While a cookie window is open many sites hide the page from screen readers, and the rules above with it. So once more without it. */
 async function behindBanner(page, { signal } = {}) {
-  const hidden = () => page.evaluate(() => document.querySelectorAll('[aria-hidden=true] a[href], [inert] a[href], [aria-hidden=true] button, [inert] button').length + (document.querySelector('dialog:modal') ? 1000 : 0));
+  // Only where the page itself is hidden, not a closed menu or the copy of a slide: its main part, or most of what can be seen to click.
+  const hidden = () => page.evaluate(() => {
+    const AWAY = '[aria-hidden=true], [inert]', all = [...document.querySelectorAll('a[href], button')].filter((el) => el.checkVisibility({ visibilityProperty: true }));
+    const away = all.filter((el) => el.closest(AWAY)), main = document.querySelector('main, [role=main]');
+    return (main?.closest(AWAY) ? Math.max(5, away.length) : away.length > all.length / 2 ? away.length : 0) + (document.querySelector('dialog:modal') ? 1000 : 0);
+  });
   const before = await hidden();
   if (before < 5) return [];
   await pastBanner(page);

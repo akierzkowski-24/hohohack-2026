@@ -26,4 +26,9 @@ test.describe('shopping without a mouse', () => {
 
     await expect(screen.getByText('Order placed! Santa is on it.')).toBeVisible();
   });
+
+  // Red on the broken shop, green on the fixed one: zero-fork accessibility audit on stock e2e.
+  test('passes accessibility checks', async ({ keyboard }) => {
+    await keyboard.audit();
+  });
 });

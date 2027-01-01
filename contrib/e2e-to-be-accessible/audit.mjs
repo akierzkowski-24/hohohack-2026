@@ -1,14 +1,19 @@
 // Accessibility audit of any URL, zero AI unless --ai: one report of what blocks people, grouped by WCAG criterion.
 //
 //   node contrib/e2e-to-be-accessible/audit.mjs <url> [more urls]   (npm run audit -- <url>)
-//   --deep        also use each page and the iframes in it (keyboard, dialogs, forms, zoom, pixels; rules/*.mjs): 1-2 minutes more, longer
-//                 with iframes that hold controls; adds a list to check by hand, and compares the pages when several are of one site
-//   --ai          --deep, then Claude Haiku reads an outline of the page: do labels, pictures and links say what they are, and what else is
-//                 wrong? It adds to the list to check by hand. Needs ANTHROPIC_API_KEY and costs money, well under a cent a page at the list price
-//   --strict      also what the law does not ask: WCAG AAA, and the system's setting for less motion (rules/strict.mjs). Listed apart, not counted
-//   --benchmark   also show which engine found what, on screen and in the JSON
-//   --self-test   check the audit on a small page with known defects
-//   PHONE=1 for a 390x844 portrait viewport, JSON=out.json to save every finding, HTML=report.html for a web page with pictures to pass on.
+//   --deep                 also use each page and the iframes in it (keyboard, dialogs, forms, zoom, pixels; rules/*.mjs): 1-2 minutes more, longer
+//                          with iframes that hold controls; adds a list to check by hand, and compares the pages when several are of one site
+//   --ai                   asks Claude Haiku to read an outline of the page (add --deep to also run the interaction rules). Adds to the list to
+//                          check by hand. Needs ANTHROPIC_API_KEY; model defaults to claude-haiku-5-5 (override with AI_MODEL)
+//   --ai-dir <dir>         writes the outline and small screenshots for each page to <dir> with estimated token counts (no API call)
+//   --storage-state <file> Playwright storageState JSON for auditing authenticated apps
+//   --header <Name: Value> extra HTTP header for every request (repeatable)
+//   --baseline <file>      previous JSON= report; hides findings already recorded for the same page, frame, selector, and criterion
+//   --strict               also what the law does not ask: WCAG AAA, and the system's setting for less motion (rules/strict.mjs). Listed apart, not counted
+//   --benchmark            also show which engine found what, on screen and in the JSON
+//   --self-test            check the audit on a small page with known defects
+//   PHONE=1 for a 390x844 portrait viewport, JSON=out.json to save every finding, SARIF=out.sarif for GitHub code scanning,
+//   HTML=report.html for a web page with pictures to pass on.
 //
 // Underneath: axe-core, and on top the 25 toBeAccessible() rules (keyboard, focus, layout) taken straight from the patch,
 // so this runs exactly the code the PR ships with no e2e fork to build. An element both flag for the same criterion is
@@ -18,41 +23,94 @@
 // shortcut: loads the patch's accessibility.ts against the installed @e2e-dev/web build (its reader is bundled there);
 // once the matcher ships in e2e, call expect(context).toBeAccessible() instead.
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { address } from './journey.mjs';
+import { loadPatchRules } from './patch-loader.mjs';
 import { pictures, webpage } from './webpage.mjs';
 import { nothingAhead } from './rules/ahead.mjs';
 import { keepPictures } from './rules/moments.mjs';
 
-const args = process.argv.slice(2);
-if (args.includes('--help')) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n//\n// Underneath')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
-// A typo must not pass for a shorter audit that found nothing.
-const unknown = args.filter((arg) => arg.startsWith('-') && !['--deep', '--ai', '--strict', '--benchmark', '--self-test'].includes(arg));
-if (unknown.length) { console.error(`unknown option ${unknown.join(', ')}; --help lists them`); process.exit(2); }
-const selfTest = args.includes('--self-test'), benchmark = args.includes('--benchmark'), strictly = args.includes('--strict'), ai = args.includes('--ai'), deep = args.includes('--deep') || ai || selfTest;
+const BOOL_FLAGS = new Set(['--deep', '--ai', '--strict', '--benchmark', '--self-test', '--help']);
+const VALUE_FLAGS = new Set(['--storage-state', '--header', '--baseline', '--ai-dir']);
+function parseAuditArgs(argv) {
+  const opts = { deep: false, ai: false, strict: false, benchmark: false, selfTest: false, help: false, storageState: '', headers: {}, baseline: '', aiDir: '', urls: [] };
+  const addHeader = (raw) => {
+    const colon = raw.indexOf(':');
+    if (colon <= 0) throw new Error(`invalid --header ${JSON.stringify(raw)}; expected "Name: Value"`);
+    opts.headers[raw.slice(0, colon).trim()] = raw.slice(colon + 1).trim();
+  };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (!arg.startsWith('-')) { opts.urls.push(arg); continue; }
+    const eq = arg.indexOf('='), flag = eq > 0 ? arg.slice(0, eq) : arg;
+    if (BOOL_FLAGS.has(flag) && eq < 0) {
+      const key = flag === '--self-test' ? 'selfTest' : flag.slice(2);
+      opts[key] = true;
+      continue;
+    }
+    if (VALUE_FLAGS.has(flag)) {
+      const value = eq > 0 ? arg.slice(eq + 1) : argv[++i];
+      if (!value) throw new Error(`missing value for ${flag}`);
+      if (flag === '--storage-state') opts.storageState = value;
+      else if (flag === '--header') addHeader(value);
+      else if (flag === '--baseline') opts.baseline = value;
+      else if (flag === '--ai-dir') opts.aiDir = value;
+      continue;
+    }
+    throw new Error(`unknown option ${flag}; --help lists them`);
+  }
+  return opts;
+}
+let opts;
+try { opts = parseAuditArgs(process.argv.slice(2)); } catch (err) { console.error(err.message); process.exit(2); }
+if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n//\n// Underneath')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
+const { selfTest, benchmark, strict: strictly, ai } = opts;
+const deep = opts.deep || selfTest;
 const root = new URL('../../', import.meta.url);
 const require = createRequire(new URL('package.json', root));
-const patch = readFileSync(new URL('0001-feat-web-add-expect-context-.toBeAccessible.patch', import.meta.url), 'utf8');
-const file = patch.split(/^diff --git /m).find((part) => part.includes('+++ b/packages/web/src/accessibility.ts'));
-if (!file) throw new Error('accessibility.ts not found in the patch');
-const web = pathToFileURL(require.resolve('@e2e-dev/web/engine')); // its dist/ bundles @e2e-dev/dom's reader
-const source = file.split('\n').filter((line) => line.startsWith('+') && !line.startsWith('+++')).map((line) => line.slice(1)).join('\n')
-  .replace("import { readSemanticsFunction, SECURE_FIELD_SELECTOR } from '@e2e-dev/dom';",
-    `import { readSemanticsFunction } from '${new URL('in-page/read-semantics.js', web)}';\nimport { SECURE_FIELD_SELECTOR } from '${new URL('read-node.js', web)}';`)
-  .replace("from '@e2e-dev/core/engine'", `from '${pathToFileURL(require.resolve('@e2e-dev/core/engine'))}'`);
-const out = new URL('.contrib-demo/', root);
-mkdirSync(out, { recursive: true });
-writeFileSync(new URL('accessibility.ts', out), `${source}\nexport { locateElement, flatTree };\n`);
-const { auditAccessibility, accessibilityRules, locateElement, flatTree, ACCESSIBILITY_HISTORY_INIT_SCRIPT } = await import(new URL('accessibility.ts', out));
-const { readSemanticsFunction } = await import(new URL('in-page/read-semantics.js', web));
-const { SECURE_FIELD_SELECTOR } = await import(new URL('read-node.js', web));
+const { auditAccessibility, accessibilityRules, locateElement, flatTree, ACCESSIBILITY_HISTORY_INIT_SCRIPT, readSemanticsFunction, SECURE_FIELD_SELECTOR } = await loadPatchRules();
 const { chromium } = require('playwright-core');
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js', { paths: [fileURLToPath(new URL('app/', root))] }), 'utf8');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const baselineKey = (url, f) => `${url}|${f.frame ?? ''}|${f.selector}|${f.wcag}`;
+function loadBaseline(path) {
+  const data = JSON.parse(readFileSync(path, 'utf8'));
+  const keys = new Set();
+  for (const r of data.results ?? []) for (const f of r.findings ?? []) keys.add(baselineKey(r.url, f));
+  return keys;
+}
+function applyBaseline(findings, url, baselineSet) {
+  if (!baselineSet?.size) return { fresh: findings, suppressed: 0 };
+  const fresh = findings.filter((f) => !baselineSet.has(baselineKey(url, f)));
+  return { fresh, suppressed: findings.length - fresh.length };
+}
+function toSarif(allResults, allSites = []) {
+  const rulesMap = new Map();
+  const sarifResults = [];
+  const push = (uri, f) => {
+    const id = `${criterion(f)}-${f.rule}`;
+    if (!rulesMap.has(id)) rulesMap.set(id, { id, name: f.rule, shortDescription: { text: `${criterion(f)} ${CRITERIA[criterion(f)] ?? ''}`.trim() } });
+    sarifResults.push({
+      ruleId: id,
+      level: 'error',
+      message: { text: `[WCAG ${f.wcag}] ${f.element} ${f.detail} (at ${f.selector}${f.frame ? ` in iframe ${f.frame}` : ''})` },
+      locations: [{ physicalLocation: { artifactLocation: { uri } } }],
+    });
+  };
+  for (const r of allResults) for (const f of r.findings ?? []) push(r.url, f);
+  for (const s of allSites) for (const f of s.findings ?? []) push(f.url || s.pages[0] || s.site, f);
+  return {
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [{ tool: { driver: { name: 'accessibility-audit', rules: [...rulesMap.values()] } }, results: sarifResults }],
+  };
+}
 
 // Runs in the page: axe's violations, one per element, with the element named as our rules name it so the two lists can be matched.
 // Names, labels, icons, and addresses are judged by the patch's own helpers (`flatTree`), so an element our rules pass does not come back through axe.
@@ -147,8 +205,9 @@ const criterion = (f) => f.wcag.split(', ')[0];
 // What differs only in the words it quotes is one kind; the most frequent first.
 const kindsOf = (list) => Object.values(Object.groupBy(list, (f) => `${f.rule} ${f.detail.replace(/"(?:[^"\\]|\\.)*"/g, '')}`)).sort((a, b) => b.length - a.length);
 // The report: findings by WCAG criterion, most frequent first, five kinds of each.
-function report(findings, unfinished) {
-  const lines = [`${findings.length} finding${findings.length === 1 ? '' : 's'}${unfinished.length ? ` so far\nnot finished, so not clean: ${unfinished.join(', ')}` : ''}`];
+function report(findings, unfinished, suppressed = 0) {
+  const hidden = suppressed > 0 ? ` (${suppressed} known from baseline hidden)` : '';
+  const lines = [`${findings.length} finding${findings.length === 1 ? '' : 's'}${hidden}${unfinished.length ? ` so far\nnot finished, so not clean: ${unfinished.join(', ')}` : ''}`];
   for (const [id, list] of Object.entries(Object.groupBy(findings, criterion)).sort(([, a], [, b]) => b.length - a.length)) {
     lines.push(`\n  ${id} ${CRITERIA[id] ?? ''} (${list.length})`);
     const kinds = kindsOf(list);
@@ -243,13 +302,14 @@ async function deepAudit(url, known, frames = [], { rules = DEEP.flatMap((m) => 
   const run = async (group, page, at, crashed) => {
     for (const rule of group) {
       const name = `${rule.id}${at ? ` in iframe ${at}` : ''}`, stop = new AbortController();
-      let timer;
+      let timer, softTimer;
       try {
         if (at && PIXELS.includes(rule.id) && !await page.clear()) { unfinished.push(`${name}, which something lies on`); continue; }
+        softTimer = setTimeout(() => stop.abort(), Math.max(0, limitMs - Math.min(5_000, Math.floor(limitMs / 4))));
         const list = await Promise.race([crashed, rule.run(page, { signal: stop.signal }), new Promise((_, late) => { timer = setTimeout(() => late(new Error('out of time')), limitMs); })]);
         if (list.incomplete) unfinished.push(name);
         found.push(...list.map((f) => ({ ...f, rule: f.rule ?? rule.id, wcag: String(f.wcag ?? rule.wcag), ...(at && { frame: at, frameUrl: page.url().split(/[?#]/)[0].slice(0, 100) }), by: 'ours' })));
-      } catch { unfinished.push(name); } finally { clearTimeout(timer); stop.abort(); }
+      } catch { unfinished.push(name); } finally { clearTimeout(softTimer); clearTimeout(timer); stop.abort(); }
     }
   };
   // A page is loaded once for each rule that changes it, about 22 times: some sites then answer 429. Wait as asked, and if that does not help, stop visiting.
@@ -266,7 +326,7 @@ async function deepAudit(url, known, frames = [], { rules = DEEP.flatMap((m) => 
   const worker = async () => {
     for (let task = queue.shift(); task; task = queue.shift()) {
       const { group, at, frames: inside = [] } = task;
-      const context = await browser.newContext({ viewport, locale: 'en-GB', bypassCSP: true, serviceWorkers: 'block' }); // a service worker could send what the rules hold back
+      const context = await browser.newContext({ ...contextOptions, serviceWorkers: 'block' }); // a service worker could send what the rules hold back
       try {
         // The rules hold back every request that is not a GET; this does the same for a chat that talks over a WebSocket, in every frame.
         if (group.some((rule) => rule.mutates)) await context.addInitScript(() => { WebSocket.prototype.send = () => {}; });
@@ -302,7 +362,7 @@ async function strictAudit(url, known) {
   const found = [];
   let complete = true;
   await Promise.all([rules.filter((rule) => !rule.mutates), ...rules.filter((rule) => rule.mutates).map((rule) => [rule])].map(async (group, i) => {
-    const context = await browser.newContext({ viewport, locale: 'en-GB', bypassCSP: true });
+    const context = await browser.newContext(contextOptions);
     try {
       const page = await context.newPage();
       const response = await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
@@ -419,10 +479,18 @@ const errors = selfTest && createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 if (errors) await new Promise((done) => { errors.on('listening', done); });
 const local = errors && `http://127.0.0.1:${errors.address().port}`;
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/axe`, `${local}/framed`, `${local}/harmless`, ...['agree', 'differ'].flatMap((site) => [1, 2].map((n) => `http://${site}.localhost:${errors.address().port}/site${n}`)), `${local}/strict`, `${local}/turnstile`] : args.filter((arg) => !arg.startsWith('-')).map(address);
-if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/axe`, `${local}/framed`, `${local}/harmless`, ...['agree', 'differ'].flatMap((site) => [1, 2].map((n) => `http://${site}.localhost:${errors.address().port}/site${n}`)), `${local}/strict`, `${local}/turnstile`] : opts.urls.map(address);
+if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--ai-dir <dir>] [--storage-state <file>] [--header "Name: Value"] [--baseline <file>] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
 if (ai && !process.env.ANTHROPIC_API_KEY) { console.error('--ai needs ANTHROPIC_API_KEY'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+const contextOptions = {
+  viewport,
+  locale: 'en-GB',
+  bypassCSP: true,
+  ...(opts.storageState && { storageState: opts.storageState }),
+  ...(Object.keys(opts.headers).length && { extraHTTPHeaders: opts.headers }),
+};
+const baselineSet = opts.baseline ? loadBaseline(opts.baseline) : null;
 const browser = await chromium.launch();
 const results = [];
 const shots = new Map(); // for the web page: a picture of the first finding of each kind
@@ -430,9 +498,20 @@ const shots = new Map(); // for the web page: a picture of the first finding of 
 function wording() {
   assert.deepEqual(['example.com/a', 'localhost:3000', 'http://x.y', 'file:///a.html'].map(address), ['https://example.com/a', 'http://localhost:3000', 'http://x.y', 'file:///a.html']);
   assert.equal(spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--depe', 'https://example.com']).status, 2, 'a mistyped option is no shorter audit');
+  const parsed = parseAuditArgs(['--storage-state', 'auth.json', '--header', 'Authorization: Bearer a:b', '--header=X-Test: 1', '--baseline=base.json', '--ai-dir', 'out-ai', 'https://example.com']);
+  assert.deepEqual([parsed.storageState, parsed.headers, parsed.baseline, parsed.aiDir, parsed.urls], ['auth.json', { Authorization: 'Bearer a:b', 'X-Test': '1' }, 'base.json', 'out-ai', ['https://example.com']]);
+  assert.throws(() => parseAuditArgs(['--header', 'badheader']), /invalid --header/);
   const f = (n, detail) => ({ rule: 'contrast', wcag: '1.4.3', element: `<p> ${n}`, detail, selector: `#p${n}` });
   const told = report([f(1, 'shows "a"'), f(2, 'grey'), f(3, 'shows "b"')], []);
   assert.match(told, /^3 findings\n[^]*#p1\n +and 1 more like it\n[^]*#p2$/, 'findings of one kind are one entry, and all are counted');
+  const kept = applyBaseline([f(1, 'a'), f(2, 'b')], 'https://example.com', new Set([baselineKey('https://example.com', f(1, 'a'))]));
+  assert.deepEqual([kept.fresh.map((x) => x.selector), kept.suppressed], [['#p2'], 1]);
+  assert.match(report(kept.fresh, [], kept.suppressed), /1 finding \(1 known from baseline hidden\)/);
+  const sarif = toSarif([{ url: 'https://example.com', findings: [f(1, 'low contrast')] }], []);
+  assert.equal(sarif.version, '2.1.0');
+  assert.equal(sarif.runs[0].results.length, 1);
+  assert.equal(sarif.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri, 'https://example.com');
+  assert.match(sarif.runs[0].results[0].message.text, /WCAG 1\.4\.3.*low contrast/);
 }
 /** Rules that hang, fail and stop short are named; the like of them that finish are not. */
 async function hangs() {
@@ -440,6 +519,9 @@ async function hangs() {
   const slow = [rule('hangs', () => new Promise(() => {})), rule('throws', async () => { throw new Error('no'); }), rule('stops', async () => Object.assign([], { incomplete: true })), rule('reads', () => new Promise(() => {}))];
   const bad = await deepAudit(`${local}/deep`, [], [], { rules: slow, limitMs: 300 });
   assert.deepEqual([bad.fails, bad.unfinished.toSorted()], [[], ['hangs', 'reads', 'stops', 'throws']], 'a rule that did not finish is named');
+  const partial = rule('partial', (_, { signal }) => new Promise((done) => { signal.addEventListener('abort', () => done(Object.assign([{ rule: 'partial', wcag: '2.1.1', selector: '#p', element: '<button>', detail: 'kept', certainty: 'fail' }], { incomplete: true })), { once: true }); }));
+  const kept = await deepAudit(`${local}/deep`, [], [], { rules: [partial], limitMs: 300 });
+  assert.deepEqual([kept.fails.map((f) => f.selector), kept.unfinished], [['#p'], ['partial']], 'a rule aborted before the hard limit keeps its partial findings and is named');
   assert.match(report(bad.fails, bad.unfinished), /^0 findings so far\nnot finished, so not clean: .*hangs/, 'no findings is not clean while a rule did not finish');
   // The real send throws on something that is no WebSocket, so a rule that comes back shows that nothing can be sent.
   const good = await deepAudit(`${local}/deep`, [], [], { rules: slow.map(({ id }) => rule(id, async (page) => { if (id !== 'reads') await page.evaluate(() => WebSocket.prototype.send.call({})); return []; })), limitMs: 2_000 });
@@ -453,7 +535,7 @@ async function hangs() {
 }
 try {
   for (const url of urls) {
-    const context = await browser.newContext({ viewport, locale: 'en-GB', bypassCSP: true });
+    const context = await browser.newContext(contextOptions);
     await context.addInitScript(ACCESSIBILITY_HISTORY_INIT_SCRIPT);
     const page = await context.newPage();
     try {
@@ -496,6 +578,21 @@ try {
       const doubted = findings.filter((f) => unproven(f) && f.by !== 'both');
       findings = findings.filter((f) => !doubted.includes(f));
       review = [...review, ...doubted.map((f) => ({ ...f, certainty: 'review' }))];
+      const { fresh, suppressed } = applyBaseline(findings, url, baselineSet);
+      findings = fresh;
+      if (opts.aiDir) {
+        const { readPage } = await import(new URL('rules/outline.mjs', import.meta.url));
+        const blank = await context.newPage();
+        try {
+          const { text, sheets, lines, full, opened } = await readPage(page, blank);
+          mkdirSync(opts.aiDir, { recursive: true });
+          const n = results.length + 1;
+          writeFileSync(join(opts.aiDir, `site-${n}.txt`), text);
+          for (const [slice, png] of sheets.entries()) writeFileSync(join(opts.aiDir, `site-${n}-${slice + 1}.png`), png);
+          const estTokens = Math.round(text.length / 3.5) + sheets.length * 600;
+          console.log(`\n${url}: exported AI bundle to ${opts.aiDir}/site-${n}.txt (${lines} lines${full ? ', cut' : ''}, ${opened} opened, ${sheets.length} images, ~${estTokens} est. input tokens)`);
+        } finally { await blank.close(); }
+      }
       if (ai) {
         const { judge } = await import(new URL('rules/meaning.mjs', import.meta.url));
         try {
@@ -507,7 +604,7 @@ try {
           console.log(`\n${url}: the model did not answer, so its part is missing: ${err.message.split('\n')[0]}`);
         }
       }
-      console.log(`\n== ${selfTest ? 'self-test' : url} (${title})\n${report(findings, unfinished)}`);
+      console.log(`\n== ${selfTest ? 'self-test' : url} (${title})\n${report(findings, unfinished, suppressed)}`);
       if (review?.length) console.log(byHand(review));
       const advice = strictly || (selfTest && url.endsWith('/strict')) ? await strictAudit(url, findings) : undefined;
       if (advice) console.log(`\n  Stricter than the law asks (${advice.strict.length}${advice.complete ? '' : ' so far'}), not counted above:${report(advice.strict, []).split('\n').slice(1).join('\n')}`);
@@ -517,7 +614,7 @@ try {
         for (const [f, shot] of await pictures(page, firsts.filter((f) => !f.shot))) shots.set(f, shot);
         for (const f of [...findings, ...review ?? []]) delete f.shot; // the JSON is for words
       }
-      results.push({ url, title, viewport, complete: unfinished.length === 0, unfinished, findings, ...((deep || review.length > 0) && { review }), ...(advice && { strict: advice.strict }), info });
+      results.push({ url, title, viewport, complete: unfinished.length === 0, unfinished, findings, ...(suppressed > 0 && { suppressed }), ...((deep || review.length > 0) && { review }), ...(advice && { strict: advice.strict }), info });
       if (selfTest) for (const f of findings) assert.equal(await (f.frame?.split(' >>> ') ?? []).reduce((scope, part) => scope.frameLocator(part), page).locator(f.selector).count(), 1, `${f.selector} finds one element`);
     } catch (err) {
       if (selfTest && url.startsWith('data:')) throw err;
@@ -568,6 +665,7 @@ if (selfTest) {
 }
 
 if (process.env.HTML) writeFileSync(process.env.HTML, webpage({ results, sites, kindsOf, criteria: CRITERIA, shots }));
+if (process.env.SARIF) writeFileSync(process.env.SARIF, JSON.stringify(toSarif(results, sites), null, 2) + '\n');
 
 const table = (columns) => {
   console.log(`\n${'site'.padEnd(34)}${columns.map(([name]) => name.padStart(7)).join('')}`);

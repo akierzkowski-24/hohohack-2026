@@ -1,162 +1,97 @@
-# Accessibility tests that press the keys
+# Accessibility audit and keyboard journeys
 
 [![ci](https://github.com/akierzkowski-24/hohohack-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/akierzkowski-24/hohohack-2026/actions/workflows/ci.yml)
 
-**Your tests pass. Can everyone use the page?** A test clicks with a mouse, so it never notices a button the keyboard can't reach, or a cookie banner that hides where you are. This repo finds those barriers: it opens the page in a real browser, presses Tab, takes pictures of the focus, measures the layout and shrinks the window to 320 px. No account needed.
-
-**AI is optional.** Rules do the work: they cost nothing and send your page to no one. Add `--ai` and Claude Haiku also looks for what no rule can judge, such as a picture whose description is wrong. That is one question a page, for well under a cent ([tested](#does-the-ai-step-need-to-be-that-big)).
-
-It started as a hackathon project at Ho Ho Hack 2026 in Warsaw.
+**Your end-to-end tests pass. Can everyone finish the task?** Normal tests click with a mouse, so they miss buttons the keyboard cannot reach, focus hidden under sticky bars, and forms that silently break without a pointer. This tool opens the page in Chromium, presses real Tab keys, checks focus visibility and layout, and walks multi-step user journeys from start to finish. No account or API key is required.
 
 ![The end of a shop's checkout: card fields filled in and a red "Place order" button. Under it, the report: steps 12 to 14, the card fields, are ok; step 15, press Place order, is STUCK, because Tab went through all 33 controls and never reached it.](docs/journey.png)
 
-*Our demo shop, bugs planted on purpose: with a mouse the order goes through, with a keyboard it never does. [Walk a task on your own page](#can-someone-finish-it-without-a-mouse).*
+*Demo shop with planted bugs: a mouse checkout succeeds, a keyboard checkout stops at "Place order".*
+
+## Quick start
 
 ```bash
 npm install
-npx playwright-core install chromium   # the browser it uses, once; on Linux add --with-deps
-npm run audit -- https://www.gov.uk https://your-site.example
-```
-
-You get one report a site, sorted by [WCAG 2.2](https://www.w3.org/TR/WCAG22/) criterion, with a CSS selector for every finding:
-
-```
-2.5.3 Label in name (1)
-  button "Submit order" shows "Buy now", which its spoken name does not contain; start the name with the words shown
-    at body > main > button:nth-of-type(3)
-```
-
-## Three ways to use it
-
-- **On any page:** `npm run audit -- <url>`. It runs axe-core plus 25 rules of our own and looks inside iframes too. A bot check or an error page is reported as "not audited", never as clean.
-- **For a whole task:** `npm run journey -- <url> <steps>`. Can someone finish it without a mouse? See below.
-- **In your tests:** a [patch](contrib/e2e-to-be-accessible/README.md) that adds one line to the [e2e](https://github.com/e2e-inc/e2e) framework. It is a proposal and not part of e2e yet.
-
-  ```ts
-  await expect(context).toBeAccessible();
-  ```
-
-| Option | What it does |
-|---|---|
-| `--deep` | Also uses the page: opens dialogs, fills forms, zooms, measures contrast from pixels, reads up to three linked PDFs and reports those without tags. Takes one to two minutes a page. On unseen sites about one in ten to one in five kinds of finding was wrong (last counts: 12 of 62, then 6 of 66) |
-| `--ai` | `--deep`, then Claude Haiku reads an outline of the page with small pictures, for what no rule can judge. Adds to the list to check by hand. Needs `ANTHROPIC_API_KEY`; well under a cent a page at the list price |
-| `--strict` | Adds what the law does not ask for: WCAG level AAA (44 px targets, stronger contrast and focus marks, easy reading), the system's setting for less motion, and three things people in forums complain about: small or thin text, fixed bars that fill a zoomed window, pages that never end ([what people say](docs/what-people-say.md)). Listed apart, never counted |
-| `PHONE=1` | Audits a phone-sized window |
-| `JSON=out.json` | Saves every finding |
-| `HTML=report.html` | Saves a web page to pass on to people without a terminal: each kind of problem once, with a picture, who it affects and where it is. With `--deep`, a problem that comes and goes (an open menu, the mouse on a button, a narrow window) is pictured the moment the check sees it. One file, pictures included |
-| `--self-test` | Checks the audit itself on small pages with known defects |
-
-## Can someone finish it without a mouse?
-
-Blind shoppers in Poland [told the Ombudsman](https://bip.brpo.gov.pl/pl/content/rpo-internet-sklepy-niepelnosprawnosc-wzroku-potrzeby-ige) where online shops lose them: they can't sign in, fill the basket or pay with the keyboard. A page-by-page check doesn't answer that. A journey does:
-
-```bash
+npx playwright-core install chromium
+npm run audit -- https://www.gov.uk https://your-staging.example
 npm run journey -- https://www.intercity.pl 'press Deny' 'press A A A'
 ```
 
-```
-  1  ok     press Deny  (5 keys to get there)
-  2  STUCK  press A A A  (91 keys to get there)
-              2.1.1 cannot be reached: Tab went through all 70 controls
-```
+## Use inside e2e tests (zero fork)
 
-The steps are `press <words>`, `fill <field>=<value>` and `see <words>`, or a file with one a line. When the keyboard fails, the same step is tried with a mouse. If that works, it is a barrier, and the journey goes on to find the next one. On our broken demo shop a keyboard user can fill in the whole checkout and then can't press "Place order"; on the fixed copy the purchase goes through.
-
-The same steps run inside an [e2e](https://github.com/e2e-inc/e2e) test, with the published version and no API key. The test goes red when the keyboard gets stuck:
+`keyboard.mjs` adds both `keyboard.journey()` and `keyboard.audit()` on top of stock published [e2e](https://github.com/e2e-inc/e2e) and `@e2e-dev/web`, with no fork and no API key:
 
 ```ts
-test('opens the checkout', async ({ app, keyboard, screen }) => {
-  await app.open('/');
-  await keyboard.journey(['press Add to cart', 'press Go to checkout']);
+// e2e.config.ts
+import { surfaceOf, web } from '@e2e-dev/web';
+import { withKeyboard } from './contrib/e2e-to-be-accessible/keyboard.mjs';
+export default { targets: [{ engine: withKeyboard(web(), surfaceOf), app: { url: 'http://localhost:3000' } }] };
 
-  await expect(screen.getByPlaceholder('Card number')).toBeVisible();
+// tests/checkout.e2e.ts
+import { test as base } from '@e2e-dev/web';
+import { keyboard } from '../contrib/e2e-to-be-accessible/keyboard.mjs';
+const test = base.extend({ keyboard });
+
+test('checkout works by keyboard and passes WCAG checks', async ({ app, keyboard }) => {
+  await app.open('/');
+  await keyboard.audit();
+  await keyboard.journey(['press Add to cart', 'press Go to checkout', 'press Place order']);
 });
 ```
 
-`npm run journey:e2e` shows it on both copies of the demo shop: red at "Place order" on the broken one, green on the fixed one. [How to add it to your tests](contrib/e2e-to-be-accessible/README.md#journeys-in-e2e-tests).
+Run `npm run journey:e2e` to see it fail on the broken demo shop (`Place order` and `keyboard.audit()`) and pass all 3 tests on the fixed copy. The upstream `expect(context).toBeAccessible()` proposal patch is in [`contrib/e2e-to-be-accessible/`](contrib/e2e-to-be-accessible/README.md).
 
-It really does what the steps say, so don't end one on a live shop with "press Pay".
+## Audit options for real apps and CI
 
-## What it finds on real sites
+`npm run audit -- <url> [more urls]` runs axe-core plus 25 WCAG 2.2 rules and inspects visible iframes and open shadow DOM. Bot checks, error pages, and empty shells are reported as not audited, never as clean.
 
-- **intercity.pl:** the "A A A" switch that enlarges the text, made for people with low vision, can't be reached with the keyboard.
-- **ryanair.com, choosing a flight at 400% zoom:** all three "Select" buttons stay off screen, and scrolling sideways stops before it gets to them.
-- **ing.pl, ikea.com, github.com:** after the cookie banner's buttons, Tab moves on to links hidden under the banner.
-- **zus.pl:** pressing "e" in the language list jumps straight to another site.
-
-Seen on 23.12.2026; sites change. All results, and three claims we had to take back: [`docs/real-world.md`](docs/real-world.md).
-
-## How good is it?
-
-| Test | Result |
+| Flag or env var | What it does |
 |---|---|
-| 12 home pages the rules had never seen | **87% of findings were right** (321 real, 46 false alarms, 3 not confirmed) |
-| 9 more unseen pages, full `--deep` report, 24 December | 10% false alarms (345 real, 40 false, 30 undecided; [details](evals/results/fresh/RESULTS.md)). Counts every finding, before the newest rules |
-| 16 unseen sites, the merged rules with `--deep`, 24 December | 16-18% of the kinds of finding were wrong (12 of 71 after the last repairs; the sample is small, so 10% or 27% is possible too). Repairing 14 causes did not lower it on new sites ([details](evals/competition/RESULTS.md)) |
-| 9 more unseen sites, `--deep`, 31 December | 19% wrong (18 of 94; 12% or 28% is possible too), so no better yet ([details](evals/competition/RESULTS.md#measured-again-on-new-sites-3112)) |
-| 7 more unseen sites, 31 December, after the rules were made simpler | 19% wrong again (12 of 62; 11% or 31% is possible too). Five causes and four weak rules were dealt with afterwards ([details](evals/competition/RESULTS.md#the-rules-made-simpler-3112)) |
-| 10 more unseen sites, 31 December, after that | 9% wrong (6 of 66; 4% or 18% is possible too), so better, but the difference may still be chance. On seven of the ten some rules did not finish ([details](evals/competition/RESULTS.md#ten-more-sites-3112)) |
-| 48 barriers, each on a bad page and a fixed twin, with `--deep` | 30 caught, 1 false alarm. The best of ten other tools caught 7, axe-core 5 |
-| The half of those 48 we never tuned on | 10 of 24. This is the number to expect on new barriers of this kind |
-| W3C's own examples (225, without `--deep`) | 60 of 110 failures caught, 7 of 115 good pages wrongly failed. axe-core: 57 and 1 |
+| `--storage-state <file>` | Playwright `storageState` JSON for authenticated staging or logged-in apps |
+| `--header "Name: Value"` | Extra HTTP header for every request (repeatable) |
+| `--baseline <file>` | Previous `JSON=` report; hides already-known findings for the same URL, frame, selector, and WCAG criterion |
+| `SARIF=out.sarif` | Writes SARIF 2.1.0 for GitHub code scanning and PR annotations |
+| `HTML=report.html` | Writes one self-contained HTML report with embedded screenshots (`--deep` captures fault-moment screenshots) |
+| `JSON=out.json` | Saves structured findings for diffs, CI, or `--baseline` |
+| `PHONE=1` | Uses a `390x844` portrait viewport |
+| `--deep` | Runs interaction, zoom, reflow, pixel contrast, and linked PDF-tag rules (1–2 min/page; some heavy sites time out and unfinished rules are named) |
+| `--ai` | Sends a compact page outline and small screenshots to Claude Haiku (model override via `AI_MODEL`; needs `ANTHROPIC_API_KEY`; decoupled from `--deep`) |
+| `--ai-dir <dir>` | Exports the same outline, screenshots, and estimated token count with zero API call |
+| `--strict` | Lists AAA and user-preference advice separately, never counted as failures |
+| `--self-test` | Runs built-in checks on known defects, bot-check detection, iframes, baseline filtering, and SARIF output |
 
-- **We wrote the 48 barriers ourselves,** and they lean towards what only shows in use.
-- **The findings on real pages were judged by AI agents** on the live page, with a sample checked twice. No person has gone through them, and no screen reader was used.
-- **A large AI model reading the same 48 pages caught 44.** Rules are for what has to be cheap and give the same answer every time.
+`journey.mjs` also accepts `--storage-state`, `--header`, `HTML=journey.html` (embedded screenshots of stuck/failed steps or the final state), and `JSON=journey.json`.
 
-Method and full tables: [`docs/real-world.md`](docs/real-world.md), [`evals/competition/RESULTS.md`](evals/competition/RESULTS.md).
+It really performs every step you write, so do not end a journey on a live store with `press Pay`.
 
-### Does the AI step need to be that big?
+## Benchmarks and limits
 
-No. It used to send two requests a page: one about every label, one about the page as a whole. On 31 December we tried it with one request, smaller pictures and a clearer question:
+| Benchmark | Result | Limits |
+|---|---|---|
+| 12 unseen home pages (default audit) | 87% of findings right (321 real, 46 false alarms, 3 undecided) | AI-judged on live pages; no human/screen-reader review ([`docs/real-world.md`](docs/real-world.md)) |
+| Unseen sites (`--deep`, kind-level) | 16–19% wrong across 3 rounds (`21/122`, `18/94`, `12/62` decided), then `6/66` (9%, 4–18% CI) | Small samples; 7 of 10 sites in the last round had unfinished rules ([`evals/competition/RESULTS.md`](evals/competition/RESULTS.md)) |
+| 48 twin barriers (`--deep`) | 30/48 caught, 10/24 held-out, 1 false alarm (all 10 rivals combined: 8/48, 109 false alarms) | Self-authored cases leaning toward interaction bugs; Claude Sonnet caught 44/48 |
+| W3C ACT examples (225 of 610, no `--deep`) | 60/110 failures caught, 7/115 good pages wrongly failed (axe-core: 57 and 1) | Partial sample; some ACT pages are fragments |
+| One-request `--ai` outline (no paid API run) | 17/48 (8/24 held-out) vs 15/48 (7/24) before; ~8,600 vs ~15,700 est. tokens/page | Run as subagents, not paid API; single run each ([details](evals/competition/RESULTS.md#one-question-instead-of-two-3112)) |
 
-| Claude Haiku alone, without the rules | Two requests | One request |
-|---|--:|--:|
-| Barriers caught, of the 48 | 15 | **17** |
-| Of the 24 we never tuned on | 7 | **8** |
-| False alarms on the 48 fixed twins | 2 | **1** |
-| Claims on eight real home pages: right, petty, wrong | 14, 5, 1 | 13, 5, 1 |
-| Tokens read a page (estimate) | 15,700 | **8,600** |
+No automated tool can declare a site "WCAG compliant". Use manual VoiceOver or NVDA checks for reading order, alt-text accuracy, captions, and cognitive clarity.
 
-So it is no worse, for a little over half the reading, and the label code is gone. A difference of one or two pages is chance: each was run once, inside Claude Code and not through the paid API, and a second model checked the claims on the live pages ([details](evals/competition/RESULTS.md#one-question-instead-of-two-3112)). `node evals/competition/outline.mjs ask <dir> cases` writes the 96 questions to repeat it with any model.
+## Real barriers found on live sites
 
-### Does it need all those exceptions?
+- **intercity.pl:** the "A A A" text-size control cannot be reached with the keyboard.
+- **ryanair.com (320 px / 400% zoom):** all three "Select" buttons stay off screen and sideways scroll stops short.
+- **ing.pl, ikea.com, github.com:** Tab leaves the cookie banner into controls hidden underneath it (2.4.11).
+- **zus.pl:** pressing `e` in the language `<select>` navigates immediately without confirmation (3.2.2).
 
-No. Two weeks of fixing false alarms had left many exceptions that helped a single page. On 31 December we took out those that did nothing on other sites, and merged rules that asked the same thing twice:
+Observed on 23 Dec 2026; full details and corrected false alarms are in [`docs/real-world.md`](docs/real-world.md).
 
-| | Before | After |
-|---|--:|--:|
-| Findings on six sites it had never seen | 192 | 188 |
-| Barriers caught, of the 48 | 31 | 30 |
-| False alarms on the 48 fixed twins | 1 | 1 |
-| Lines of code and tests | | about 870 fewer |
+## Built-in testbeds
 
-The share of wrong findings did not move either: exceptions written for one page do not help on the next. Now a rule that cannot be sure says "check by hand" instead ([details](evals/competition/RESULTS.md#the-rules-made-simpler-3112)).
-
-## What it can't tell you
-
-- Whether alt text is true, the wording is clear, or a screen reader makes sense of the page. Test with people, and with VoiceOver or NVDA.
-- That a site "is WCAG compliant". No automatic tool can. A clean report means no barrier of the kinds it knows was found.
-- That nobody else does this. Evinced and Deque sell keyboard and focus checks too; this one is open and needs no account.
-
-## The examples
-
-- [`app/`](app/README.md), **Hold My Wallet:** an AI agent that asks before it pays. If a blind or keyboard-only user can't reach "Approve" or trust its label, that safeguard does not exist. `npm run check:demo` shows our check against axe-core on five broken versions of that button.
-- [`demo-app/`](demo-app/BUGS.md), **Santa's Gift Shop:** a shop with 29 planted accessibility bugs. A purchase test passes on it all the same. `npm run contrib:demo` runs the patched e2e on the broken shop and on a fixed copy.
-
-[Video of the wallet tests, 1:45](https://drive.google.com/file/d/1KbkOhWoa4yT3VtlQANMOiUa-ox74lTXk/view?usp=sharing) · [hackathon pitch deck](docs/pitch.pdf)
-
-## Where things are
-
-| Folder | What is in it |
-|---|---|
-| [`contrib/e2e-to-be-accessible/`](contrib/e2e-to-be-accessible/README.md) | The audit, its rules, and the patch for e2e |
-| [`evals/`](evals/competition/RESULTS.md) | Benchmarks and saved results |
-| [`docs/`](docs/real-world.md) | Results on real sites, evidence, open gaps |
-| `app/`, `demo-app/` | The two examples |
-
-`npm run verify` checks links, scripts and result files. Nothing above needs an API key except `--ai`; the wallet's own agent and tests do too ([how to run it](app/README.md)).
+- [`contrib/e2e-to-be-accessible/`](contrib/e2e-to-be-accessible/README.md): the audit CLI, journey runner, zero-fork `keyboard.mjs` fixture, HTML reporter, and upstream `e2e` patch.
+- `demo-app/`: Santa's Gift Shop testbed with 29 planted bugs (`npm run contrib:demo` tests the patched `e2e` build; `npm run journey:e2e` tests stock `e2e`).
+- `app/`: Hold My Wallet (earlier hackathon demo of an x402 paying agent whose approval button must stay accessible; `npm run check:demo` compares our check with axe-core on 5 broken variants; [1:45 video](https://drive.google.com/file/d/1KbkOhWoa4yT3VtlQANMOiUa-ox74lTXk/view?usp=sharing), [hackathon pitch](docs/pitch.pdf)).
+- [`evals/`](evals/competition/RESULTS.md): benchmark harnesses, saved results, and `npm run verify`.
 
 ## Licence
 
-[Apache-2.0](LICENSE). By Adam Kierzkowski and Jakub Kiernozek, started at Ho Ho Hack 2026 in Warsaw. axe-core, which the audit runs, is by Deque Systems under MPL-2.0.
+[Apache-2.0](LICENSE). Started by Adam Kierzkowski and Jakub Kiernozek at Ho Ho Hack 2026 in Warsaw. axe-core is by Deque Systems under MPL-2.0.

@@ -70,8 +70,15 @@ const CASES = {
       page(banner(noodles))],
   },
   'behind-banner': {
-    bad: [[wall('IMG_2041.jpg', 'Reject all'), 'fail']],
-    good: [wall('A fern on a shelf', 'Reject all'), page('<p>No window here</p>')],
+    bad: [
+      [wall('IMG_2041.jpg', 'Reject all'), 'fail'],
+      [`<!doctype html><html lang="en"><head><meta charset=utf-8><title>Fern Shop</title></head><body><div id=c role=dialog aria-label=Cookies style="position:fixed;inset:0;background:#fff"><p>We use cookies</p><button onclick="c.remove();m.removeAttribute('aria-hidden')">Reject all</button></div><main id=m aria-hidden=true><h1>Fern Shop</h1><p>${TEXT}</p><a href="/a">One link</a><img src="/hero.png" width=300 height=200 alt="IMG_2041.jpg"></main></body></html>`, 'fail'],
+    ],
+    good: [
+      wall('A fern on a shelf', 'Reject all'),
+      page('<p>No window here</p>'),
+      page(`${'<a href="/a">Fern care</a> '.repeat(8)}<nav aria-hidden=true>${'<a href="/b">Closed menu</a> '.repeat(6)}</nav>`),
+    ],
   },
   'pressed-names': {
     bad: [[page(press('Show less')), 'fail'], [page(`<button class=language onclick="this.insertAdjacentHTML('afterend','<div><a lang=en href=/de>Deutsch</a></div>');this.onclick=null">EN</button>`), 'fail'],
@@ -102,6 +109,7 @@ try {
     checked += 1;
     const list = found.map((f) => `\n      ${f.certainty} ${f.wcag} ${f.element}: ${f.detail}`).join('') || ' nothing';
     if (certainty ? !found.some((f) => f.certainty === certainty) : found.length) problems.push(`${id}, ${certainty ? `bad page ${i + 1}: expected ${certainty}, got` : `good page ${i + 1 - bad.length}: false alarm`}${list}`);
+    if (!certainty && found.incomplete) problems.push(`${id}, good page ${i + 1 - bad.length}: marked incomplete`);
     if (!tab.url().endsWith(path)) problems.push(`${id} ${i}: left the page`);
     for (const f of found) assert.equal(await tab.locator(f.selector).count(), 1, `${id}: ${f.selector} finds one element`);
     await tab.close();

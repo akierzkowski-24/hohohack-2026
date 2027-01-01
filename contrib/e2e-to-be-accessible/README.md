@@ -12,15 +12,19 @@ Proof: [`proof/APP.md`](proof/APP.md) for `app/`, [`proof/run-summary.txt`](proo
 npm run audit -- https://www.gov.uk https://www.example.com   # ~10-60 s a site, no API key
 ```
 
-[`audit.mjs`](audit.mjs) prints one report per site, grouped by WCAG criterion with a CSS selector for every finding, and audits the iframes people can see as well as the page. Underneath it runs axe-core with the rules straight from the patch on top, counts an element both flag once, and leaves out label-in-name findings where only punctuation or spacing differs. The report does not say which engine found what; `--benchmark` does. `--self-test` checks it on a small built-in page. axe-core is part of this script only: the matcher itself still adds no dependency. `--deep` also uses the page (keyboard, dialogs, forms, zoom, contrast from pixels; [`rules/`](rules/)) and adds a list to check by hand; it takes one to two minutes a site. It looks inside iframes that are shown (the first three with controls are also used, the others only read) and open shadow DOM, and compares the pages of one site when you give it two or more. It reads up to three linked PDFs and reports those without tags. When a site answers 429, it waits as asked and tries again, or stops and says so. The rules press buttons and type into forms, also in iframes of other companies; everything but GET requests is held back, WebSocket messages included. A rule that runs out of time is named as not finished, and the exit code is then 1 even with no findings; on most real pages at least one is. `--ai` does that and then asks Claude Haiku what no rule can judge; it needs `ANTHROPIC_API_KEY` and costs about a tenth of a cent a page. `PHONE=1` audits a 390×844 portrait viewport, `JSON=out.json` saves every finding, and `HTML=report.html` a web page with a picture of each kind of problem, to pass on ([`webpage.mjs`](webpage.mjs)); a rule that uses the page takes its picture the moment it sees the fault ([`rules/moments.mjs`](rules/moments.mjs)), for the rest the page is pictured at the end. A bot check, an error page or an empty page is reported as not audited, never as clean.
+[`audit.mjs`](audit.mjs) prints one report per site, grouped by WCAG criterion with a CSS selector for every finding, and audits the iframes people can see as well as the page. Underneath it runs axe-core with the rules straight from the patch on top, counts an element both flag once, and leaves out label-in-name findings where only punctuation or spacing differs. The report does not say which engine found what; `--benchmark` does. `--self-test` checks it on a small built-in page. axe-core is part of this script only: the matcher itself still adds no dependency.
+
+For authenticated apps and CI, pass `--storage-state <file>` (Playwright `storageState` JSON), repeatable `--header "Name: Value"`, `--baseline <file>` (hides findings already recorded in a previous `JSON=` report for the same URL, frame, selector, and WCAG criterion), and `SARIF=out.sarif` for GitHub code scanning. `--ai` is decoupled from `--deep`: it sends a compact outline and small screenshots to Claude Haiku (override model with `AI_MODEL`; needs `ANTHROPIC_API_KEY`; pair with `--deep` to run both). `--ai-dir <dir>` exports the same outline, screenshots, and estimated token count with zero API call.
+
+`--deep` also uses the page (keyboard, dialogs, forms, zoom, contrast from pixels; [`rules/`](rules/)) and adds a list to check by hand; it takes one to two minutes a site. It looks inside iframes that are shown (the first three with controls are also used, the others only read) and open shadow DOM, and compares the pages of one site when you give it two or more. It reads up to three linked PDFs and reports those without tags. When a site answers 429, it waits as asked and tries again, or stops and says so. The rules press buttons and type into forms, also in iframes of other companies; everything but GET requests is held back, WebSocket messages included. A rule that runs out of time is named as not finished (while keeping partial findings returned on abort), and the exit code is then 1 even with no findings; on most heavy real pages at least one is. `PHONE=1` audits a 390×844 portrait viewport, `JSON=out.json` saves every finding, and `HTML=report.html` a web page with a picture of each kind of problem, to pass on ([`webpage.mjs`](webpage.mjs)); a rule that uses the page takes its picture the moment it sees the fault ([`rules/moments.mjs`](rules/moments.mjs)), for the rest the page is pictured at the end. A bot check, an error page or an empty page is reported as not audited, never as clean.
 
 [`--strict`](rules/strict.mjs) adds advice beyond level AA, in a list of its own that is not counted and never fails the audit: controls under 44×44 px (2.5.5), focus that is partly covered (2.4.12) or weakly marked (2.4.13), long or tight lines (1.4.8), contrast under 7:1 (1.4.6, axe-core's rule), one link text for several places (2.4.9, axe-core's), movement tied to scrolling, and movement that ignores `prefers-reduced-motion`. A component that repeats is one finding.
 
-[`journey.mjs`](journey.mjs) walks through a task with the keyboard only: `npm run journey -- <url> 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'`. It knows controls by their words, takes the first match in Tab order, and does not know what a screen reader says between the steps.
+[`journey.mjs`](journey.mjs) walks through a task with the keyboard only: `npm run journey -- https://shop.example 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'`. It accepts `--storage-state <file>`, repeatable `--header "Name: Value"`, `HTML=journey.html` (embedded screenshots of stuck/failed steps or the final step), and `JSON=journey.json`. It knows controls by their words, takes the first match in Tab order, and does not know what a screen reader says between the steps.
 
-### Journeys in e2e tests
+### Journeys and audits in e2e tests (zero fork)
 
-[`keyboard.mjs`](keyboard.mjs) needs no fork: it uses `surfaceOf()`, which e2e documents for reaching the live page. Tried with e2e 0.26.1 and `@e2e-dev/web` 0.17.2, in Chromium. Copy `keyboard.mjs`, `journey.mjs` and `rules/pixels.mjs` (it is not an npm package yet), then:
+[`keyboard.mjs`](keyboard.mjs) needs no fork: it uses `surfaceOf()`, which e2e documents for reaching the live page, and loads the 25 rules through [`patch-loader.mjs`](patch-loader.mjs). Tried with e2e 0.26.1 and `@e2e-dev/web` 0.17.2, in Chromium. Copy `keyboard.mjs`, `journey.mjs`, `patch-loader.mjs`, `webpage.mjs`, and `rules/pixels.mjs` (or run directly from this repo), then:
 
 ```ts
 // e2e.config.ts
@@ -32,9 +36,17 @@ export default { targets: [{ engine: withKeyboard(web(), surfaceOf), app: { url:
 import { test as base } from '@e2e-dev/web';
 import { keyboard } from '../keyboard.mjs';
 const test = base.extend({ keyboard });
+
+test('opens the checkout and passes WCAG checks', async ({ app, keyboard, screen }) => {
+  await app.open('/');
+  await keyboard.audit();
+  await keyboard.journey(['press Add to cart', 'press Go to checkout']);
+
+  await expect(screen.getByPlaceholder('Card number')).toBeVisible();
+});
 ```
 
-`keyboard.journey(steps)` fails the test when a step works only with a mouse. Barriers that slow people down but do not stop them, such as a missing focus mark, do not fail it: they are in `steps[].notes` of what it returns. e2e does not list the key presses as steps of its own in the trace. [`keyboard/`](keyboard) is a full example.
+`keyboard.audit(options)` runs the 25 WCAG rules and fails on confirmed violations or an incomplete run. `keyboard.journey(steps)` fails the test when a step works only with a mouse; barriers that slow people down but do not stop them, such as a missing focus mark, are returned in `steps[].notes`. [`keyboard/`](keyboard) is a full example tested by `npm run journey:e2e`.
 
 ## Rules
 

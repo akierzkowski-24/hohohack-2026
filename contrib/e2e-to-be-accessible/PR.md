@@ -24,5 +24,3 @@ Feature request: <link once opened>
 
 - `accessibility.test.ts` has a failing and a passing page per behaviour.
 - A demo shop with 29 planted defects fails; its fixed copy passes.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)

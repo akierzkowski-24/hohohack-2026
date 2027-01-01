@@ -20,8 +20,8 @@ function suspects(k, reviews) {
     while (box.parentElement && box !== document.body && clean(box.innerText).length < own.length + 15) box = box.parentElement;
     const near = box === document.body ? '' : clean(box.innerText);
     return rule === 'vague-link'
-      ? [{ kind: 'vague', wcag, selector, element: describe(el), label: cut(name(el), 120), about: `goes to ${cut((el.host === location.host ? '' : el.host ?? '') + (el.pathname ?? ''), 100)}; text around it: ${cut(near, 200)}` }]
-      : [{ kind: 'text', wcag, selector, element: describe(el), label: cut(name(el), 200), about: `${/^has the same text alternative.* other pictures?/.exec(detail)?.[0].concat('; ') ?? ''}text around it: ${cut(near, 300) || 'none'}` }];
+      ? [{ kind: 'vague', rule, wcag, selector, element: describe(el), label: cut(name(el), 120), about: `goes to ${cut((el.host === location.host ? '' : el.host ?? '') + (el.pathname ?? ''), 100)}; text around it: ${cut(near, 200)}` }]
+      : [{ kind: 'text', rule, wcag, selector, element: describe(el), label: cut(name(el), 200), about: `${/^has the same text alternative.* other pictures?/.exec(detail)?.[0].concat('; ') ?? ''}text around it: ${cut(near, 300) || 'none'}` }];
   });
 }
 
@@ -75,7 +75,7 @@ export function verdicts(answer, items) {
     const { kind, wcag, selector, element, label } = items[n - 1];
     return { rule: 'meaning', wcag, selector, element, detail: `the ${kind === 'text' ? 'picture' : 'link'} says ${JSON.stringify(label)}, but it ${kind === 'text' ? 'shows' : 'is about'} ${about}${why ? `: ${why}` : ''}`, certainty: 'fail' };
   });
-  return Object.assign(findings, { answered: new Set(lines.map(([, n]) => n)).size, seen: new Set(lines.filter(([, , , verdict]) => !/unsure/i.test(verdict)).map(([, n]) => items[n - 1].selector)) });
+  return Object.assign(findings, { answered: new Set(lines.map(([, n]) => n)).size, seen: new Set(lines.filter(([, , , verdict]) => !/unsure/i.test(verdict)).map(([, n]) => `${items[n - 1].rule}\0${items[n - 1].selector}`)) });
 }
 
 /** Asks a small model about the page. `ask` can be replaced in tests. Throws when there is no answer, so nobody takes silence for a clean page. */
@@ -88,7 +88,7 @@ export async function judge(page, blank, reviews, ask = haiku) {
   findings.push(...outlineVerdicts(seen.answer, whole.refs).filter((f) => f.certainty === 'fail' && !findings.some((g) => g.selector === f.selector)).map((f) => ({ rule: 'whole-page', ...f })));
   const tokens = { in: (said?.tokens?.in ?? 0) + (seen.tokens?.in ?? 0), out: (said?.tokens?.out ?? 0) + (seen.tokens?.out ?? 0) };
   // A suspicion the model has answered is settled; the rest stays for a person.
-  const left = reviews.filter(({ rule, selector }) => !SUSPECTED.has(rule) || !findings.seen.has(selector));
+  const left = reviews.filter(({ rule, selector }) => !SUSPECTED.has(rule) || !findings.seen.has(`${rule}\0${selector}`));
   return { findings, left, skipped: skipped + items.length - findings.answered, tokens };
 }
 
@@ -98,7 +98,7 @@ async function haiku(text, sheets) {
     method: 'POST',
     signal: AbortSignal.timeout(120_000),
     headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 16_000, messages: [{ role: 'user', content: [
+    body: JSON.stringify({ model: process.env.AI_MODEL || 'claude-haiku-5-5', max_tokens: 16_000, messages: [{ role: 'user', content: [
       ...sheets.map((png) => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') } })), { type: 'text', text }] }] }),
   });
   const msg = await res.json();

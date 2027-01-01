@@ -10,7 +10,9 @@ const passed = (target, name) => new RegExp(`✓ \\|${target}\\| .*${name}`).tes
 assert(passed('broken', 'opens the checkout') && passed('fixed', 'opens the checkout'), 'both shops open the checkout by keyboard');
 assert(passed('fixed', 'buys a present'), 'the fixed shop sells to keyboard users');
 assert(!passed('broken', 'buys a present'), 'the broken shop does not');
+assert(passed('fixed', 'passes accessibility checks'), 'the fixed shop passes keyboard.audit()');
+assert(!passed('broken', 'passes accessibility checks'), 'the broken shop fails keyboard.audit()');
 assert.match(stdout, /11 {2}STUCK {2}press Place order/);
-assert.match(stdout, /1 failed \| 3 passed/);
+assert.match(stdout, /2 failed \| 4 passed/);
 assert.throws(() => withKeyboard({}, () => undefined), /takes the engine from web\(\)/);
-console.log('as expected: the broken shop is red at "Place order", the fixed shop is green');
+console.log('as expected: broken shop fails Place order and keyboard.audit(), fixed shop passes all 3 tests');

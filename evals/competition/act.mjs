@@ -6,7 +6,7 @@
 //
 // Only rules that decide conformance with a WCAG 2.2 A/AA criterion, and only their passed and failed examples.
 // Caught: any `fail` finding of a criterion of the rule on a failed example. Wrongly failed: the same on a passed example.
-// `patch` is our 24 rules straight from the patch: audit.mjs refuses pages with almost no text, which most of these are. "ours"
+// `patch` is our 25 rules straight from the patch: audit.mjs refuses pages with almost no text, which most of these are. "ours"
 // is patch + axe-core, as in audit.mjs, but without its look inside iframes and its filter for punctuation in names.
 // Testaro's own rules and Editoria11y tie nothing to a WCAG criterion, so they cannot be scored here.
 import { execFileSync } from 'node:child_process';
@@ -45,7 +45,7 @@ const pages = await runAll(cases.map(({ id, url }) => ({ id, url })), { engines,
 
 const rivals = engines.filter((engine) => RIVALS[engine]), has = (...names) => names.every((name) => engines.includes(name));
 const tools = [...rivals.map((engine) => [RIVALS[engine], [engine]]), ...(rivals.length > 1 ? [['everyone else together', rivals]] : []),
-  ...(has('patch') ? [['our 24 rules alone', ['patch']]] : []), ...(has('patch', 'axe') ? [['ours (with axe-core)', ['patch', 'axe']]] : []), ...(has('patch', 'axe', 'modules') ? [['ours + new rules', ['patch', 'axe', 'modules']]] : [])];
+  ...(has('patch') ? [['our 25 rules alone', ['patch']]] : []), ...(has('patch', 'axe') ? [['ours (with axe-core)', ['patch', 'axe']]] : []), ...(has('patch', 'axe', 'modules') ? [['ours + new rules', ['patch', 'axe', 'modules']]] : [])];
 const summary = tools.map(([tool, own]) => {
   const flagged = cases.filter((t) => pages.get(t.id).findings.some((f) => own.includes(f.engine) && f.certainty === 'fail' && f.wcag.some((c) => t.wcag.includes(c)))).map((t) => t.id);
   return { tool, engines: own, flagged, errors: cases.flatMap((t) => own.filter((e) => pages.get(t.id).errors[e]).map((e) => `${t.id} ${e}: ${pages.get(t.id).errors[e]}`)),
