@@ -33,6 +33,8 @@ const cases = [
   ['the next page', '<a href="/next">Continue</a>', ['press Continue', 'press Finish', 'see Thank you'], 'stuck', ['2.1.1']],
   ['a new window', '<a href="/next" target=_blank>Continue</a>', ['press Continue', 'see Step two'], 'ok', []],
   ['"Pay" is not "PayPal"', `<button>PayPal</button><button onclick="${DONE}">Pay</button>${OUT}`, ['press Pay', 'see Thank you'], 'ok', []],
+  ['key Escape closes dialog and not-see passes', `<button onclick="d.showModal()">Open modal</button><dialog id=d aria-label=Info><p>Modal text</p></dialog>`, ['press Open modal', 'see Modal text', 'key Escape', 'not-see Modal text'], 'ok', []],
+  ['not-see fails when dialog ignores Escape', `<button onclick="d.showModal()">Open modal</button><dialog id=d aria-label=Info oncancel="event.preventDefault()"><p>Stubborn modal</p></dialog>`, ['press Open modal', 'see Stubborn modal', 'key Escape', 'not-see Stubborn modal'], 'failed', ['']],
   ['nothing by that name', '<button>Other</button>', ['press Pay now', 'see Thank you'], 'failed', ['']],
   ['broken for everyone', '<button>Other</button><div>Pay now</div>', ['press Pay now', 'see Thank you'], 'failed', ['2.1.1', '']],
 ];
@@ -66,6 +68,8 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   await context.close();
 }));
 assert.deepEqual(parseStep('fill Discount code = A=B').value, 'A=B');
+assert.deepEqual(parseStep('key Escape'), { verb: 'key', wanted: 'Escape', value: undefined, text: 'key Escape' });
+assert.deepEqual(parseStep('not-see Closed'), { verb: 'not-see', wanted: 'Closed', value: undefined, text: 'not-see Closed' });
 assert.throws(() => parseStep('fill Password'), /cannot read/);
 assert.throws(() => parseStep('buy it all'), /cannot read/);
 const shotCtx = await browser.newContext();

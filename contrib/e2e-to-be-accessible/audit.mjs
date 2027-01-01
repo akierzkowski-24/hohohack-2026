@@ -10,6 +10,7 @@
 //   --storage-state <file> Playwright storageState JSON for auditing authenticated apps
 //   --header <Name: Value> extra HTTP header for every request (repeatable)
 //   --baseline <file>      previous JSON= report; hides findings already recorded for the same page, frame, selector, and criterion
+//   --config <file>        JSON config file with default options/urls/headers (CLI flags override config values)
 //   --crawl <N>            follow same-origin links up to N pages total (enables cross-page comparison under --deep)
 //   --sitemap <url|file>   load URLs from a sitemap.xml (or local file), up to --crawl N (default 20)
 //   --health               passive runtime, network, broken-image, CLS, security-header, SEO, cookie-parity, pre-consent tracking, and form ergonomics (separate from WCAG)
@@ -42,9 +43,9 @@ import { nothingAhead } from './rules/ahead.mjs';
 import { keepPictures } from './rules/moments.mjs';
 
 const BOOL_FLAGS = new Set(['--deep', '--ai', '--strict', '--health', '--check-links', '--check-clicks', '--benchmark', '--self-test', '--help']);
-const VALUE_FLAGS = new Set(['--storage-state', '--header', '--baseline', '--ai-dir', '--crawl', '--sitemap']);
+const VALUE_FLAGS = new Set(['--storage-state', '--header', '--baseline', '--ai-dir', '--crawl', '--sitemap', '--config']);
 function parseAuditArgs(argv) {
-  const opts = { deep: false, ai: false, strict: false, health: false, checkLinks: false, checkClicks: false, benchmark: false, selfTest: false, help: false, storageState: '', headers: {}, baseline: '', aiDir: '', crawl: 0, sitemap: '', urls: [] };
+  const opts = { deep: false, ai: false, strict: false, health: false, checkLinks: false, checkClicks: false, benchmark: false, selfTest: false, help: false, storageState: '', headers: {}, baseline: '', aiDir: '', crawl: 0, sitemap: '', config: '', urls: [] };
   const addHeader = (raw) => {
     const colon = raw.indexOf(':');
     if (colon <= 0) throw new Error(`invalid --header ${JSON.stringify(raw)}; expected "Name: Value"`);
@@ -67,6 +68,7 @@ function parseAuditArgs(argv) {
       else if (flag === '--baseline') opts.baseline = value;
       else if (flag === '--ai-dir') opts.aiDir = value;
       else if (flag === '--sitemap') opts.sitemap = value;
+      else if (flag === '--config') opts.config = value;
       else if (flag === '--crawl') {
         if (!/^\d+$/.test(value) || Number(value) < 1) throw new Error(`invalid --crawl ${JSON.stringify(value)}; expected a positive integer`);
         opts.crawl = Number(value);
@@ -77,8 +79,49 @@ function parseAuditArgs(argv) {
   }
   return opts;
 }
+function mergeConfig(opts, cfg) {
+  if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) throw new Error('config file must be a JSON object');
+  const out = { ...opts };
+  for (const key of ['deep', 'ai', 'strict', 'health', 'checkLinks', 'checkClicks', 'benchmark']) {
+    out[key] = Boolean(opts[key] || cfg[key]);
+  }
+  for (const key of ['storageState', 'baseline', 'aiDir', 'sitemap']) {
+    if (!out[key] && typeof cfg[key] === 'string') out[key] = cfg[key];
+  }
+  if (!out.crawl && cfg.crawl !== undefined) {
+    const n = Number(cfg.crawl);
+    if (!Number.isInteger(n) || n < 1) throw new Error(`invalid config crawl ${JSON.stringify(cfg.crawl)}; expected a positive integer`);
+    out.crawl = n;
+  }
+  const safeHeaders = {};
+  if (cfg.headers && typeof cfg.headers === 'object' && !Array.isArray(cfg.headers)) {
+    for (const [k, v] of Object.entries(cfg.headers)) {
+      if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype' && typeof v === 'string') safeHeaders[k] = v;
+    }
+  }
+  out.headers = { ...safeHeaders, ...opts.headers };
+  const cfgUrls = Array.isArray(cfg.urls) ? cfg.urls.filter((u) => typeof u === 'string' && u.trim()) : [];
+  out.urls = [...new Set([...cfgUrls, ...opts.urls])];
+  return out;
+}
+function summarizeReport(results, sites = []) {
+  const audited = results.filter((r) => !r.error);
+  return {
+    pages: results.length,
+    audited: audited.length,
+    errors: results.length - audited.length,
+    wcagFindings: audited.reduce((sum, r) => sum + (r.findings?.length ?? 0), 0) + sites.reduce((sum, s) => sum + (s.findings?.length ?? 0), 0),
+    reviewFindings: audited.reduce((sum, r) => sum + (r.review?.length ?? 0), 0) + sites.reduce((sum, s) => sum + (s.review?.length ?? 0), 0),
+    strictFindings: audited.reduce((sum, r) => sum + (r.strict?.length ?? 0), 0),
+    healthFindings: audited.reduce((sum, r) => sum + (r.health?.length ?? 0), 0),
+    unfinished: [...new Set([...audited.flatMap((r) => r.unfinished ?? []), ...sites.flatMap((s) => s.unfinished ?? [])])].length,
+  };
+}
 let opts;
-try { opts = parseAuditArgs(process.argv.slice(2)); } catch (err) { console.error(err.message); process.exit(2); }
+try {
+  opts = parseAuditArgs(process.argv.slice(2));
+  if (opts.config && !opts.selfTest) opts = mergeConfig(opts, JSON.parse(readFileSync(opts.config, 'utf8')));
+} catch (err) { console.error(err.message); process.exit(2); }
 if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').replace(/^#!.*\n/, '').split('\n//\n// Underneath')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
 const { selfTest, benchmark, strict: strictly, ai } = opts;
 const deep = opts.deep || selfTest;
@@ -558,7 +601,7 @@ if (!selfTest && opts.sitemap) {
     for (const u of fromMap) if (!urls.includes(u)) urls.push(u);
   } catch (err) { console.error(`could not read --sitemap ${opts.sitemap}: ${err.message.split('\n')[0]}`); process.exit(2); }
 }
-if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--ai-dir <dir>] [--storage-state <file>] [--header "Name: Value"] [--baseline <file>] [--crawl <N>] [--sitemap <url|file>] [--health] [--check-links] [--check-clicks] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
+if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--config <file>] [--deep] [--ai] [--ai-dir <dir>] [--storage-state <file>] [--header "Name: Value"] [--baseline <file>] [--crawl <N>] [--sitemap <url|file>] [--health] [--check-links] [--check-clicks] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
 const healthMod = (opts.health || opts.checkLinks || opts.checkClicks || selfTest) ? await import(new URL('rules/health.mjs', import.meta.url)) : null;
 if (ai && !process.env.ANTHROPIC_API_KEY) { console.error('--ai needs ANTHROPIC_API_KEY'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
@@ -586,6 +629,9 @@ function wording() {
   const idx = parseSitemapXml('<sitemapindex><sitemap><loc>https://a.example/sub.xml</loc></sitemap></sitemapindex>');
   assert.deepEqual(idx, { isIndex: true, locs: ['https://a.example/sub.xml'] });
   const f = (n, detail) => ({ rule: 'contrast', wcag: '1.4.3', element: `<p> ${n}`, detail, selector: `#p${n}` });
+  const merged = mergeConfig(parseAuditArgs(['--header', 'X-Env: cli', 'https://cli.example']), { health: true, crawl: 3, headers: { 'X-Env': 'cfg', 'X-Cfg': '1' }, urls: ['https://cfg.example'] });
+  assert.deepEqual([merged.health, merged.crawl, merged.headers, merged.urls], [true, 3, { 'X-Env': 'cli', 'X-Cfg': '1' }, ['https://cfg.example', 'https://cli.example']]);
+  assert.deepEqual(summarizeReport([{ url: 'a', findings: [f(1, 'd')], review: [f(2, 'r')], strict: [f(3, 's')], health: [f(4, 'h')], unfinished: ['u'] }, { url: 'b', error: 'HTTP 403' }]), { pages: 2, audited: 1, errors: 1, wcagFindings: 1, reviewFindings: 1, strictFindings: 1, healthFindings: 1, unfinished: 1 });
   const told = report([f(1, 'shows "a"'), f(2, 'grey'), f(3, 'shows "b"')], []);
   assert.match(told, /^3 findings\n[^]*#p1\n +and 1 more like it\n[^]*#p2$/, 'findings of one kind are one entry, and all are counted');
   const kept = applyBaseline([f(1, 'a'), f(2, 'b')], 'https://example.com', new Set([baselineKey('https://example.com', f(1, 'a'))]));
@@ -807,5 +853,5 @@ else {
   if (results.length > 1) table([total]);
   for (const r of results) for (const list of ['findings', 'review']) if (r[list]) r[list] = r[list].map(({ by, axeRule, ...finding }) => finding);
 }
-if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ date: new Date().toISOString(), results, ...(deep && { sites }) }, null, 2) + '\n');
+if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ date: new Date().toISOString(), summary: summarizeReport(results, deep ? sites : []), results, ...(deep && { sites }) }, null, 2) + '\n');
 process.exitCode = [...results, ...sites].some((r) => r.error || r.findings.length || r.unfinished.length) ? 1 : 0; // a rule that did not finish is no pass

@@ -50,6 +50,7 @@ Run `npm run journey:e2e` to see it fail on the broken demo shop (`Place order` 
 | `--storage-state <file>` | Playwright `storageState` JSON for authenticated staging or logged-in apps |
 | `--header "Name: Value"` | Extra HTTP header for every request (repeatable) |
 | `--baseline <file>` | Previous `JSON=` report; hides already-known findings for the same URL, frame, selector, and WCAG criterion |
+| `--config <file>` | JSON config file supplying default options, `urls`, and `headers` (CLI flags override config values) |
 | `--crawl <N>` | Follows same-origin links up to `N` pages total (enables cross-page comparison under `--deep`) |
 | `--sitemap <url\|file>` | Loads URLs from a `sitemap.xml` URL or local file (supports `<sitemapindex>`, capped by `--crawl` or 20) |
 | `--health` | Passive website health checks on the initial page load (runtime errors, failed requests, broken images, CLS, mixed content, security headers, SEO meta, cookie-banner parity, pre-consent tracking, and form ergonomics); listed separately and never counted in WCAG counts or exit codes |
@@ -67,7 +68,7 @@ Run `npm run journey:e2e` to see it fail on the broken demo shop (`Place order` 
 
 `npm run diff -- old.json new.json [--md] [--fail-on-new]` compares two `JSON=` reports and prints new/fixed WCAG, health, and strict deltas (plain text or Markdown for PR comments). Both the repo root and [`contrib/e2e-to-be-accessible/package.json`](contrib/e2e-to-be-accessible/package.json) (`a11y-journey-audit`, with MPL-2.0 attribution in [`NOTICE`](contrib/e2e-to-be-accessible/NOTICE)) expose `bin` entries `a11y-audit`, `a11y-journey`, and `a11y-diff`.
 
-`journey.mjs` also accepts `--audit` (runs passive WCAG checks on the initial page and on URL, dialog, or control-count changes), `--storage-state`, `--header`, `HTML=journey.html` (embedded screenshots of stuck/failed steps or the final state), and `JSON=journey.json`. See [`contrib/e2e-to-be-accessible/examples/accessibility-ci.yml`](contrib/e2e-to-be-accessible/examples/accessibility-ci.yml) for a ready-to-use GitHub Actions workflow and [`TODO.md`](TODO.md) for the backlog.
+`journey.mjs` also accepts `--audit` (runs passive WCAG checks on the initial page and on URL, dialog, or control-count changes), `key <Key>` (e.g. `key Escape`), `not-see <words>`, `--storage-state`, `--header`, `HTML=journey.html` (embedded screenshots of stuck/failed steps or the final state), and `JSON=journey.json`. See [`contrib/e2e-to-be-accessible/examples/accessibility-ci.yml`](contrib/e2e-to-be-accessible/examples/accessibility-ci.yml) for a ready-to-use GitHub Actions workflow and [`TODO.md`](TODO.md) for the backlog.
 
 It really performs every step you write, so do not end a journey on a live store with `press Pay`.
 

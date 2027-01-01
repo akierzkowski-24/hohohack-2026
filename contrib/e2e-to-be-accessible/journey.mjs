@@ -12,6 +12,8 @@
 //   press <words>          Tab to the control people see or hear by these words, then Enter (or Space, or arrow keys in a group)
 //   fill <field>=<value>   Tab to the field and type; in a list, type the option
 //   see <words>            the words must show on the page
+//   not-see <words>        the words must not show on the page (e.g. after pressing Escape)
+//   key <Key>              press a keyboard key directly (e.g. Escape, ArrowDown, Enter, Space)
 //
 // When the keyboard fails, the same step is tried with a mouse. If that works, the step is a barrier: it is reported, and the
 // journey goes on, so one run finds the later ones too. If the mouse fails as well, the step is wrong or the site is broken.
@@ -58,9 +60,9 @@ async function runPassiveAudit(page, patch, rules, seenKeys) {
 }
 
 export function parseStep(line) {
-  const [, verb, rest] = /^(press|fill|see)\s+(.+)$/su.exec(line.trim()) ?? [];
+  const [, verb, rest] = /^(press|fill|see|not-see|key)\s+(.+)$/su.exec(line.trim()) ?? [];
   const [, field, value] = verb === 'fill' ? /^([^=]+)=(.*)$/su.exec(rest) ?? [] : [];
-  if (!verb || (verb === 'fill' && !field)) throw new Error(`cannot read the step "${verb === 'fill' ? line.split('=')[0] : line}": use press <words>, fill <field>=<value> or see <words>`);
+  if (!verb || (verb === 'fill' && !field)) throw new Error(`cannot read the step "${verb === 'fill' ? line.split('=')[0] : line}": use press <words>, fill <field>=<value>, see <words>, not-see <words>, or key <Key>`);
   return { verb, wanted: (field ?? rest).trim(), value: value?.trim(), text: `${verb} ${(field ?? rest).trim()}` };
 }
 
@@ -247,6 +249,42 @@ export async function journey(page, lines, { screenshots = false, audit = false 
         break;
       }
       if (screenshots && idx === plan.length - 1) done.shot = await snap();
+      continue;
+    }
+    if (verb === 'not-see') {
+      let gone = false;
+      for (const until = Date.now() + 3_000; !gone && Date.now() < until; gone || await sleep(150)) {
+        let seen = false;
+        for (const frame of page.frames()) seen ||= await frame.getByText(pattern(wanted)).filter({ visible: true }).count().catch(() => 0) > 0;
+        gone = !seen;
+      }
+      if (!gone) {
+        fail('these words stayed visible on the page');
+        if (screenshots) done.shot = await snap();
+        break;
+      }
+      if (screenshots && idx === plan.length - 1) done.shot = await snap();
+      continue;
+    }
+    if (verb === 'key') {
+      try {
+        const key = wanted.toLowerCase() === 'space' ? ' ' : wanted;
+        await page.keyboard.press(key);
+        await settle(page);
+        if (audit) {
+          const sig = await stateSignature(page);
+          if (sig !== lastSig) {
+            lastSig = sig;
+            const fresh = await runPassiveAudit(page, patch, auditRules, seenKeys).catch(() => []);
+            if (fresh.length) { done.audit = fresh; auditFindings.push(...fresh); }
+          }
+        }
+        if (screenshots && idx === plan.length - 1) done.shot = await snap();
+      } catch (err) {
+        fail(err.message.split('\n')[0]);
+        if (screenshots) done.shot = await snap();
+        break;
+      }
       continue;
     }
     let target = null;
