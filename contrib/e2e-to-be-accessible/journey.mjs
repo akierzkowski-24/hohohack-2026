@@ -4,6 +4,7 @@
 //   npm run journey -- https://shop.example steps.txt        one step a line, # starts a comment
 //   --storage-state <file>  Playwright storageState JSON for authenticated apps
 //   --header <Name: Value>  extra HTTP header for every request (repeatable)
+//   --audit                 also run passive WCAG checks on the initial page and whenever URL or dialog/control count changes
 //   HTML=journey.html       writes a single-file HTML report with screenshots of stuck/failed steps (or final step)
 //   JSON=journey.json       writes the structured step report as JSON (without embedded screenshots)
 //
@@ -33,6 +34,27 @@ const CONTROLS = ['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menui
 const FIELDS = ['textbox', 'searchbox', 'combobox', 'spinbutton', 'listbox'];
 const ARROWS = { radio: 'ArrowDown', tab: 'ArrowRight', menuitem: 'ArrowDown', menuitemcheckbox: 'ArrowDown', menuitemradio: 'ArrowDown', option: 'ArrowDown', treeitem: 'ArrowDown' };
 const MAX_KEYS = 600;
+const NON_MUTATING = new Set(['on-input', 'character-keys', 'focus-visible', 'focus-obscured', 'keyboard', 'reflow', 'orientation']);
+const UNPROVEN = new Set(['state', 'errors', 'silent-picture', 'popup-order']);
+
+const stateSignature = (page) => page.evaluate(() => {
+  const dialogs = document.querySelectorAll('dialog[open], [role=dialog]:not([hidden]), [aria-modal=true]:not([hidden])').length;
+  const controls = document.querySelectorAll('a[href], button, input, select, textarea').length;
+  return `${location.href}|${dialogs}|${controls}`;
+}).catch(() => page.url());
+
+async function runPassiveAudit(page, patch, rules, seenKeys) {
+  const res = await patch.auditAccessibility(page, rules, { timeoutMs: 15_000, signal: new AbortController().signal });
+  const fresh = [];
+  for (const f of res.findings) {
+    if (f.certainty === 'review' || UNPROVEN.has(f.rule)) continue;
+    const key = `${page.url()}|${f.selector}|${f.wcag}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    fresh.push({ rule: f.rule, wcag: f.wcag, element: f.element, detail: f.detail, selector: f.selector, url: page.url() });
+  }
+  return fresh;
+}
 
 export function parseStep(line) {
   const [, verb, rest] = /^(press|fill|see)\s+(.+)$/su.exec(line.trim()) ?? [];
@@ -196,12 +218,19 @@ const holds = async (handle, wanted) => { const now = await value(handle).catch(
  * Walks the steps on a Playwright page. Returns { steps: [{ step, state: 'ok' | 'stuck' | 'failed', keys, notes: [[wcag, text]] }], state }.
  * 'stuck' is a barrier: the mouse could, the keyboard could not. 'failed' ends the journey.
  */
-export async function journey(page, lines, { screenshots = false } = {}) {
+export async function journey(page, lines, { screenshots = false, audit = false } = {}) {
   const plan = lines.map((line) => (typeof line === 'string' ? parseStep(line) : line)), steps = [];
   const snap = async () => {
     const buf = await page.screenshot({ type: 'jpeg', quality: 75 }).catch(() => null);
     return buf ? `data:image/jpeg;base64,${buf.toString('base64')}` : undefined;
   };
+  const patch = audit ? await (await import('./patch-loader.mjs')).loadPatchRules() : null;
+  const auditRules = patch ? patch.accessibilityRules('audit', undefined).filter((r) => !NON_MUTATING.has(r)) : [];
+  const seenKeys = new Set();
+  const auditFindings = [];
+  const initialAudit = audit ? await runPassiveAudit(page, patch, auditRules, seenKeys).catch(() => []) : undefined;
+  if (initialAudit?.length) auditFindings.push(...initialAudit);
+  let lastSig = audit ? await stateSignature(page) : '';
   for (const [idx, { verb, wanted, value: typed, text }] of plan.entries()) {
     const done = { step: text, state: 'ok', keys: 0, notes: [] };
     steps.push(done);
@@ -269,6 +298,14 @@ export async function journey(page, lines, { screenshots = false } = {}) {
       }
       await settle(page);
       if (popup.length) { page = popup.at(-1); await settle(page); } // the journey goes on in the new window
+      if (audit) {
+        const sig = await stateSignature(page);
+        if (sig !== lastSig) {
+          lastSig = sig;
+          const fresh = await runPassiveAudit(page, patch, auditRules, seenKeys).catch(() => []);
+          if (fresh.length) { done.audit = fresh; auditFindings.push(...fresh); }
+        }
+      }
       if (screenshots && idx === plan.length - 1 && done.state === 'ok') done.shot = await snap();
     } catch (err) {
       fail(err.message.split('\n')[0]);
@@ -276,15 +313,28 @@ export async function journey(page, lines, { screenshots = false } = {}) {
       break;
     } finally { page.context().off('page', onPopup); }
   }
-  return { steps, state: steps.at(-1)?.state === 'failed' ? 'failed' : steps.some((s) => s.state === 'stuck') ? 'stuck' : 'ok' };
+  return { steps, state: steps.at(-1)?.state === 'failed' ? 'failed' : steps.some((s) => s.state === 'stuck') ? 'stuck' : 'ok', ...(audit && { initialAudit, auditFindings }) };
 }
 
-export function report({ steps, state }, total) {
-  const lines = steps.map((s, i) => `${String(i + 1).padStart(3)}  ${{ ok: 'ok   ', stuck: 'STUCK', failed: 'FAILED' }[s.state].padEnd(6)} ${s.step}${s.keys ? `  (${s.keys} key${s.keys === 1 ? '' : 's'} to get there)` : ''}${s.notes.map(([wcag, text]) => `\n              ${wcag ? `${wcag} ` : ''}${text}`).join('')}`);
+const formatAuditLines = (list, pad) => [
+  ...list.slice(0, 5).map((f) => `${pad}${f.wcag} ${f.element} ${f.detail} (at ${f.selector})`),
+  ...(list.length > 5 ? [`${pad}and ${list.length - 5} more`] : []),
+];
+
+export function report({ steps, state, initialAudit, auditFindings }, total) {
+  const lines = [];
+  if (initialAudit?.length) {
+    lines.push(`     audit  Initial page (${initialAudit.length} finding${initialAudit.length === 1 ? '' : 's'})`, ...formatAuditLines(initialAudit, '              '));
+  }
+  for (const [i, s] of steps.entries()) {
+    lines.push(`${String(i + 1).padStart(3)}  ${{ ok: 'ok   ', stuck: 'STUCK', failed: 'FAILED' }[s.state].padEnd(6)} ${s.step}${s.keys ? `  (${s.keys} key${s.keys === 1 ? '' : 's'} to get there)` : ''}${s.notes.map(([wcag, text]) => `\n              ${wcag ? `${wcag} ` : ''}${text}`).join('')}`);
+    if (s.audit?.length) lines.push(...formatAuditLines(s.audit, '              audit: '));
+  }
   const stuck = steps.filter((s) => s.state === 'stuck').length, first = steps.findIndex((s) => s.state === 'stuck') + 1, noted = steps.filter((s) => s.state === 'ok' && s.notes.length).length;
   const also = noted ? ` ${noted} step${noted === 1 ? '' : 's'} worked but ${noted === 1 ? 'has' : 'have'} a barrier noted.` : '';
-  lines.push('', state === 'ok' ? `Done by keyboard alone, all ${total} steps.${also}`
-    : `${stuck ? `Without a mouse, people get stuck at step ${first} of ${total}. ${stuck} step${stuck === 1 ? '' : 's'} worked only with a mouse.${also}` : ''}${state === 'failed' ? `${stuck ? '\n' : ''}The journey ended at step ${steps.length} of ${total}, so what comes after it was not tried.` : ''}`);
+  const a11yNote = auditFindings?.length ? ` ${auditFindings.length} accessibility finding${auditFindings.length === 1 ? '' : 's'} caught along the way.` : '';
+  lines.push('', state === 'ok' ? `Done by keyboard alone, all ${total} steps.${also}${a11yNote}`
+    : `${stuck ? `Without a mouse, people get stuck at step ${first} of ${total}. ${stuck} step${stuck === 1 ? '' : 's'} worked only with a mouse.${also}` : ''}${state === 'failed' ? `${stuck ? '\n' : ''}The journey ended at step ${steps.length} of ${total}, so what comes after it was not tried.` : ''}${a11yNote}`);
   return lines.join('\n');
 }
 
@@ -292,11 +342,16 @@ export function report({ steps, state }, total) {
 export function journeyHtml({ url, result, total, date = new Date() }) {
   const badge = (state) => ({ ok: 'ok', stuck: 'STUCK', failed: 'FAILED' }[state] ?? state);
   const stuck = result.steps.filter((s) => s.state === 'stuck').length;
-  const summary = result.state === 'ok'
+  const a11yCount = result.auditFindings?.length ?? 0;
+  const a11ySummary = a11yCount ? ` ${a11yCount} accessibility finding${a11yCount === 1 ? '' : 's'} caught along the way.` : '';
+  const summary = (result.state === 'ok'
     ? `Done by keyboard alone, all ${total} steps.`
     : result.state === 'stuck'
       ? `Blocked without a mouse: ${stuck} step${stuck === 1 ? '' : 's'} of ${total} worked only with a mouse.`
-      : `Journey stopped at step ${result.steps.length} of ${total}.`;
+      : `Journey stopped at step ${result.steps.length} of ${total}.`) + a11ySummary;
+  const auditList = (list, heading) => (list?.length
+    ? `<h3>${esc(heading)} (${list.length})</h3><ul>${list.map((f) => `<li><strong>${esc(f.wcag)}</strong> ${esc(f.element)} ${esc(f.detail)} <code>${esc(f.selector)}</code></li>`).join('')}</ul>`
+    : '');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -310,6 +365,7 @@ body { margin: 0; font: 1.0625rem/1.55 system-ui, sans-serif; color: var(--ink);
 main { max-width: 56rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
 h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
 h2 { font-size: 1.15rem; margin: 0; }
+h3 { font-size: 1rem; margin: .75rem 0 .25rem; }
 .summary { font-size: 1.2rem; font-weight: 600; margin: .75rem 0 1.5rem; }
 article { background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: 1.1rem 1.25rem; margin: .75rem 0; }
 .badge { display: inline-block; font: 700 .75rem/1 system-ui, sans-serif; padding: .3rem .5rem; border-radius: .25rem; color: #fff; margin-right: .5rem; vertical-align: middle; }
@@ -318,6 +374,7 @@ article { background: #fff; border: 1px solid var(--line); border-radius: .5rem;
 .failed { background: var(--failed); }
 .meta { color: var(--soft); font-size: .9rem; margin: .35rem 0 0; }
 ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+code { font-size: .875rem; }
 figure { margin: .75rem 0 0; }
 img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
 </style>
@@ -327,10 +384,12 @@ img { display: block; max-width: 100%; height: auto; border: 1px solid var(--lin
 <h1>Keyboard journey report</h1>
 <p class="meta">${esc(url)} · ${esc(date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
 <p class="summary">${esc(summary)}</p>
+${result.initialAudit?.length ? `<article>${auditList(result.initialAudit, 'Accessibility findings on initial page')}</article>` : ''}
 ${result.steps.map((s, i) => `<article>
 <h2><span class="badge ${esc(s.state)}">${esc(badge(s.state))}</span>${i + 1}. ${esc(s.step)}</h2>
 ${s.keys ? `<p class="meta">${s.keys} key${s.keys === 1 ? '' : 's'} to get there</p>` : ''}
 ${s.notes.length ? `<ul>${s.notes.map(([wcag, text]) => `<li>${wcag ? `<strong>${esc(wcag)}</strong> ` : ''}${esc(text)}</li>`).join('')}</ul>` : ''}
+${auditList(s.audit, 'New accessibility findings after this step')}
 ${s.shot ? `<figure><img src="${esc(s.shot)}" alt="Screenshot at step ${i + 1}: ${esc(s.step)}"></figure>` : ''}
 </article>`).join('\n')}
 </main>
@@ -340,12 +399,13 @@ ${s.shot ? `<figure><img src="${esc(s.shot)}" alt="Screenshot at step ${i + 1}: 
 }
 
 function parseJourneyArgs(argv) {
-  const opts = { help: false, storageState: '', headers: {}, rest: [] };
+  const opts = { help: false, audit: false, storageState: '', headers: {}, rest: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (!arg.startsWith('-')) { opts.rest.push(arg); continue; }
     const eq = arg.indexOf('='), flag = eq > 0 ? arg.slice(0, eq) : arg;
     if (flag === '--help' && eq < 0) { opts.help = true; continue; }
+    if (flag === '--audit' && eq < 0) { opts.audit = true; continue; }
     if (flag === '--storage-state' || flag === '--header') {
       const value = eq > 0 ? arg.slice(eq + 1) : argv[++i];
       if (!value) throw new Error(`missing value for ${flag}`);
@@ -371,7 +431,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n//\n// When the keyboard')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
   const [url, ...rest] = opts.rest;
   const lines = rest.length === 1 && existsSync(rest[0]) ? readFileSync(rest[0], 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : rest;
-  if (!url || !lines.length) { console.error("usage: node journey.mjs <url> [--storage-state <file>] [--header 'Name: Value'] 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'   (or a file with one step a line)"); process.exit(2); }
+  if (!url || !lines.length) { console.error("usage: node journey.mjs <url> [--audit] [--storage-state <file>] [--header 'Name: Value'] 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'   (or a file with one step a line)"); process.exit(2); }
   let plan;
   try { plan = lines.map(parseStep); } catch (err) { console.error(err.message); process.exit(2); }
   const { chromium } = createRequire(new URL('../../package.json', import.meta.url))('playwright-core');
@@ -387,10 +447,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const response = await page.goto(address(url), { waitUntil: 'load', timeout: 45_000 });
     if (response?.status() >= 400) throw new Error(`not tried: the page answered HTTP ${response.status()}`);
     await page.waitForTimeout(2_000); // late scripts and banners
-    const result = await journey(page, plan, { screenshots: Boolean(process.env.HTML) });
+    const result = await journey(page, plan, { screenshots: Boolean(process.env.HTML), audit: opts.audit });
     if (process.env.HTML) writeFileSync(process.env.HTML, journeyHtml({ url: address(url), result, total: plan.length }));
-    if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ date: new Date().toISOString(), url: address(url), state: result.state, steps: result.steps.map(({ shot, ...step }) => step) }, null, 2) + '\n');
+    if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({
+      date: new Date().toISOString(),
+      url: address(url),
+      state: result.state,
+      ...(opts.audit && { initialAudit: result.initialAudit, auditFindings: result.auditFindings }),
+      steps: result.steps.map(({ shot, ...step }) => step),
+    }, null, 2) + '\n');
     console.log(`\n== ${url}, keyboard only\n${report(result, plan.length)}`);
-    process.exitCode = { ok: 0, stuck: 1, failed: 2 }[result.state];
+    process.exitCode = result.state === 'failed' ? 2 : (result.state === 'stuck' || (opts.audit && result.auditFindings?.length > 0)) ? 1 : 0;
   } catch (err) { console.error(err.message.split('\n')[0]); process.exitCode = 2; } finally { await browser.close(); }
 }

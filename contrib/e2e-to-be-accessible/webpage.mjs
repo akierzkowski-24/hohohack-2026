@@ -69,7 +69,7 @@ async function picture(page, f) {
 
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const sentence = (text) => text[0].toUpperCase() + text.slice(1).replace(/\.*$/, '.');
-const place = (f) => `<li><code>${esc(f.selector)}</code>${f.url ? ` on ${esc(f.url)}` : ''}${f.frame ? ` in the iframe <code>${esc(f.frame)}</code>` : ''}</li>`;
+const place = (f) => `<li><code>${esc(f.selector)}</code> <button type="button" class="copy" data-copy="${esc(f.selector)}" aria-label="Copy selector ${esc(f.selector)}">Copy</button>${f.url ? ` on ${esc(f.url)}` : ''}${f.frame ? ` in the iframe <code>${esc(f.frame)}</code>` : ''}</li>`;
 
 /** Where the frame lies on a picture, in shares of it, so that it stays in place when the picture shrinks. */
 const frame = ({ width, height, mark: [x, y, w, h] }) => Object.entries({ left: x / width, top: y / height, width: w / width, height: h / height }).map(([side, share]) => `${side}:${(share * 100).toFixed(2)}%`).join(';');
@@ -77,7 +77,8 @@ const frame = ({ width, height, mark: [x, y, w, h] }) => Object.entries({ left: 
 /** One kind of problem. `level` is the heading level. */
 function card([f, ...same], { shots, criteria, level }) {
   const id = f.wcag.split(', ')[0], shot = shots.get(f), all = [f, ...same];
-  return `<article>
+  const search = `${criteria[id] ?? ''} ${f.wcag} ${f.element} ${f.detail} ${all.slice(0, 50).map((x) => x.selector).join(' ')}`.toLowerCase();
+  return `<article data-wcag="${esc(id)}" data-search="${esc(search)}">
 <h${level}>${esc(criteria[id] ?? 'Other')}: ${esc(f.element)}</h${level}>
 <p>${esc(sentence(f.detail))}</p>
 ${shot?.src ? `<figure><div class="shot"><img src="${shot.src}" width="${shot.width}" height="${shot.height}" alt="Part of the page with a frame around ${esc(f.element)}"><span style="${frame(shot)}"></span></div>${shot.note ? `<figcaption>${shot.note}</figcaption>` : ''}</figure>` : `<p class="none">${shot?.why ?? ''}</p>`}
@@ -86,11 +87,31 @@ ${shot?.src ? `<figure><div class="shot"><img src="${shot.src}" width="${shot.wi
 </article>`;
 }
 
+/** Optional passive website-health section (kept out of WCAG counts). */
+function healthList(items) {
+  if (!items?.length) return '';
+  return `<h3>Website health</h3><p>Not counted in the accessibility findings above.</p>${items.map((h) => `<article class="health">
+<h4><span class="badge ${esc(h.severity === 'error' ? 'err' : 'warn')}">${esc(h.severity)}</span>${esc(h.category)}/${esc(h.rule)}</h4>
+<p>${esc(sentence(h.detail))}</p>
+<p class="none">At <code>${esc(h.selector)}</code> <button type="button" class="copy" data-copy="${esc(h.selector)}" aria-label="Copy selector ${esc(h.selector)}">Copy</button></p>
+</article>`).join('\n')}`;
+}
+
 /** The page. `results` and `sites` are what audit.mjs collects, `kindsOf` groups findings that are alike, `shots` is what pictures() gave. */
 export function webpage({ results, sites = [], kindsOf, criteria, shots, date = new Date() }) {
   const list = (title, findings, note = '') => {
     if (!findings?.length) return '';
     return `<h3>${title}</h3>${note && `<p>${note}</p>`}${kindsOf(findings).map((kind) => card(kind, { shots, criteria, level: 4 })).join('\n')}`;
+  };
+  const filterBar = (p, idx) => {
+    const all = [...(p.findings ?? []), ...(p.review ?? []), ...(p.strict ?? [])];
+    if (!all.length) return '';
+    const ids = [...new Set(all.map((f) => f.wcag.split(', ')[0]))].sort();
+    return `<div class="filters" hidden>
+<label>Criterion <select data-filter-wcag="${idx}"><option value="">All criteria</option>${ids.map((id) => `<option value="${esc(id)}">${esc(id)} ${esc(criteria[id] ?? '')}</option>`).join('')}</select></label>
+<label>Search <input type="search" data-filter-q="${idx}" placeholder="Filter by text or selector"></label>
+<span role="status" class="status" data-filter-count="${idx}"></span>
+</div>`;
   };
   const count = (findings, unfinished) => `${findings.length ? `${many(kindsOf(findings).length, 'kind')} of problem, in ${many(findings.length, 'place')}` : 'No problems found'}${unfinished?.length ? ' so far' : ''}`;
   const open = (unfinished) => (unfinished?.length ? `<p class="open"><strong>Not finished, so there may be more.</strong> These checks ran out of time: ${esc(unfinished.join(', '))}.</p>` : '');
@@ -105,7 +126,7 @@ export function webpage({ results, sites = [], kindsOf, criteria, shots, date = 
 <meta name="viewport" content="width=device-width">
 <title>Accessibility report: ${esc(parts.map((p) => p.name).join(', ').slice(0, 100))}</title>
 <style>
-:root { color-scheme: light; --ink: #1c1f26; --soft: #525866; --line: #d5d9e2; --mark: #b3005a; }
+:root { color-scheme: light; --ink: #1c1f26; --soft: #525866; --line: #d5d9e2; --mark: #b3005a; --err: #9e1c1c; --warn: #8a4b00; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 1.0625rem/1.55 system-ui, sans-serif; color: var(--ink); background: #f5f6f9; }
 main { max-width: 56rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
@@ -130,7 +151,15 @@ code { font-size: .875rem; }
 .open { border-left: 4px solid var(--mark); padding-left: 1rem; }
 a { color: #0b4fb3; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media print { body { background: #fff; } article { break-inside: avoid; } }
+.filters { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; margin: 1rem 0 1.25rem; padding: .75rem 1rem; background: #fff; border: 1px solid var(--line); border-radius: .5rem; }
+.filters label { display: flex; flex-direction: column; gap: .25rem; font-size: .875rem; color: var(--soft); }
+.filters select, .filters input { font: inherit; color: var(--ink); background: #fff; border: 1px solid #8a92a3; border-radius: .25rem; padding: .35rem .5rem; min-height: 2rem; }
+.status { font-size: .875rem; color: var(--soft); margin-left: auto; }
+.copy { font: 600 .8125rem/1 system-ui, sans-serif; color: #0b4fb3; background: #eef3fb; border: 1px solid #0b4fb3; border-radius: .25rem; padding: .35rem .55rem; min-height: 28px; cursor: pointer; margin-left: .35rem; }
+.badge { display: inline-block; font: 700 .75rem/1 system-ui, sans-serif; padding: .3rem .5rem; border-radius: .25rem; color: #fff; margin-right: .5rem; text-transform: uppercase; vertical-align: middle; }
+.badge.err { background: var(--err); }
+.badge.warn { background: var(--warn); }
+@media print { body { background: #fff; } article { break-inside: avoid; } .filters, .copy { display: none !important; } }
 </style>
 </head>
 <body>
@@ -139,16 +168,52 @@ a { color: #0b4fb3; }
 <p>${esc(date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}. The pink frame in a picture marks the place. A picture marked “taken the moment the check saw it” shows the problem as it happened, such as with a menu open or the page enlarged. The others show the page as it normally looks.</p>
 <p>This was an automatic check. Some findings are wrong: on sites it had never seen, about one kind in six. So look at the picture before you change anything. It cannot find every barrier either, so a page without findings can still shut people out.</p>
 ${parts.length > 1 ? `<nav aria-label="Pages in this report"><ul>${parts.map((p, i) => `<li><a href="#page-${i + 1}">${esc(p.name)}</a>: ${p.error ? 'not checked' : count(p.findings, p.unfinished).toLowerCase()}</li>`).join('')}</ul></nav>` : ''}
-${parts.map((p, i) => `<section aria-labelledby="page-${i + 1}">
+${parts.map((p, i) => `<section aria-labelledby="page-${i + 1}" data-section="${i + 1}">
 <h2 id="page-${i + 1}">${esc(p.name)}</h2>
 ${p.link ? `<p>${/^https?:/.test(p.link) ? `<a href="${esc(p.link)}">${esc(p.link)}</a>` : esc(p.link.slice(0, 100))}${p.viewport ? `, in a window of ${p.viewport.width} × ${p.viewport.height}` : ''}</p>` : ''}
 ${p.error ? `<p class="open"><strong>Not checked.</strong> ${esc(p.error)}</p>` : `<p class="count">${count(p.findings, p.unfinished)}</p>
 ${open(p.unfinished)}
+${filterBar(p, i + 1)}
 ${list('Problems', p.findings)}
 ${list('For a person to check', p.review, 'The check is not sure about these. They are not counted above.')}
-${list('Beyond what the law asks', p.strict, 'Advice for making it easier still. Not counted above.')}`}
+${list('Beyond what the law asks', p.strict, 'Advice for making it easier still. Not counted above.')}
+${healthList(p.health)}`}
 </section>`).join('\n')}
 </main>
+<script>
+for (const bar of document.querySelectorAll('.filters')) bar.hidden = false;
+function applyFilter(idx) {
+  const section = document.querySelector('[data-section="' + idx + '"]');
+  const wcag = section.querySelector('[data-filter-wcag]')?.value ?? '';
+  const q = (section.querySelector('[data-filter-q]')?.value ?? '').trim().toLowerCase();
+  const cards = [...section.querySelectorAll('article[data-wcag]')];
+  let shown = 0;
+  for (const c of cards) {
+    const ok = (!wcag || c.dataset.wcag === wcag) && (!q || c.dataset.search.includes(q));
+    c.hidden = !ok;
+    if (ok) shown += 1;
+  }
+  const status = section.querySelector('[data-filter-count]');
+  if (status) status.textContent = 'Showing ' + shown + ' of ' + cards.length;
+}
+document.addEventListener('change', (e) => {
+  const idx = e.target.getAttribute?.('data-filter-wcag');
+  if (idx) applyFilter(idx);
+});
+document.addEventListener('input', (e) => {
+  const idx = e.target.getAttribute?.('data-filter-q');
+  if (idx) applyFilter(idx);
+});
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('.copy');
+  if (!btn) return;
+  const text = btn.getAttribute('data-copy') ?? '';
+  navigator.clipboard?.writeText(text).catch(() => {});
+  const old = btn.textContent;
+  btn.textContent = 'Copied';
+  setTimeout(() => { btn.textContent = old; }, 1200);
+});
+</script>
 </body>
 </html>
 `;

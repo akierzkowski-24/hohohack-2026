@@ -94,12 +94,12 @@ try {
   const evil = finding('#x', { element: '<b> "<script>alert(1)</script>"', detail: 'breaks "out" <img src=x onerror=alert(1)>.' });
   const kindsOf = (list) => list.map((f) => [f]);
   const results = [
-    { url: 'https://shop.example/?a=1&b=2', title: 'Shop </title><script>alert(1)</script>', viewport: { width: 1280, height: 800 }, unfinished: ['controls'], findings: [plain, evil], review: [closed], strict: [far] },
+    { url: 'https://shop.example/?a=1&b=2', title: 'Shop </title><script>alert(1)</script>', viewport: { width: 1280, height: 800 }, unfinished: ['controls'], findings: [plain, evil], review: [closed], strict: [far], health: [{ rule: 'seo-meta', category: 'seo', severity: 'error', selector: 'meta[name="robots"]', detail: 'meta robots contains noindex' }] },
     { url: 'javascript:alert(1)', error: 'the page is a bot check' }, { url: 'https://good.example', title: 'Good', unfinished: [], findings: [] },
   ];
   const html = webpage({ results, kindsOf, criteria: { '4.1.2': 'Name, role, value' }, shots });
-  assert.doesNotMatch(html, /<script|<img src=x|href="javascript/, 'words of the page stay words');
-  for (const part of [/2 kinds of problem, in 2 places so far/, /ran out of time: controls/, /<strong>Not checked\.<\/strong> the page is a bot check/, /No problems found/, /Has no name\.</, /alert\(1\)&gt;\.</]) assert.match(html, part);
+  assert.doesNotMatch(html, /<script>alert\(1\)|<img src=x|href="javascript/, 'words of the page stay words');
+  for (const part of [/2 kinds of problem, in 2 places so far/, /ran out of time: controls/, /<strong>Not checked\.<\/strong> the page is a bot check/, /No problems found/, /Has no name\.</, /alert\(1\)&gt;\.</, /Website health/, /seo\/seo-meta/, /data-filter-wcag="1"/, /class="copy"/]) assert.match(html, part);
   const file = join(folder, 'report.html');
   writeFileSync(file, html);
   const audit = spawnSync(process.execPath, [fileURLToPath(new URL('audit.mjs', import.meta.url)), pathToFileURL(file).href], { encoding: 'utf8', env: { ...process.env, HTML: join(folder, 'own.html') } });

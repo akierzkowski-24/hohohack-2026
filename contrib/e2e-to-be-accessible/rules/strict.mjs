@@ -6,8 +6,9 @@
 //   easy-reading     1.4.8   long text in lines over 80 characters, justified, or with lines closer than 1.5
 //   less-motion              movement that goes on although the system asks for less motion (prefers-reduced-motion)
 //   small-text               running text under 14 px, or in a thin weight          )
-//   bars-when-zoomed         fixed bars that take a third of the window at 400% zoom ) no WCAG rule asks for these three;
+//   bars-when-zoomed         fixed bars that take a third of the window at 400% zoom ) no WCAG rule asks for these;
 //   endless-page             a footer that runs away because more keeps loading      ) people in forums do
+//   forced-colors            custom box-shadow focus rings or SVG icons that vanish in Windows High Contrast
 //
 // They are advice: audit.mjs --strict lists them apart, does not count them and never fails because of them.
 // The same component over and over is one finding that says how many there are.
@@ -183,6 +184,91 @@ async function lessMotion(page, { signal } = {}) {
   }})(k)); return k.findings; }`)).map((f) => ({ rule: 'less-motion', ...f }));
 }
 
+async function forcedColors(page, { signal } = {}) {
+  const candidates = await page.evaluate(() => {
+    const out = [];
+    const controls = [...document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea')]
+      .filter((el) => el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }))
+      .slice(0, 25);
+    window.__forcedTargets = [];
+    for (const el of controls) {
+      el.blur();
+      const rest = getComputedStyle(el);
+      const restBorder = rest.borderTopWidth + '|' + rest.borderTopColor;
+      el.focus({ preventScroll: true });
+      if (document.activeElement !== el) continue;
+      const s = getComputedStyle(el);
+      const focusBorder = s.borderTopWidth + '|' + s.borderTopColor;
+      const noOutline = s.outlineStyle === 'none' || parseFloat(s.outlineWidth) === 0;
+      if (noOutline && s.boxShadow !== 'none' && focusBorder === restBorder) {
+        const idx = window.__forcedTargets.push(el) - 1;
+        out.push(idx);
+      }
+      el.blur();
+    }
+    return out;
+  });
+  if (signal?.aborted) return Object.assign([], { incomplete: true });
+  const found = [];
+  try {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await sleep(150);
+    const results = await inPage(page, `(k) => {
+      const list = [];
+      const targets = window.__forcedTargets ?? [];
+      for (const el of targets) {
+        if (!el?.isConnected) continue;
+        el.focus({ preventScroll: true });
+        if (document.activeElement !== el) continue;
+        const s = getComputedStyle(el);
+        const noOutline = s.outlineStyle === 'none' || parseFloat(s.outlineWidth) === 0;
+        if (noOutline && s.boxShadow === 'none') {
+          list.push({ el, wcag: 'user settings', kind: 'focus-shadow', detail: 'draws its focus ring only with box-shadow, which forced-colors (High Contrast) mode removes; add outline: 2px solid transparent' });
+        }
+        el.blur();
+      }
+      const norm = (c) => (c || '').replace(/\\s+/g, '').toLowerCase();
+      const canvasProbe = document.createElement('span');
+      canvasProbe.style.backgroundColor = 'Canvas';
+      document.body.append(canvasProbe);
+      const canvasBg = norm(getComputedStyle(canvasProbe).backgroundColor);
+      canvasProbe.remove();
+      for (const el of k.$$('a[href], button, [role=button], [role=link]')) {
+        if (!k.shown(el) || k.clean(el.textContent).length > 0) continue;
+        const svg = el.querySelector('svg');
+        if (!svg) continue;
+        const shapes = [...svg.querySelectorAll('path, circle, rect, polygon, polyline, line, ellipse')];
+        if (!shapes.length) continue;
+        const elBg = norm(getComputedStyle(el).backgroundColor);
+        const bg = elBg && !elBg.endsWith(',0)') && elBg !== 'transparent' ? elBg : canvasBg;
+        let hasPainted = false, visiblePaint = false;
+        for (const sh of shapes) {
+          const st = getComputedStyle(sh);
+          const f = norm(st.fill), sk = norm(st.stroke);
+          if (f && f !== 'none' && f !== 'transparent') {
+            hasPainted = true;
+            if (f !== bg) visiblePaint = true;
+          }
+          if (sk && sk !== 'none' && sk !== 'transparent') {
+            hasPainted = true;
+            if (sk !== bg) visiblePaint = true;
+          }
+        }
+        if (hasPainted && !visiblePaint) {
+          list.push({ el, wcag: 'user settings', kind: 'svg-canvas', detail: 'its inline SVG icon matches the forced Canvas background and disappears in High Contrast mode; use currentColor or system colors' });
+        }
+      }
+      (${FOLD})(k, list);
+      return k.findings;
+    }`);
+    found.push(...results.map((f) => ({ rule: 'forced-colors', ...f })));
+  } finally {
+    await page.evaluate(() => { document.activeElement?.blur?.(); delete window.__forcedTargets; }).catch(() => {});
+    await page.emulateMedia({ forcedColors: 'none' }).catch(() => {});
+  }
+  return found;
+}
+
 export const rules = [
   reading('target-44', '2.5.5', targets44),
   reading('easy-reading', '1.4.8', easyReading),
@@ -191,5 +277,6 @@ export const rules = [
   { id: 'endless-page', wcag: 'user settings', mutates: true, run: endlessPage },
   { id: 'focus-walk', wcag: '2.4.12, 2.4.13', mutates: true, run: focusWalk }, // focus-clear and focus-strong
   { id: 'less-motion', wcag: 'user settings', mutates: true, run: lessMotion },
+  { id: 'forced-colors', wcag: 'user settings', mutates: true, run: forcedColors },
   ...strictRules,
 ];

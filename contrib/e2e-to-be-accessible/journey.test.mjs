@@ -39,7 +39,14 @@ const cases = [
 
 const server = createServer((req, res) => {
   const i = Number(req.url.slice(1));
-  res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Shop</title>${req.url === '/next' ? `<h1>Step two</h1><span onclick="${DONE}">Finish</span>${OUT}` : cases[i]?.[1] ?? ''}`);
+  const pages = {
+    '/next': '<h1>Step two</h1><span onclick="' + DONE + '">Finish</span>' + OUT,
+    '/audit-page1': '<main><h1>Step one</h1><a href="/audit-page2">Continue</a></main>',
+    '/audit-page2': '<main><h1>Step two</h1><button></button><button onclick="' + DONE + '">Finish</button>' + OUT + '</main>',
+    '/audit-modal': '<main><h1>Modal flow</h1><button onclick="d.showModal()">Open dialog</button><dialog id=d aria-label=Info><button></button><button onclick="d.close()">Close</button></dialog><button onclick="' + DONE + '">Done</button>' + OUT + '</main>',
+    '/audit-clean': '<main><h1>Clean flow</h1><button onclick="' + DONE + '">Finish</button>' + OUT + '</main>',
+  };
+  res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Shop</title>${pages[req.url] ?? cases[i]?.[1] ?? ''}`);
 }).listen(0, '127.0.0.1');
 await new Promise((done) => { server.on('listening', done); });
 const browser = await chromium.launch(), queue = [...cases.entries()];
@@ -73,7 +80,40 @@ assert.match(htmlOut, /2\.1\.1/);
 assert.match(htmlOut, /<img src="data:image\/jpeg;base64,/);
 assert.doesNotMatch(htmlOut, /<bad>/);
 await shotCtx.close();
+
+// --audit mode: catches new defects across page navigation & modals without duplicating findings
+const auditCtx = await browser.newContext();
+const port = server.address().port;
+let auditFails = 0;
+try {
+  const p1 = await auditCtx.newPage();
+  await p1.goto(`http://127.0.0.1:${port}/audit-page1`);
+  const r1 = await journey(p1, ['press Continue', 'press Finish', 'see Thank you'], { audit: true });
+  assert.equal(r1.state, 'ok');
+  assert.equal(r1.initialAudit.length, 0, 'page 1 is clean');
+  assert.ok(r1.auditFindings.some((f) => f.wcag.includes('4.1.2')), 'page 2 unnamed button caught');
+  assert.match(report(r1, 3), /audit: 4\.1\.2/);
+  assert.match(journeyHtml({ url: `http://127.0.0.1:${port}/audit-page1`, result: r1, total: 3 }), /New accessibility findings after this step/);
+  await p1.close();
+
+  const p2 = await auditCtx.newPage();
+  await p2.goto(`http://127.0.0.1:${port}/audit-modal`);
+  const r2 = await journey(p2, ['press Open dialog', 'press Close', 'press Done', 'see Thank you'], { audit: true });
+  assert.equal(r2.state, 'ok');
+  const unnamed = r2.auditFindings.filter((f) => f.wcag.includes('4.1.2'));
+  assert.equal(unnamed.length, 1, `unnamed modal button reported once, got ${JSON.stringify(unnamed)}`);
+  await p2.close();
+
+  const p3 = await auditCtx.newPage();
+  await p3.goto(`http://127.0.0.1:${port}/audit-clean`);
+  const r3 = await journey(p3, ['press Finish', 'see Thank you'], { audit: true });
+  assert.equal(r3.state, 'ok');
+  assert.equal(r3.auditFindings.length, 0, `clean flow has 0 findings, got ${JSON.stringify(r3.auditFindings)}`);
+  await p3.close();
+} catch (err) { auditFails += 1; console.log(`FAILED audit mode\n${err.message.slice(0, 900)}`); }
+await auditCtx.close();
+
 await browser.close();
 server.close();
-console.log(`${cases.length - failed}/${cases.length} journeys as expected`);
-process.exitCode = failed ? 1 : 0;
+console.log(`${cases.length - failed}/${cases.length} journeys as expected (${3 - auditFails}/3 audit flows)`);
+process.exitCode = (failed || auditFails) ? 1 : 0;

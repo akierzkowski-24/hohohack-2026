@@ -9,6 +9,9 @@
 //   --storage-state <file> Playwright storageState JSON for auditing authenticated apps
 //   --header <Name: Value> extra HTTP header for every request (repeatable)
 //   --baseline <file>      previous JSON= report; hides findings already recorded for the same page, frame, selector, and criterion
+//   --crawl <N>            follow same-origin links up to N pages total (enables cross-page comparison under --deep)
+//   --sitemap <url|file>   load URLs from a sitemap.xml (or local file), up to --crawl N (default 20)
+//   --health               passive runtime, network, broken-image, CLS, security-header, SEO, and cookie-parity checks (separate from WCAG)
 //   --strict               also what the law does not ask: WCAG AAA, and the system's setting for less motion (rules/strict.mjs). Listed apart, not counted
 //   --benchmark            also show which engine found what, on screen and in the JSON
 //   --self-test            check the audit on a small page with known defects
@@ -23,7 +26,7 @@
 // shortcut: loads the patch's accessibility.ts against the installed @e2e-dev/web build (its reader is bundled there);
 // once the matcher ships in e2e, call expect(context).toBeAccessible() instead.
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -35,10 +38,10 @@ import { pictures, webpage } from './webpage.mjs';
 import { nothingAhead } from './rules/ahead.mjs';
 import { keepPictures } from './rules/moments.mjs';
 
-const BOOL_FLAGS = new Set(['--deep', '--ai', '--strict', '--benchmark', '--self-test', '--help']);
-const VALUE_FLAGS = new Set(['--storage-state', '--header', '--baseline', '--ai-dir']);
+const BOOL_FLAGS = new Set(['--deep', '--ai', '--strict', '--health', '--benchmark', '--self-test', '--help']);
+const VALUE_FLAGS = new Set(['--storage-state', '--header', '--baseline', '--ai-dir', '--crawl', '--sitemap']);
 function parseAuditArgs(argv) {
-  const opts = { deep: false, ai: false, strict: false, benchmark: false, selfTest: false, help: false, storageState: '', headers: {}, baseline: '', aiDir: '', urls: [] };
+  const opts = { deep: false, ai: false, strict: false, health: false, benchmark: false, selfTest: false, help: false, storageState: '', headers: {}, baseline: '', aiDir: '', crawl: 0, sitemap: '', urls: [] };
   const addHeader = (raw) => {
     const colon = raw.indexOf(':');
     if (colon <= 0) throw new Error(`invalid --header ${JSON.stringify(raw)}; expected "Name: Value"`);
@@ -60,6 +63,11 @@ function parseAuditArgs(argv) {
       else if (flag === '--header') addHeader(value);
       else if (flag === '--baseline') opts.baseline = value;
       else if (flag === '--ai-dir') opts.aiDir = value;
+      else if (flag === '--sitemap') opts.sitemap = value;
+      else if (flag === '--crawl') {
+        if (!/^\d+$/.test(value) || Number(value) < 1) throw new Error(`invalid --crawl ${JSON.stringify(value)}; expected a positive integer`);
+        opts.crawl = Number(value);
+      }
       continue;
     }
     throw new Error(`unknown option ${flag}; --help lists them`);
@@ -77,6 +85,50 @@ const { auditAccessibility, accessibilityRules, locateElement, flatTree, ACCESSI
 const { chromium } = require('playwright-core');
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js', { paths: [fileURLToPath(new URL('app/', root))] }), 'utf8');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const decodeXml = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+function parseSitemapXml(xml) {
+  const isIndex = /<sitemapindex\b/i.test(xml);
+  const locs = [...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi)].map((m) => decodeXml(m[1].trim()));
+  return { isIndex, locs: locs.filter((u) => /^https?:\/\//i.test(u)) };
+}
+async function loadSitemapUrls(source, maxUrls, headers = {}) {
+  const readXml = async (target) => (existsSync(target) ? readFileSync(target, 'utf8') : (await fetch(address(target), { headers })).text());
+  const top = parseSitemapXml(await readXml(source));
+  const urls = [];
+  const seen = new Set();
+  const push = (u) => {
+    const clean = u.split('#')[0];
+    if (!seen.has(clean) && urls.length < maxUrls) { seen.add(clean); urls.push(clean); }
+  };
+  if (top.isIndex) {
+    for (const child of top.locs) {
+      if (urls.length >= maxUrls) break;
+      try { for (const u of parseSitemapXml(await readXml(child)).locs) push(u); } catch { /* skip unreachable child sitemap */ }
+    }
+  } else {
+    for (const u of top.locs) push(u);
+  }
+  return urls;
+}
+async function discoverLinks(page, origin) {
+  return page.evaluate((baseOrigin) => {
+    const SKIP_EXT = /\.(pdf|zip|gz|tar|png|jpe?g|gif|webp|svg|ico|mp4|mp3|wav|woff2?|ttf|css|js|json|xml|csv)$/i;
+    const SKIP_PATH = /\/(logout|signout|sign-out|log-out|delete|remove)\b/i;
+    const out = [];
+    const seen = new Set();
+    for (const a of document.querySelectorAll('a[href]')) {
+      let u;
+      try { u = new URL(a.getAttribute('href'), location.href); } catch { continue; }
+      if (u.origin !== baseOrigin || !/^https?:$/.test(u.protocol)) continue;
+      if (SKIP_EXT.test(u.pathname) || SKIP_PATH.test(u.pathname)) continue;
+      u.hash = '';
+      const clean = u.href;
+      if (!seen.has(clean)) { seen.add(clean); out.push(clean); }
+    }
+    return out;
+  }, origin).catch(() => []);
+}
 
 const baselineKey = (url, f) => `${url}|${f.frame ?? ''}|${f.selector}|${f.wcag}`;
 function loadBaseline(path) {
@@ -478,6 +530,7 @@ const errors = selfTest && createServer((req, res) => {
   const checker = { '/datadome': 'ct.captcha-delivery.com/c.js', '/turnstile': 'challenges.cloudflare.com/turnstile/v0/api.js' }[req.url];
   if (checker) return res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Tickets</title><p>${'Please wait while we look at your request. '.repeat(2)}</p><script type="text/plain" src="https://${checker}"></script>`);
   if (req.url === '/strict') return res.writeHead(200, { 'content-type': 'text/html' }).end(STRICT_TEST);
+  if (req.url === '/health') return res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><html lang=en><head><title>Health</title><meta name=robots content="noindex"></head><body><h1>Health check</h1><p>Page with intentional health issues for self-test.</p><img src="/missing.png" width=80 height=80 alt="Missing"></body></html>');
   if (req.url === '/axe') return res.writeHead(200, { 'content-type': 'text/html' }).end(AXE_PAGE);
   const html = (body) => res.writeHead(200, { 'content-type': 'text/html' }).end(body.replaceAll('PORT', errors.address().port));
   if (req.url === '/framed' || req.url === '/harmless') return html(FRAMED(req.url === '/harmless'));
@@ -496,8 +549,16 @@ const errors = selfTest && createServer((req, res) => {
 }).listen(0, '127.0.0.1');
 if (errors) await new Promise((done) => { errors.on('listening', done); });
 const local = errors && `http://127.0.0.1:${errors.address().port}`;
-const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/axe`, `${local}/framed`, `${local}/harmless`, ...['agree', 'differ'].flatMap((site) => [1, 2].map((n) => `http://${site}.localhost:${errors.address().port}/site${n}`)), `${local}/strict`, `${local}/turnstile`] : opts.urls.map(address);
-if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--ai-dir <dir>] [--storage-state <file>] [--header "Name: Value"] [--baseline <file>] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
+const urls = selfTest ? [`data:text/html,${encodeURIComponent(SELF_TEST)}`, `${local}/error`, `${local}/check`, `${local}/deep`, `${local}/moves`, `${local}/restless`, `${local}/denied`, `${local}/datadome`, `${local}/axe`, `${local}/framed`, `${local}/harmless`, ...['agree', 'differ'].flatMap((site) => [1, 2].map((n) => `http://${site}.localhost:${errors.address().port}/site${n}`)), `${local}/strict`, `${local}/health`, `${local}/turnstile`] : opts.urls.map(address);
+if (!selfTest && opts.sitemap) {
+  try {
+    const cap = opts.crawl > 0 ? opts.crawl : 20;
+    const fromMap = await loadSitemapUrls(opts.sitemap, cap, opts.headers);
+    for (const u of fromMap) if (!urls.includes(u)) urls.push(u);
+  } catch (err) { console.error(`could not read --sitemap ${opts.sitemap}: ${err.message.split('\n')[0]}`); process.exit(2); }
+}
+if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--ai-dir <dir>] [--storage-state <file>] [--header "Name: Value"] [--baseline <file>] [--crawl <N>] [--sitemap <url|file>] [--health] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
+const healthMod = (opts.health || selfTest) ? await import(new URL('rules/health.mjs', import.meta.url)) : null;
 if (ai && !process.env.ANTHROPIC_API_KEY) { console.error('--ai needs ANTHROPIC_API_KEY'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const contextOptions = {
@@ -515,9 +576,14 @@ const shots = new Map(); // for the web page: a picture of the first finding of 
 function wording() {
   assert.deepEqual(['example.com/a', 'localhost:3000', 'http://x.y', 'file:///a.html'].map(address), ['https://example.com/a', 'http://localhost:3000', 'http://x.y', 'file:///a.html']);
   assert.equal(spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--depe', 'https://example.com']).status, 2, 'a mistyped option is no shorter audit');
-  const parsed = parseAuditArgs(['--storage-state', 'auth.json', '--header', 'Authorization: Bearer a:b', '--header=X-Test: 1', '--baseline=base.json', '--ai-dir', 'out-ai', 'https://example.com']);
-  assert.deepEqual([parsed.storageState, parsed.headers, parsed.baseline, parsed.aiDir, parsed.urls], ['auth.json', { Authorization: 'Bearer a:b', 'X-Test': '1' }, 'base.json', 'out-ai', ['https://example.com']]);
+  const parsed = parseAuditArgs(['--storage-state', 'auth.json', '--header', 'Authorization: Bearer a:b', '--header=X-Test: 1', '--baseline=base.json', '--ai-dir', 'out-ai', '--crawl', '5', '--sitemap', 'sitemap.xml', '--health', 'https://example.com']);
+  assert.deepEqual([parsed.storageState, parsed.headers, parsed.baseline, parsed.aiDir, parsed.crawl, parsed.sitemap, parsed.health, parsed.urls], ['auth.json', { Authorization: 'Bearer a:b', 'X-Test': '1' }, 'base.json', 'out-ai', 5, 'sitemap.xml', true, ['https://example.com']]);
   assert.throws(() => parseAuditArgs(['--header', 'badheader']), /invalid --header/);
+  assert.throws(() => parseAuditArgs(['--crawl', '0']), /invalid --crawl/);
+  const map = parseSitemapXml('<urlset><url><loc>https://a.example/one?x=1&amp;y=2</loc></url><url><loc>ftp://skip</loc></url></urlset>');
+  assert.deepEqual(map, { isIndex: false, locs: ['https://a.example/one?x=1&y=2'] });
+  const idx = parseSitemapXml('<sitemapindex><sitemap><loc>https://a.example/sub.xml</loc></sitemap></sitemapindex>');
+  assert.deepEqual(idx, { isIndex: true, locs: ['https://a.example/sub.xml'] });
   const f = (n, detail) => ({ rule: 'contrast', wcag: '1.4.3', element: `<p> ${n}`, detail, selector: `#p${n}` });
   const told = report([f(1, 'shows "a"'), f(2, 'grey'), f(3, 'shows "b"')], []);
   assert.match(told, /^3 findings\n[^]*#p1\n +and 1 more like it\n[^]*#p2$/, 'findings of one kind are one entry, and all are counted');
@@ -553,20 +619,28 @@ async function hangs() {
   assert.ok(visits['/shut'] <= 11, `and is left alone: ${visits['/shut']} visits`);
 }
 try {
-  for (const url of urls) {
+  const queue = [...urls];
+  const canonUrl = (u) => { try { const parsed = new URL(u); parsed.hash = ''; return parsed.href; } catch { return u.split('#')[0]; } };
+  const queued = new Set(queue.map(canonUrl));
+  const maxPages = (!selfTest && opts.crawl > 0) ? opts.crawl : Infinity;
+  for (let url = queue.shift(); url !== undefined; url = queue.shift()) {
     const context = await browser.newContext(contextOptions);
     await context.addInitScript(ACCESSIBILITY_HISTORY_INIT_SCRIPT);
+    const checkHealth = Boolean(healthMod && (opts.health || (selfTest && url.endsWith('/health'))));
+    if (checkHealth) await context.addInitScript(healthMod.HEALTH_INIT_SCRIPT);
     const page = await context.newPage();
+    const healthWatch = checkHealth ? healthMod.watchHealth(page) : null;
     try {
       let loads = 0; // documents the page has shown
       page.on('domcontentloaded', () => { loads += 1; });
       let status = 0; // of the last page load: a bot check may answer 403 first and then let the browser in
       page.on('response', (r) => { if (r.request().isNavigationRequest() && r.frame() === page.mainFrame()) status = r.status(); });
       await page.goto(url, { waitUntil: 'load', timeout: 45_000 });
-      let findings, unfinished, title, review, frames, info;
+      let findings, unfinished, title, review, frames, info, health;
       // A page may redirect or reload by itself while it is read. Two pages in one report would be wrong: start again on the new one.
       for (let tries = 0; findings === undefined; tries += 1) {
         if (tries === 3) throw new Error('the page keeps navigating by itself, so no audit of it could finish');
+        if (tries > 0) healthWatch?.reset();
         await page.waitForLoadState('load', { timeout: 45_000 });
         const seen = loads;
         try {
@@ -581,9 +655,19 @@ try {
           const audited = await auditPage(page);
           // Our own probe moved the page: that is a finding, and the next load would only repeat it.
           const probed = audited.findings.some((f) => f.rule === 'on-input' || f.rule === 'character-keys');
-          if (loads === seen || probed) ({ findings, review, unfinished, frames } = audited);
+          if (loads === seen || probed) {
+            ({ findings, review, unfinished, frames } = audited);
+            if (healthWatch) health = await healthWatch.collect(page, page.url());
+          }
         } catch (err) {
           if (loads === seen && !/context was destroyed|because of a navigation/i.test(err.message)) throw err;
+        }
+      }
+      if (!selfTest && opts.crawl > 0 && queued.size < maxPages && /^https?:/.test(url)) {
+        for (const next of await discoverLinks(page, new URL(page.url()).origin)) {
+          if (queued.size >= maxPages) break;
+          const key = canonUrl(next);
+          if (!queued.has(key)) { queued.add(key); queue.push(key); }
         }
       }
       if (deep && (!selfTest || /\/(deep|framed|harmless|site\d)$/.test(url))) {
@@ -625,6 +709,7 @@ try {
       }
       console.log(`\n== ${selfTest ? 'self-test' : url} (${title})\n${report(findings, unfinished, suppressed)}`);
       if (review?.length) console.log(byHand(review));
+      if (health?.length) console.log(healthMod.formatHealth(health));
       const advice = strictly || (selfTest && url.endsWith('/strict')) ? await strictAudit(url, findings) : undefined;
       if (advice) console.log(`\n  Stricter than the law asks (${advice.strict.length}${advice.complete ? '' : ' so far'}), not counted above:${report(advice.strict, []).split('\n').slice(1).join('\n')}`);
       if (process.env.HTML) {
@@ -633,7 +718,7 @@ try {
         for (const [f, shot] of await pictures(page, firsts.filter((f) => !f.shot))) shots.set(f, shot);
         for (const f of [...findings, ...review ?? []]) delete f.shot; // the JSON is for words
       }
-      results.push({ url, title, viewport, complete: unfinished.length === 0, unfinished, findings, ...(suppressed > 0 && { suppressed }), ...((deep || review.length > 0) && { review }), ...(advice && { strict: advice.strict }), info });
+      results.push({ url, title, viewport, complete: unfinished.length === 0, unfinished, findings, ...(suppressed > 0 && { suppressed }), ...((deep || review.length > 0) && { review }), ...(advice && { strict: advice.strict }), ...(health && { health }), info });
       if (selfTest) for (const f of findings) assert.equal(await (f.frame?.split(' >>> ') ?? []).reduce((scope, part) => scope.frameLocator(part), page).locator(f.selector).count(), 1, `${f.selector} finds one element`);
     } catch (err) {
       if (selfTest && url.startsWith('data:')) throw err;
@@ -679,6 +764,9 @@ if (selfTest) {
   assert.deepEqual(differ.findings.map((f) => [f.wcag, f.url]), [['3.2.3', results[14].url]], 'two pages with the menu in another order');
   assert.ok(sites.every(({ site, pages }) => pages.every((page) => new URL(page).host === site)), 'only pages of one site are compared');
   assert.deepEqual([results[15].findings?.length, results[15].strict?.map((f) => f.rule).sort().join()], [0, 'color-contrast-enhanced,target-44'], 'stricter checks are listed, not counted');
+  const healthRules = new Set((results[16].health ?? []).map((f) => f.rule));
+  assert.ok(healthRules.has('seo-meta') && healthRules.has('broken-image'), `health checks run separately: ${JSON.stringify(results[16].health)}`);
+  assert.equal(results[16].findings?.length, 0, 'health issues do not fail WCAG findings');
   console.log('\nself-test OK');
   process.exit(0);
 }

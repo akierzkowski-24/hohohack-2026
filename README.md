@@ -50,17 +50,20 @@ Run `npm run journey:e2e` to see it fail on the broken demo shop (`Place order` 
 | `--storage-state <file>` | Playwright `storageState` JSON for authenticated staging or logged-in apps |
 | `--header "Name: Value"` | Extra HTTP header for every request (repeatable) |
 | `--baseline <file>` | Previous `JSON=` report; hides already-known findings for the same URL, frame, selector, and WCAG criterion |
+| `--crawl <N>` | Follows same-origin links up to `N` pages total (enables cross-page comparison under `--deep`) |
+| `--sitemap <url\|file>` | Loads URLs from a `sitemap.xml` URL or local file (supports `<sitemapindex>`, capped by `--crawl` or 20) |
+| `--health` | Passive website health checks on the initial page load (runtime errors, failed requests, broken images, CLS, mixed content, security headers, SEO meta, cookie-banner parity); listed separately and never counted in WCAG counts or exit codes |
 | `SARIF=out.sarif` | Writes SARIF 2.1.0 for GitHub code scanning and PR annotations |
-| `HTML=report.html` | Writes one self-contained HTML report with embedded screenshots (`--deep` captures fault-moment screenshots) |
+| `HTML=report.html` | Writes one self-contained, filterable HTML report with embedded screenshots and copy-selector buttons (`--deep` captures fault-moment screenshots) |
 | `JSON=out.json` | Saves structured findings for diffs, CI, or `--baseline` |
 | `PHONE=1` | Uses a `390x844` portrait viewport |
 | `--deep` | Runs interaction, zoom, reflow, pixel contrast, and linked PDF-tag rules (1–2 min/page; some heavy sites time out and unfinished rules are named) |
 | `--ai` | Sends a compact page outline and small screenshots to Claude Haiku (model override via `AI_MODEL`; needs `ANTHROPIC_API_KEY`; decoupled from `--deep`) |
 | `--ai-dir <dir>` | Exports the same outline, screenshots, and estimated token count with zero API call |
-| `--strict` | Lists AAA and user-preference advice separately, never counted as failures |
-| `--self-test` | Runs built-in checks on known defects, bot-check detection, iframes, baseline filtering, and SARIF output |
+| `--strict` | Lists AAA and user-preference advice separately (including `forced-colors` High Contrast checks), never counted as failures |
+| `--self-test` | Runs built-in checks on known defects, bot-check detection, iframes, baseline filtering, health checks, and SARIF output |
 
-`journey.mjs` also accepts `--storage-state`, `--header`, `HTML=journey.html` (embedded screenshots of stuck/failed steps or the final state), and `JSON=journey.json`.
+`journey.mjs` also accepts `--audit` (runs passive WCAG checks on the initial page and on URL, dialog, or control-count changes), `--storage-state`, `--header`, `HTML=journey.html` (embedded screenshots of stuck/failed steps or the final state), and `JSON=journey.json`. See [`contrib/e2e-to-be-accessible/examples/accessibility-ci.yml`](contrib/e2e-to-be-accessible/examples/accessibility-ci.yml) for a ready-to-use GitHub Actions workflow and [`TODO.md`](TODO.md) for the backlog.
 
 It really performs every step you write, so do not end a journey on a live store with `press Pay`.
 

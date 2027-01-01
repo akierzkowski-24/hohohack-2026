@@ -28,10 +28,11 @@ function openPage() {
 
 /** The fixture. `journey(steps)` fails the test when the keyboard gets stuck; `audit(options)` runs the 25 WCAG rules without a fork. */
 export const keyboard = async ({}, use) => use({
-  async journey(steps) {
+  async journey(steps, options = {}) {
     if (!steps.length) throw new Error('keyboard.journey() needs at least one step');
-    const result = await journey(openPage(), steps);
-    if (result.state !== 'ok') throw new Error(`keyboard only:\n${report(result, steps.length)}`);
+    const result = await journey(openPage(), steps, { audit: Boolean(options.audit) });
+    const auditFailed = Boolean(options.audit && result.auditFindings?.length > 0);
+    if (result.state !== 'ok' || auditFailed) throw new Error(`keyboard only:\n${report(result, steps.length)}`);
     return result;
   },
   async audit(options = {}) {

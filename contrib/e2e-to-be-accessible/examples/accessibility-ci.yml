@@ -1,0 +1,65 @@
+# Example GitHub Actions workflow for accessibility audits and keyboard journeys.
+# Copy into your repository's .github/workflows/accessibility.yml and adjust the URL and steps.
+name: accessibility
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+
+      - name: Run accessibility and passive health audit
+        env:
+          HTML: report.html
+          SARIF: results.sarif
+          JSON: results.json
+        run: |
+          npm run audit -- https://your-staging.example \
+            --crawl 5 \
+            --health \
+            --baseline baseline.json
+        # Add for authenticated apps:
+        #   --storage-state auth.json \
+        #   --header "Authorization: Bearer ${{ secrets.STAGING_TOKEN }}"
+
+      - name: Run keyboard journey with passive WCAG checks
+        env:
+          HTML: journey.html
+          JSON: journey.json
+        run: |
+          npm run journey -- https://your-staging.example \
+            --audit \
+            'press Add to cart' \
+            'press Go to checkout' \
+            'see Checkout'
+
+      - name: Upload SARIF to GitHub code scanning
+        if: always() && hashFiles('results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: results.sarif
+
+      - name: Upload HTML and JSON reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accessibility-reports
+          path: |
+            report.html
+            results.json
+            journey.html
+            journey.json

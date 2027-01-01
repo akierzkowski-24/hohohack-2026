@@ -42,6 +42,10 @@ const cases = [
   ['less-motion', 'moves on', SPIN(''), ['less-motion']],
   ['less-motion', 'stops when asked', SPIN('@media (prefers-reduced-motion:reduce){#x{animation:none}}'), []],
   ['less-motion', 'only fades', SPIN('@keyframes a{to{opacity:.2}}'), []],
+  ['forced-colors', 'box-shadow-only focus ring', `<style>#x{${BIG};outline:none}#x:focus{box-shadow:0 0 0 3px #005fcc}</style><button id=x>Save</button>`, ['forced-colors']],
+  ['forced-colors', 'transparent outline fallback', `<style>#x{${BIG};outline:2px solid transparent}#x:focus{box-shadow:0 0 0 3px #005fcc}</style><button id=x>Save</button>`, []],
+  ['forced-colors', 'svg icon matches forced canvas', `<button id=x aria-label="Search" style="${BIG}"><svg width=20 height=20><circle cx=10 cy=10 r=8 fill="#fff"/></svg></button>`, ['forced-colors']],
+  ['forced-colors', 'svg icon uses currentColor', `<button id=x aria-label="Search" style="${BIG}"><svg width=20 height=20><circle cx=10 cy=10 r=8 fill="currentColor"/></svg></button>`, []],
 ];
 
 const server = createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Shop</title><main>${cases[Number(req.url.slice(1))]?.[2] ?? ''}</main>`); }).listen(0, '127.0.0.1');
