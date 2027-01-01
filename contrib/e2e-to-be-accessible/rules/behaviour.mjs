@@ -9,14 +9,14 @@
 // name sounds like buying, deleting, signing out, sending or consenting; forms are filled and sent (to nowhere) only on local pages.
 // A `fail` was seen twice, the second time on a reloaded page, wherever it rests on something not happening.
 import { moment } from './moments.mjs';
+import { LOCAL, domKit, locateElement } from './dom.mjs';
 
 const KEY = 'a11y.behaviour';
-const LOCAL = /^(file|data|about|blob):|^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|[^/:]*\.(localhost|test))([:/]|$)/;
 const STILL = new Set(); // addresses where nothing moved by itself in a full first look: later looks at them are shorter
 const ARROWS = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
 
 // Runs in the page. Knows which elements a person can see, what changed since the last look, and how to name an element.
-function kit(key) {
+function kit(key, dom, locate) {
   const at = Symbol.for(key);
   if (window[at]) return;
   const STATES = ['aria-checked', 'aria-pressed', 'aria-selected', 'aria-expanded', 'aria-current', 'aria-valuenow', 'aria-valuetext', 'aria-activedescendant', 'aria-sort'];
@@ -27,14 +27,8 @@ function kit(key) {
   // Putting something in a basket buys nothing. What is left of the name still counts: "Order and add to basket" does not pass.
   const BASKET = /\b(add|put|place)\b.{0,40}?\b(to|in|into) (your |the |my )?(shopping )?(basket|cart|bag|trolley)\b|\b(in den|zum) (waren|einkaufs)korb( (legen|hinzufügen))?|(dodaj )?do koszyka|(ajouter )?au panier|(añadir )?(al carrito|a la cesta)|(aggiungi )?al carrello/i;
   const NOW = /\b(added|saved|sent|copied|updated|removed|deleted|subscribed|success(ful(ly)?)?|thank(s| you)|error|failed|invalid|required|incorrect|wrong|please (enter|select|choose|fill|check)|must (be|contain|have)|can.t be (blank|empty)|not (available|found|valid)|no (results|matches)|loading|saving|searching|applied|expired|unavailable|complete[d]?|confirmed|submitted|booked|reserved|undo|unsaved|sold out|in (your|the) (basket|cart|bag))\b|\b\d+ (results?|items?|matches|products?|found|left|remaining)\b|dodano|zapisano|wysłano|skopiowano|usunięto|błąd|błęd|nieprawidł|wymagan|dziękujemy|znaleziono|wyników|gespeichert|hinzugefügt|gesendet|fehler|im (waren|einkaufs)korb|w koszyku|ajouté|enregistré|envoyé|erreur|añadido|guardado|enviado/i;
-  const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
-  const kids = (el) => (el.shadowRoot ? [...el.shadowRoot.children, ...el.children] : [...el.children]);
-  const up = (el) => el.assignedSlot ?? el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
-  const inside = (outer, el) => { for (let n = el; n; n = up(n)) if (n === outer) return true; return false; };
-  const near = (el, css) => { for (let n = el; n; n = up(n)) if (n.matches(css)) return n; return null; };
-  const active = () => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el && el !== document.documentElement ? el : document.body; };
+  const { clean, kids, up, inside, near, active, hitAt } = dom;
   const byId = (el, ids) => (ids ?? '').split(/\s+/).filter(Boolean).map((id) => el.getRootNode().getElementById?.(id)).filter(Boolean);
-  const hitAt = (x, y) => { let el = document.elementFromPoint(x, y); while (el?.shadowRoot) { const deeper = el.shadowRoot.elementFromPoint(x, y); if (!deeper || deeper === el) break; el = deeper; } return el; };
 
   const ROLES = { button: 'button', a: 'link', summary: 'button', select: 'combobox', textarea: 'textbox', img: 'img', nav: 'navigation', dialog: 'dialog', li: 'listitem', form: 'form' };
   const TYPES = { checkbox: 'checkbox', radio: 'radio', range: 'slider', number: 'spinbutton', button: 'button', submit: 'button', reset: 'button', image: 'button', search: 'searchbox' };
@@ -53,20 +47,6 @@ function kit(key) {
   const describe = (el) => {
     const r = role(el), n = name(el).slice(0, 60);
     return r && n ? `${r} ${JSON.stringify(n)}` : `<${el.localName}${el.getAttribute('role') ? ` role=${r}` : ''}>${n ? ` ${JSON.stringify(n)}` : ''}`;
-  };
-  const locate = (el) => { // as locateElement in the patch: from the nearest stable id, by position
-    const MADE_UP = /[:«»]|^_r_|[a-z]\d+[a-z]|\d[a-z]+\d/i;
-    const root = el.getRootNode();
-    const steps = [];
-    for (let n = el; n; n = n.parentElement) {
-      const id = n.getAttribute('id') ?? '';
-      if (id && !MADE_UP.test(id) && root.querySelectorAll(`#${CSS.escape(id)}`).length === 1) { steps.unshift(`#${CSS.escape(id)}`); break; }
-      const twins = [...(n.parentNode?.children ?? [])].filter((o) => o.localName === n.localName);
-      steps.unshift(CSS.escape(n.localName) + (twins.length > 1 ? `:nth-of-type(${twins.indexOf(n) + 1})` : ''));
-      if (n === document.body) break;
-    }
-    const path = steps.join(' > ');
-    return root instanceof ShadowRoot ? `${locate(root.host)} >> ${path}` : path;
   };
   const find = (selector) => { let root = document, el = null; for (const part of selector.split(' >> ')) { el = root?.querySelector(part) ?? null; root = el?.shadowRoot; } return el; };
 
@@ -299,7 +279,7 @@ class Hands {
     await this.page.unroute('**/*', this.onRoute).catch(() => {});
   }
   async ready(ms = this.local ? 150 : 500, step = STILL.has(this.page.url()) ? 150 : ms) {
-    await this.page.evaluate(`(${kit})(${JSON.stringify(KEY)})`);
+    await this.page.evaluate(`(${kit})(${JSON.stringify(KEY)}, (${domKit})(), ${locateElement})`);
     await this.page.mouse.move(1, 1);
     await this.ask((K) => K.snap());
     await this.quiet(ms, step);

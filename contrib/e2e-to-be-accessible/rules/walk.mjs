@@ -11,10 +11,10 @@
 import { inPage } from './content.mjs';
 import { moment } from './moments.mjs';
 import { decodePng } from './pixels.mjs';
+import { sleep, domKit } from './dom.mjs';
 
 const KEY = 'a11y.walk';
 const BUDGET = 23_000;
-const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 // ---------------------------------------------------------------- pictures
 
@@ -41,19 +41,16 @@ function changed(a, b, box, again) {
 
 // ---------------------------------------------------------------- in the page
 
-function kit(key) {
+function kit(key, dom) {
   const at = Symbol.for(key);
   if (window[at]) return;
   const W = window[at] = { seen: new Set() };
   const numbers = new Map(), list = [];
   W.id = (el) => { if (!numbers.has(el)) { numbers.set(el, list.length); list.push(el); } return numbers.get(el); };
   W.el = (id) => list[id];
-  const up = (el) => el.assignedSlot ?? el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
-  const inside = W.inside = (outer, el) => { for (let n = el; n; n = up(n)) if (n === outer) return true; return false; };
-  const chain = (el) => { const out = []; for (let n = el; n; n = up(n)) out.push(n); return out; };
-  const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
-  W.active = () => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el && el !== document.documentElement ? el : document.body; };
-  const hitAt = (x, y) => { let el = document.elementFromPoint(x, y); while (el?.shadowRoot) { const deeper = el.shadowRoot.elementFromPoint(x, y); if (!deeper || deeper === el) break; el = deeper; } return el; };
+  const { clean, up, chain, inside, active, hitAt } = dom;
+  W.inside = inside;
+  W.active = active;
   W.name = (el) => clean(el.getAttribute('aria-label') || el.innerText || el.labels?.[0]?.innerText || el.title || el.querySelector?.('[alt]')?.alt || el.querySelector?.('[aria-label]')?.getAttribute('aria-label')).slice(0, 60);
   const all = (css) => {
     const out = [];
@@ -270,7 +267,7 @@ class Walker {
   }
   /** The mouse out of the window: over a link in its corner it would change how that link looks. */
   park() { return this.page.mouse.move(-1, -1); }
-  async ready() { await this.park(); await this.page.evaluate(`(${kit})(${JSON.stringify(KEY)})`); }
+  async ready() { await this.park(); await this.page.evaluate(`(${kit})(${JSON.stringify(KEY)}, (${domKit})())`); }
   async stop() {
     this.page.off('dialog', this.onDialog);
     this.page.off('popup', this.onPopup);

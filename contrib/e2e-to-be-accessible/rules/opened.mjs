@@ -7,24 +7,17 @@
 // delete, book, sign in or give consent; a cookie banner is refused or closed, and put aside when it offers neither.
 import { inPage } from './content.mjs';
 import { moment } from './moments.mjs';
+import { LOCAL, sleep, domKit } from './dom.mjs';
 
 const KEY = 'a11y.opened';
-const LOCAL = /^(file|data|about|blob):|^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|[^/:]*\.(localhost|test))([:/]|$)/;
 const BUDGET = 40_000; // ms of work per rule; the caller stops a rule at 60 s
-const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 // Runs in the page once: which elements a person can see, what is new since the last look, and what covers what.
-function tools() {
+function tools(dom) {
   const DANGER = /\b(buy|order|pay|check ?out|purchase|donate|(un)?subscribe|delete|remove|erase|clear|reset|sign ?(out|in|up)|log ?(out|in)|register|create account|send|submit|publish|post|share|confirm|accept|agree|allow|consent|book|reserve|call|chat|install|download|print|upload|save|follow|like|vote|report|block|add to)\b|kup(uj|ić)?\b|zapłać|zamów|usuń|wylogu|zalogu|zarejestruj|wyślij|akceptuj|zgadzam|zapisz|pobierz|dodaj do|rezerw|czat|kaufen|bestellen|löschen|abmelden|anmelden|senden|akzeptier|zustimm|buchen|acheter|supprimer|envoyer|accepter|connexion|réserver|comprar|eliminar|enviar|aceptar|iniciar sesión|reservar|acquista|accetta|invia|accedi|prenota/i;
   const LIVE = '[aria-live]:not([aria-live=off]), [role=status], [role=alert], [role=log], output';
   const STATES = ['aria-expanded', 'aria-pressed', 'aria-selected', 'aria-current', 'aria-checked'];
-  const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
-  const kids = (el) => (el.shadowRoot ? [...el.shadowRoot.children, ...el.children] : el.children);
-  const up = (el) => el.assignedSlot ?? el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
-  const inside = (outer, el) => { for (let n = el; n; n = up(n)) if (n === outer) return true; return false; };
-  const near = (el, css) => { for (let n = el; n; n = up(n)) if (n.matches(css)) return n; return null; };
-  const active = () => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el ?? document.body; };
-  const hitAt = (x, y) => { let el = document.elementFromPoint(x, y); while (el?.shadowRoot) { const d = el.shadowRoot.elementFromPoint(x, y); if (!d || d === el) break; el = d; } return el; };
+  const { clean, kids, up, inside, near, active, hitAt } = dom;
   const list = [], ids = new WeakMap(), paths = [];
   const find = (path) => { let root = document, el = null; for (const part of path.split(' >> ')) { el = root?.querySelector(part) ?? null; root = el?.shadowRoot; } return el; };
   const ref = (el) => { if (!ids.has(el)) { ids.set(el, list.length); list.push(el); } return ids.get(el); };
@@ -163,7 +156,7 @@ export class Visit {
   }
   /** Asked only while there is more to do, so a yes means the rule stops short. */
   over(need = 0) { const over = this.signal?.aborted === true || Date.now() + need > this.end || this.page.isClosed(); this.short ||= over; return over; }
-  ask(fn, arg = null) { return inPage(this.page, `(k, a) => { const W = window[Symbol.for('${KEY}')] ??= (${tools})(); return (${fn})(k, W, a); }`, arg); }
+  ask(fn, arg = null) { return inPage(this.page, `(k, a) => { const W = window[Symbol.for('${KEY}')] ??= (${tools})((${domKit})()); return (${fn})(k, W, a); }`, arg); }
   async start() {
     this.page.on('dialog', this.onDialog); this.page.on('popup', this.onPopup);
     await this.page.route('**/*', this.onRoute);

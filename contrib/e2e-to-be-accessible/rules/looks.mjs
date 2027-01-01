@@ -9,8 +9,7 @@
 import { inPage } from './content.mjs';
 import { moment, moments, wanted } from './moments.mjs';
 import { decodePng, luminance } from './pixels.mjs';
-
-const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+import { sleep } from './dom.mjs';
 
 /** Runs a rule with a clock, and with the page held: nothing is sent, nothing leaves, no window stays open. */
 const rule = (id, wcag, ms, work) => ({
@@ -95,9 +94,7 @@ function frameContrast(shot, [x, y, w, h]) {
 function tools(k) {
   const S = window[Symbol.for('looks.rules')] ??= { ids: new Map(), list: [], sheets: {}, before: new Set() };
   const all = (root = document) => { const out = []; for (const el of root.querySelectorAll('*')) { out.push(el); if (el.shadowRoot) out.push(...all(el.shadowRoot)); } return out; };
-  const up = (el) => el.assignedSlot ?? el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
-  const chain = (el) => { const out = []; for (let n = el; n; n = up(n)) out.push(n); return out; };
-  const near = (el, selector, levels = 99) => chain(el).slice(0, levels).find((n) => n.matches(selector)) ?? null;
+  const { up, chain, near } = k;
   const id = (el) => { if (!S.ids.has(el)) { S.ids.set(el, S.list.length); S.list.push(el); } return S.ids.get(el); };
   const seen = (el) => { if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || /^inset\((50|100)%/.test(getComputedStyle(el).clipPath)) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1; };
   /** Text only a screen reader gets: clipped to nothing. */

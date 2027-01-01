@@ -7,40 +7,24 @@
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { moments } from './moments.mjs';
+import { domKit, locateElement } from './dom.mjs';
+
+export { locateElement };
 
 const require = createRequire(new URL('../../../package.json', import.meta.url));
 const web = pathToFileURL(require.resolve('@e2e-dev/web/engine')); // the reader the 25 rules use, so names agree
 const { readSemanticsFunction } = await import(new URL('in-page/read-semantics.js', web));
 const { SECURE_FIELD_SELECTOR } = await import(new URL('read-node.js', web));
 
-// locateElement() of the patch's accessibility.ts without its types, so both name an element with the same selector.
-export function locateElement(element) {
-  const MADE_UP = /[:«»]|^_r_|[a-z]\d+[a-z]|\d[a-z]+\d/i;
-  const root = element.getRootNode();
-  const steps = [];
-  for (let node = element; node !== null; node = node.parentElement) {
-    const own = node.getAttribute('id') ?? '';
-    const id = `#${CSS.escape(own)}`;
-    if (own !== '' && !MADE_UP.test(own) && root.querySelectorAll(id).length === 1) { steps.unshift(id); break; }
-    const twins = [...(node.parentNode?.children ?? [])].filter((other) => other.localName === node.localName);
-    steps.unshift(CSS.escape(node.localName) + (twins.length > 1 ? `:nth-of-type(${twins.indexOf(node) + 1})` : ''));
-    if (node === document.body) break;
-  }
-  const path = steps.join(' > ');
-  return root instanceof ShadowRoot ? `${locateElement(root.host)} >> ${path}` : path;
-}
-
 // What every in-page rule below shares. Runs in the page.
-function kit(read, locate, secureFieldSelector) {
-  const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+function kit(read, locate, secureFieldSelector, dom) {
+  const { clean, up: parentOf, chain, inside: holds, near, hitAt } = dom;
   // The way up, and the nearest ancestor of a kind, out of an open shadow root to its host too.
-  const parentOf = (el) => (el ? el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null : null);
   const closestTo = (el, selector) => { for (let n = el; n; n = n.getRootNode().host) { const found = n.closest(selector); if (found) return found; } return null; };
   // Open shadow roots, and the place of each element as the page is read. Empty on a page that has none.
   const roots = [], places = new Map();
   const visit = (el) => { places.set(el, places.size); if (el.shadowRoot) { roots.push(el.shadowRoot); for (const child of el.shadowRoot.children) visit(child); } for (const child of el.children) visit(child); };
   if ([...document.querySelectorAll('*')].some((el) => el.shadowRoot)) visit(document.documentElement);
-  const holds = (outer, el) => { for (let n = el; n; n = parentOf(n)) if (n === outer) return true; return false; };
   const active = () => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el; };
   const nodes = new Map();
   const node = (el) => {
@@ -120,10 +104,10 @@ function kit(read, locate, secureFieldSelector) {
     for (const key of [...url.searchParams.keys()]) if (/^(utm_.+|.*clid|igshid?|mc_[ce]id|_g[al]|cmp(id)?|icid|cref)$/i.test(key)) url.searchParams.delete(key);
     return `${url.host.replace(/^www\./, '')}${url.pathname.replace(/\/$/, '')}${url.hash.length > 1 && url.pathname === location.pathname ? url.hash : ''}`.toLowerCase() + url.search;
   };
-  return { place, roots, parentOf, closestTo, active, clean, locate, node, name, role, shown, painted, ownText, describe, add, findings, $$, FIELD, TYPED, PAUSE, KEY, ids, targets, says, words, wrapper, beside, hue };
+  return { place, roots, parentOf, up: parentOf, chain, near, hitAt, closestTo, active, clean, locate, node, name, role, shown, painted, ownText, describe, add, findings, $$, FIELD, TYPED, PAUSE, KEY, ids, targets, says, words, wrapper, beside, hue };
 }
 
-export const inPage = (page, fn, arg = null) => page.evaluate(`(${fn})((${kit})(${readSemanticsFunction}, ${locateElement}, ${JSON.stringify(SECURE_FIELD_SELECTOR)}), ${JSON.stringify(arg)})`);
+export const inPage = (page, fn, arg = null) => page.evaluate(`(${fn})((${kit})(${readSemanticsFunction}, ${locateElement}, ${JSON.stringify(SECURE_FIELD_SELECTOR)}, (${domKit})()), ${JSON.stringify(arg)})`);
 
 /** A rule that only reads the page: `read` runs there and leaves its findings in the kit. */
 const reading = (id, wcag, read, arg) => ({
@@ -814,7 +798,7 @@ async function formErrors(page, { signal } = {}) {
   const onDialog = (dialog) => { dialogs.push(dialog.message()); dialog.dismiss().catch(() => {}); };
   await page.route('**/*', guard);
   page.on('dialog', onDialog);
-  const probe = (fn, ...arg) => page.evaluate(`((k) => { const out = (${fn})(k, [${[PROBE, ...arg.map((a) => JSON.stringify(a))].join(', ')}]); return { out, findings: k.findings }; })((${kit})(${readSemanticsFunction}, ${locateElement}, ${JSON.stringify(SECURE_FIELD_SELECTOR)}))`);
+  const probe = (fn, ...arg) => page.evaluate(`((k) => { const out = (${fn})(k, [${[PROBE, ...arg.map((a) => JSON.stringify(a))].join(', ')}]); return { out, findings: k.findings }; })((${kit})(${readSemanticsFunction}, ${locateElement}, ${JSON.stringify(SECURE_FIELD_SELECTOR)}, (${domKit})()))`);
   try {
     const { out: count } = await probe(`(k, [key]) => (${findForms})(k, key)`);
     for (let index = 0; index < Math.min(count, 5); index++) {
