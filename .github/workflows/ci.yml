@@ -30,6 +30,7 @@ jobs:
           - node contrib/e2e-to-be-accessible/rules/documents.test.mjs
           - node contrib/e2e-to-be-accessible/rules/meaning.test.mjs
           - node contrib/e2e-to-be-accessible/rules/health.test.mjs
+          - node contrib/e2e-to-be-accessible/diff.test.mjs
           - node contrib/e2e-to-be-accessible/journey.test.mjs
           - node contrib/e2e-to-be-accessible/webpage.test.mjs
           - npm run journey:e2e

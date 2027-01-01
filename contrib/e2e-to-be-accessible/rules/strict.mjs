@@ -9,6 +9,9 @@
 //   bars-when-zoomed         fixed bars that take a third of the window at 400% zoom ) no WCAG rule asks for these;
 //   endless-page             a footer that runs away because more keeps loading      ) people in forums do
 //   forced-colors            custom box-shadow focus rings or SVG icons that vanish in Windows High Contrast
+//   skip-link-works  2.4.1   first skip link points to a missing/hidden target or fails to move keyboard focus
+//   root-font-size   1.4.4   running text ignores doubling html root font-size (px instead of rem)
+//   prefers-contrast         borderless ghost controls that blend into the background under prefers-contrast: more
 //
 // They are advice: audit.mjs --strict lists them apart, does not count them and never fails because of them.
 // The same component over and over is one finding that says how many there are.
@@ -269,6 +272,164 @@ async function forcedColors(page, { signal } = {}) {
   return found;
 }
 
+async function skipLinkWorks(page, { signal } = {}) {
+  await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });
+  const SKIP_RE = /\b(skip|jump|main|content)\b|przejd[zź]|do tre[sś]ci|zum inhalt|aller au contenu|ir al contenido/i;
+  let foundSkip = null;
+  for (let i = 0; i < 5; i += 1) {
+    if (signal?.aborted) return Object.assign([], { incomplete: true });
+    await page.keyboard.press('Tab');
+    const hit = await page.evaluate((reSrc) => {
+      const el = document.activeElement;
+      if (!el || el.localName !== 'a') return null;
+      const href = el.getAttribute('href') ?? '';
+      if (!href.startsWith('#') || href.length < 2) return null;
+      const text = (el.innerText || el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!new RegExp(reSrc, 'i').test(text)) return null;
+      let targetId = href.slice(1);
+      try { targetId = decodeURIComponent(targetId); } catch { /* keep raw id */ }
+      const target = document.getElementById(targetId);
+      const visible = Boolean(target && target.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }));
+      window.__skipLinkEl = el;
+      window.__skipTargetEl = target;
+      return { targetId, exists: Boolean(target), visible };
+    }, SKIP_RE.source);
+    if (hit) { foundSkip = hit; break; }
+  }
+  if (!foundSkip) {
+    await page.evaluate(() => { delete window.__skipLinkEl; delete window.__skipTargetEl; }).catch(() => {});
+    return [];
+  }
+  try {
+    if (!foundSkip.exists || !foundSkip.visible) {
+      return (await inPage(page, `(k) => { const el = window.__skipLinkEl; if (el) k.add('2.4.1', el, ${JSON.stringify(`points to #${foundSkip.targetId}, which is missing or hidden`)}); return k.findings; }`)).map((f) => ({ rule: 'skip-link-works', ...f }));
+    }
+    await page.keyboard.press('Enter');
+    await sleep(100);
+    let inside = await page.evaluate(() => {
+      const target = window.__skipTargetEl;
+      const active = document.activeElement;
+      return Boolean(target && active && (active === target || target.contains(active)));
+    });
+    if (!inside) {
+      await page.keyboard.press('Tab');
+      await sleep(50);
+      inside = await page.evaluate(() => {
+        const target = window.__skipTargetEl;
+        const active = document.activeElement;
+        return Boolean(target && active && (active === target || target.contains(active)));
+      });
+    }
+    if (!inside) {
+      return (await inPage(page, `(k) => { const el = window.__skipLinkEl; if (el) k.add('2.4.1', el, ${JSON.stringify(`activating the skip link did not move keyboard focus to #${foundSkip.targetId}; add tabindex="-1" on the target`)}); return k.findings; }`)).map((f) => ({ rule: 'skip-link-works', ...f }));
+    }
+    return [];
+  } finally {
+    await page.evaluate(() => { document.activeElement?.blur?.(); delete window.__skipLinkEl; delete window.__skipTargetEl; }).catch(() => {});
+  }
+}
+
+async function rootFontSize(page, { signal } = {}) {
+  if (signal?.aborted) return Object.assign([], { incomplete: true });
+  const before = await page.evaluate(() => {
+    const blocks = [...document.querySelectorAll('p, li, dd, blockquote')]
+      .filter((el) => el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) && !el.querySelector('p, li, dd, blockquote') && (el.innerText ?? '').trim().length >= 60);
+    if (blocks.length < 2 && !(blocks.length === 1 && (blocks[0].innerText ?? '').trim().length >= 120)) return null;
+    window.__rootSizeBlocks = blocks;
+    const sizes = blocks.map((el) => parseFloat(getComputedStyle(el).fontSize)).sort((a, b) => a - b);
+    return {
+      median: sizes[Math.floor(sizes.length / 2)],
+      style: document.documentElement.getAttribute('style'),
+    };
+  });
+  if (!before) return [];
+  try {
+    await page.evaluate(() => { document.documentElement.style.setProperty('font-size', '200%', 'important'); });
+    await sleep(100);
+    const afterMedian = await page.evaluate(() => {
+      const blocks = window.__rootSizeBlocks ?? [];
+      const sizes = blocks.filter((el) => el.isConnected).map((el) => parseFloat(getComputedStyle(el).fontSize)).sort((a, b) => a - b);
+      return sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
+    });
+    if (afterMedian > 0 && afterMedian < before.median * 1.3) {
+      return [{
+        rule: 'root-font-size',
+        wcag: '1.4.4',
+        element: '<html>',
+        selector: 'html',
+        detail: `body text stayed at ${Math.round(afterMedian * 10) / 10} px (from ${Math.round(before.median * 10) / 10} px) when browser root font-size doubled; use rem instead of px so user font-size settings work`,
+      }];
+    }
+    return [];
+  } finally {
+    await page.evaluate((oldStyle) => {
+      if (oldStyle === null) document.documentElement.removeAttribute('style');
+      else document.documentElement.setAttribute('style', oldStyle);
+      delete window.__rootSizeBlocks;
+    }, before.style).catch(() => {});
+  }
+}
+
+async function prefersContrast(page, { signal } = {}) {
+  if (signal?.aborted) return Object.assign([], { incomplete: true });
+  try {
+    await page.emulateMedia({ contrast: 'more' });
+    await sleep(150);
+    const results = await inPage(page, `(k) => {
+      const parseRgba = (str) => {
+        const m = /rgba?\\(([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,/\\s]+([\\d.]+))?/.exec(str || '');
+        if (!m) return null;
+        return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+      };
+      const lum = ({ r, g, b }) => {
+        const ch = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+        return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+      };
+      const ratio = (c1, c2) => {
+        const l1 = lum(c1), l2 = lum(c2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const bgOf = (el) => {
+        for (let n = el; n; n = n.parentElement) {
+          const c = parseRgba(getComputedStyle(n).backgroundColor);
+          if (c && c.a > 0.05) return c;
+        }
+        return { r: 255, g: 255, b: 255, a: 1 };
+      };
+      const hasEdge = (s) => {
+        for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
+          const style = s['border' + side + 'Style'];
+          const width = parseFloat(s['border' + side + 'Width']);
+          const col = parseRgba(s['border' + side + 'Color']);
+          if (style && style !== 'none' && width > 0 && col && col.a > 0.05) return true;
+        }
+        if (s.boxShadow && s.boxShadow !== 'none') return true;
+        const oCol = parseRgba(s.outlineColor);
+        if (s.outlineStyle && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && oCol && oCol.a > 0.05) return true;
+        return false;
+      };
+      const list = [];
+      for (const el of k.$$('button, [role=button], input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea')) {
+        if (!k.shown(el) || el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 20 || r.height < 16) continue;
+        const s = getComputedStyle(el);
+        if (hasEdge(s)) continue;
+        const own = bgOf(el);
+        const parent = el.parentElement ? bgOf(el.parentElement) : { r: 255, g: 255, b: 255, a: 1 };
+        if (ratio(own, parent) < 1.3) {
+          list.push({ el, wcag: 'user settings', detail: 'has no visible border or background contrast under prefers-contrast: more; add a border in @media (prefers-contrast: more)' });
+        }
+      }
+      (${FOLD})(k, list);
+      return k.findings;
+    }`);
+    return results.map((f) => ({ rule: 'prefers-contrast', ...f }));
+  } finally {
+    await page.emulateMedia({ contrast: 'no-preference' }).catch(() => {});
+  }
+}
+
 export const rules = [
   reading('target-44', '2.5.5', targets44),
   reading('easy-reading', '1.4.8', easyReading),
@@ -278,5 +439,8 @@ export const rules = [
   { id: 'focus-walk', wcag: '2.4.12, 2.4.13', mutates: true, run: focusWalk }, // focus-clear and focus-strong
   { id: 'less-motion', wcag: 'user settings', mutates: true, run: lessMotion },
   { id: 'forced-colors', wcag: 'user settings', mutates: true, run: forcedColors },
+  { id: 'skip-link-works', wcag: '2.4.1', mutates: true, run: skipLinkWorks },
+  { id: 'root-font-size', wcag: '1.4.4', mutates: true, run: rootFontSize },
+  { id: 'prefers-contrast', wcag: 'user settings', mutates: true, run: prefersContrast },
   ...strictRules,
 ];

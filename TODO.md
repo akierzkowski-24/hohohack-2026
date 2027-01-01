@@ -8,13 +8,13 @@ This file tracks what is already shipped (so nobody duplicates it) and the prior
 |---|---|---|
 | 25 WCAG 2.2 core rules + axe-core dedup | `contrib/e2e-to-be-accessible/0001-feat-web-add-expect-context-.toBeAccessible.patch`, `audit.mjs` | Includes `document`, `landmarks`, `input-purpose` (`autocomplete`), `authentication` (paste/CAPTCHA), `reflow`, `text-spacing`, `focus-visible`, `focus-obscured`, `target-size`, iframe & open shadow DOM |
 | Deep interaction rules (`--deep`) | `contrib/e2e-to-be-accessible/rules/` | `behaviour`, `visual` (includes `contrast-dark`, `resize-text` `rem`/`clamp`), `content` (includes cross-page `siteRules`), `frame`, `walk`, `opened`, `looks`, `texts`, `documents` (PDF tags); batched in `MUTATING_BATCHES` (15 loads) with `softTimer` |
-| Strict AAA & user-preference checks (`--strict`) | `contrib/e2e-to-be-accessible/rules/strict.mjs` | `target-44`, `easy-reading`, `small-text`, `bars-when-zoomed`, `endless-page`, `focus-walk`, `less-motion`, `scroll-motion`, `forced-colors` (`box-shadow` focus rings + vanishing SVG icons) |
+| Strict AAA & user-preference checks (`--strict`) | `contrib/e2e-to-be-accessible/rules/strict.mjs` | `target-44`, `easy-reading`, `small-text`, `bars-when-zoomed`, `endless-page`, `focus-walk`, `less-motion`, `scroll-motion`, `forced-colors` (`box-shadow` focus rings + vanishing SVG icons), `skip-link-works`, `root-font-size`, `prefers-contrast` |
 | Zero-fork `e2e` fixture | `contrib/e2e-to-be-accessible/keyboard.mjs`, `patch-loader.mjs` | Exposes `keyboard.journey(steps, { audit })` and `keyboard.audit(options)` on stock published `@e2e-dev/web` |
 | Combined keyboard journey + passive WCAG audit | `contrib/e2e-to-be-accessible/journey.mjs` | `--audit`, `--storage-state`, repeatable `--header`, `HTML=` (with screenshots), `JSON=` |
-| Passive website health checks (`--health`) | `contrib/e2e-to-be-accessible/rules/health.mjs` | Zero extra loads: `runtime-error`, `failed-request`, `broken-image`, `layout-shift` (CLS), `mixed-content`, `security-headers`, `seo-meta`, `cookie-consent-parity`; strictly separate from WCAG counts and exit codes |
+| Website health checks (`--health` / `--check-links` / `--check-clicks`) | `contrib/e2e-to-be-accessible/rules/health.mjs` | Zero extra loads for `--health`: `runtime-error`, `failed-request`, `broken-image`, `layout-shift` (CLS), `mixed-content`, `security-headers`, `seo-meta`, `cookie-consent-parity`, `pre-consent-tracking`, `form-ergonomics`. Opt-in `--check-links` (up to 40 links, ignores 401/403/429) and `--check-clicks` (isolated context, up to 15 safe buttons, network writes blocked). Strictly separate from WCAG counts and exit codes |
 | Multi-page site discovery | `contrib/e2e-to-be-accessible/audit.mjs` | `--crawl <N>` and `--sitemap <url\|file>` (supports `<sitemapindex>`); feeds `siteRules` consistency checks under `--deep` |
-| CI & auth features | `contrib/e2e-to-be-accessible/audit.mjs`, `examples/accessibility-ci.yml` | `--storage-state`, `--header`, `--baseline`, `SARIF=`, `JSON=`, `HTML=`, `--ai-dir` (zero-API outline export), decoupled `--ai` (`AI_MODEL`) |
-| Interactive, self-audited HTML report | `contrib/e2e-to-be-accessible/webpage.mjs` | Progressive-enhancement criterion/keyword filter, selector copy button, `Website health` section; verified clean by `audit.mjs` in `webpage.test.mjs` |
+| CI, auth, diff CLI & `bin` entries | `contrib/e2e-to-be-accessible/audit.mjs`, `diff.mjs`, `package.json`, `examples/accessibility-ci.yml` | `--storage-state`, `--header`, `--baseline`, `SARIF=`, `JSON=`, `HTML=`, `--ai-dir`, decoupled `--ai` (`AI_MODEL`), `npm run diff -- old.json new.json [--md] [--fail-on-new]`, `bin` entries (`a11y-audit`, `a11y-journey`, `a11y-diff`) |
+| Interactive, self-audited HTML report | `contrib/e2e-to-be-accessible/webpage.mjs` | Multi-page summary overview table, progressive-enhancement criterion/keyword filter, selector copy button, `Website health` section; verified clean by `audit.mjs` in `webpage.test.mjs` |
 
 ## 2. Prioritized backlog
 
@@ -24,15 +24,8 @@ This file tracks what is already shipped (so nobody duplicates it) and the prior
 - [ ] **Re-run W3C ACT sample and 48-case twin benchmark** after the `behaviour.mjs`/`looks.mjs` cleanup, then update `evals/competition/RESULTS.md` and the table in `README.md` with exact dates and limits.
 - [ ] **Publishable standalone CLI (`bin`).** Package `contrib/e2e-to-be-accessible/` with a minimal `package.json`, `bin` entry (`a11y-audit` / `a11y-journey`), and explicit axe-core MPL-2.0 attribution so teams can run it via `npx` without cloning the repo.
 
-### P2: Useful gaps outside current rules
-- [ ] **Dead-link checker (`--check-links` inside `--health`).** Opt-in HEAD/GET check for same-origin and external `<a href>` targets with concurrency cap, timeout, and skip list for auth/logout/rate-limited hosts.
-- [ ] **Dead-click detection.** Optional interactive check inside an existing `--deep` batch for prominent buttons/cards that produce zero DOM, focus, scroll, navigation, or network response when clicked.
-- [ ] **Pre-consent cookie/tracker check (`--health`).** Record cookies and known third-party tracker requests fired before any interaction with the consent banner.
-- [ ] **Password-manager & login form ergonomics.** Check `autocomplete="off"` on login/password fields, missing show-password toggle, and missing `inputmode` on numeric OTP/phone/ZIP inputs (`--strict` or `--health`).
-- [ ] **Skip-link functional test.** Extend `walk.mjs` or `strict.mjs` to actually activate the first skip link (`a[href^="#"]`) and verify focus moves into `<main>` (not just that a skip link exists).
-- [ ] **Root text-size scaling (`rem` vs `px`).** Check `html { font-size: 200% }` separately from viewport zoom in `visual.mjs` or `strict.mjs` to catch elements that ignore user browser font-size settings.
-- [ ] **`prefers-contrast: more` check (`--strict`).** Verify custom focus rings and borders remain distinguishable when `emulateMedia({ contrast: 'more' })` is active.
-- [ ] **Multi-page `HTML=` summary & trend diff.** Add a compact overview table at the top of multi-page reports and a `--diff <old.json> <new.json>` CLI helper for PR comments.
+### P2: Packaging
+- [ ] **Publishable standalone npm package** for `contrib/e2e-to-be-accessible/` (root `package.json` now has `bin` entries `a11y-audit`, `a11y-journey`, `a11y-diff`, but the repo is still `"private": true`).
 
 ### P3: Upstream & benchmark hygiene
 - [ ] **Sync `contrib/e2e-to-be-accessible/0001-*.patch` against latest `@e2e-dev/web`** once upstream maintainer feedback arrives on `ISSUE.md` / `PR.md`. Do not open an upstream issue/PR unless Adam asks.
@@ -49,6 +42,7 @@ This file tracks what is already shipped (so nobody duplicates it) and the prior
 6. **Avoid single-site exceptions;** send uncertain findings to `certainty: 'review'`.
 7. **Verification before committing:**
    - `npm run verify`
+   - `node contrib/e2e-to-be-accessible/diff.test.mjs`
    - `node contrib/e2e-to-be-accessible/rules/health.test.mjs`
    - `node contrib/e2e-to-be-accessible/rules/strict.test.mjs`
    - `node contrib/e2e-to-be-accessible/journey.test.mjs`

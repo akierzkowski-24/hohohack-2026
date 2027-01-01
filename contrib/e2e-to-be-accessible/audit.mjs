@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Accessibility audit of any URL, zero AI unless --ai: one report of what blocks people, grouped by WCAG criterion.
 //
 //   node contrib/e2e-to-be-accessible/audit.mjs <url> [more urls]   (npm run audit -- <url>)
@@ -11,7 +12,9 @@
 //   --baseline <file>      previous JSON= report; hides findings already recorded for the same page, frame, selector, and criterion
 //   --crawl <N>            follow same-origin links up to N pages total (enables cross-page comparison under --deep)
 //   --sitemap <url|file>   load URLs from a sitemap.xml (or local file), up to --crawl N (default 20)
-//   --health               passive runtime, network, broken-image, CLS, security-header, SEO, and cookie-parity checks (separate from WCAG)
+//   --health               passive runtime, network, broken-image, CLS, security-header, SEO, cookie-parity, pre-consent tracking, and form ergonomics (separate from WCAG)
+//   --check-links          opt-in broken-link check on up to 40 links per page (reported under Website health, separate from WCAG)
+//   --check-clicks         opt-in dead-click check on up to 15 safe buttons in an isolated context (reported under Website health, separate from WCAG)
 //   --strict               also what the law does not ask: WCAG AAA, and the system's setting for less motion (rules/strict.mjs). Listed apart, not counted
 //   --benchmark            also show which engine found what, on screen and in the JSON
 //   --self-test            check the audit on a small page with known defects
@@ -38,10 +41,10 @@ import { pictures, webpage } from './webpage.mjs';
 import { nothingAhead } from './rules/ahead.mjs';
 import { keepPictures } from './rules/moments.mjs';
 
-const BOOL_FLAGS = new Set(['--deep', '--ai', '--strict', '--health', '--benchmark', '--self-test', '--help']);
+const BOOL_FLAGS = new Set(['--deep', '--ai', '--strict', '--health', '--check-links', '--check-clicks', '--benchmark', '--self-test', '--help']);
 const VALUE_FLAGS = new Set(['--storage-state', '--header', '--baseline', '--ai-dir', '--crawl', '--sitemap']);
 function parseAuditArgs(argv) {
-  const opts = { deep: false, ai: false, strict: false, health: false, benchmark: false, selfTest: false, help: false, storageState: '', headers: {}, baseline: '', aiDir: '', crawl: 0, sitemap: '', urls: [] };
+  const opts = { deep: false, ai: false, strict: false, health: false, checkLinks: false, checkClicks: false, benchmark: false, selfTest: false, help: false, storageState: '', headers: {}, baseline: '', aiDir: '', crawl: 0, sitemap: '', urls: [] };
   const addHeader = (raw) => {
     const colon = raw.indexOf(':');
     if (colon <= 0) throw new Error(`invalid --header ${JSON.stringify(raw)}; expected "Name: Value"`);
@@ -52,7 +55,7 @@ function parseAuditArgs(argv) {
     if (!arg.startsWith('-')) { opts.urls.push(arg); continue; }
     const eq = arg.indexOf('='), flag = eq > 0 ? arg.slice(0, eq) : arg;
     if (BOOL_FLAGS.has(flag) && eq < 0) {
-      const key = flag === '--self-test' ? 'selfTest' : flag.slice(2);
+      const key = flag === '--self-test' ? 'selfTest' : flag === '--check-links' ? 'checkLinks' : flag === '--check-clicks' ? 'checkClicks' : flag.slice(2);
       opts[key] = true;
       continue;
     }
@@ -76,7 +79,7 @@ function parseAuditArgs(argv) {
 }
 let opts;
 try { opts = parseAuditArgs(process.argv.slice(2)); } catch (err) { console.error(err.message); process.exit(2); }
-if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n//\n// Underneath')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
+if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').replace(/^#!.*\n/, '').split('\n//\n// Underneath')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
 const { selfTest, benchmark, strict: strictly, ai } = opts;
 const deep = opts.deep || selfTest;
 const root = new URL('../../', import.meta.url);
@@ -557,8 +560,8 @@ if (!selfTest && opts.sitemap) {
     for (const u of fromMap) if (!urls.includes(u)) urls.push(u);
   } catch (err) { console.error(`could not read --sitemap ${opts.sitemap}: ${err.message.split('\n')[0]}`); process.exit(2); }
 }
-if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--ai-dir <dir>] [--storage-state <file>] [--header "Name: Value"] [--baseline <file>] [--crawl <N>] [--sitemap <url|file>] [--health] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
-const healthMod = (opts.health || selfTest) ? await import(new URL('rules/health.mjs', import.meta.url)) : null;
+if (!urls.length) { console.error('usage: node audit.mjs <url> [more urls] [--deep] [--ai] [--ai-dir <dir>] [--storage-state <file>] [--header "Name: Value"] [--baseline <file>] [--crawl <N>] [--sitemap <url|file>] [--health] [--check-links] [--check-clicks] [--strict] [--benchmark] | --self-test | --help'); process.exit(2); }
+const healthMod = (opts.health || opts.checkLinks || opts.checkClicks || selfTest) ? await import(new URL('rules/health.mjs', import.meta.url)) : null;
 if (ai && !process.env.ANTHROPIC_API_KEY) { console.error('--ai needs ANTHROPIC_API_KEY'); process.exit(2); }
 const viewport = process.env.PHONE ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 const contextOptions = {
@@ -576,8 +579,8 @@ const shots = new Map(); // for the web page: a picture of the first finding of 
 function wording() {
   assert.deepEqual(['example.com/a', 'localhost:3000', 'http://x.y', 'file:///a.html'].map(address), ['https://example.com/a', 'http://localhost:3000', 'http://x.y', 'file:///a.html']);
   assert.equal(spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--depe', 'https://example.com']).status, 2, 'a mistyped option is no shorter audit');
-  const parsed = parseAuditArgs(['--storage-state', 'auth.json', '--header', 'Authorization: Bearer a:b', '--header=X-Test: 1', '--baseline=base.json', '--ai-dir', 'out-ai', '--crawl', '5', '--sitemap', 'sitemap.xml', '--health', 'https://example.com']);
-  assert.deepEqual([parsed.storageState, parsed.headers, parsed.baseline, parsed.aiDir, parsed.crawl, parsed.sitemap, parsed.health, parsed.urls], ['auth.json', { Authorization: 'Bearer a:b', 'X-Test': '1' }, 'base.json', 'out-ai', 5, 'sitemap.xml', true, ['https://example.com']]);
+  const parsed = parseAuditArgs(['--storage-state', 'auth.json', '--header', 'Authorization: Bearer a:b', '--header=X-Test: 1', '--baseline=base.json', '--ai-dir', 'out-ai', '--crawl', '5', '--sitemap', 'sitemap.xml', '--health', '--check-links', '--check-clicks', 'https://example.com']);
+  assert.deepEqual([parsed.storageState, parsed.headers, parsed.baseline, parsed.aiDir, parsed.crawl, parsed.sitemap, parsed.health, parsed.checkLinks, parsed.checkClicks, parsed.urls], ['auth.json', { Authorization: 'Bearer a:b', 'X-Test': '1' }, 'base.json', 'out-ai', 5, 'sitemap.xml', true, true, true, ['https://example.com']]);
   assert.throws(() => parseAuditArgs(['--header', 'badheader']), /invalid --header/);
   assert.throws(() => parseAuditArgs(['--crawl', '0']), /invalid --crawl/);
   const map = parseSitemapXml('<urlset><url><loc>https://a.example/one?x=1&amp;y=2</loc></url><url><loc>ftp://skip</loc></url></urlset>');
@@ -658,6 +661,24 @@ try {
           if (loads === seen || probed) {
             ({ findings, review, unfinished, frames } = audited);
             if (healthWatch) health = await healthWatch.collect(page, page.url());
+            if (!selfTest && opts.checkLinks && healthMod) {
+              const linkFindings = await healthMod.checkBrokenLinks(page, { headers: opts.headers });
+              health = [...(health ?? []), ...linkFindings];
+            }
+            if (!selfTest && opts.checkClicks && healthMod) {
+              const clickCtx = await browser.newContext({ ...contextOptions, serviceWorkers: 'block' });
+              try {
+                await clickCtx.addInitScript(() => { WebSocket.prototype.send = () => {}; });
+                const clickPage = await clickCtx.newPage();
+                await nothingAhead(clickPage);
+                await clickPage.goto(page.url(), { waitUntil: 'load', timeout: 45_000 });
+                await clickPage.waitForTimeout(1_500);
+                const clickFindings = await healthMod.checkDeadClicks(clickPage);
+                health = [...(health ?? []), ...clickFindings];
+              } catch { /* skip if page fails to reload in isolated context */ } finally {
+                await clickCtx.close();
+              }
+            }
           }
         } catch (err) {
           if (loads === seen && !/context was destroyed|because of a navigation/i.test(err.message)) throw err;

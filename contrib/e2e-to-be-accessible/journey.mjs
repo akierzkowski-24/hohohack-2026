@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Can someone finish this without a mouse? Walks through a task on a live page with real key presses only. Zero AI.
 //
 //   npm run journey -- https://shop.example 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'
@@ -428,7 +429,7 @@ export const address = (typed) => (/^(https?|file|data|about):/i.test(typed) ? t
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let opts;
   try { opts = parseJourneyArgs(process.argv.slice(2)); } catch (err) { console.error(err.message); process.exit(2); }
-  if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n//\n// When the keyboard')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
+  if (opts.help) { console.log(readFileSync(new URL(import.meta.url), 'utf8').replace(/^#!.*\n/, '').split('\n//\n// When the keyboard')[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
   const [url, ...rest] = opts.rest;
   const lines = rest.length === 1 && existsSync(rest[0]) ? readFileSync(rest[0], 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) : rest;
   if (!url || !lines.length) { console.error("usage: node journey.mjs <url> [--audit] [--storage-state <file>] [--header 'Name: Value'] 'press Add to basket' 'fill Email=me@example.com' 'see Thank you'   (or a file with one step a line)"); process.exit(2); }

@@ -159,6 +159,12 @@ a { color: #0b4fb3; }
 .badge { display: inline-block; font: 700 .75rem/1 system-ui, sans-serif; padding: .3rem .5rem; border-radius: .25rem; color: #fff; margin-right: .5rem; text-transform: uppercase; vertical-align: middle; }
 .badge.err { background: var(--err); }
 .badge.warn { background: var(--warn); }
+.table-wrap { overflow-x: auto; margin: 1.5rem 0; }
+.overview { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: .5rem; }
+.overview caption { text-align: left; font-weight: 700; font-size: 1.1rem; margin-bottom: .5rem; }
+.overview th, .overview td { padding: .6rem .75rem; border-bottom: 1px solid var(--line); text-align: left; }
+.overview th[scope="col"]:not(:first-child), .overview td.num { text-align: right; white-space: nowrap; }
+.overview tr:last-child td { border-bottom: 0; }
 @media print { body { background: #fff; } article { break-inside: avoid; } .filters, .copy { display: none !important; } }
 </style>
 </head>
@@ -167,7 +173,10 @@ a { color: #0b4fb3; }
 <h1>Accessibility report</h1>
 <p>${esc(date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}. The pink frame in a picture marks the place. A picture marked “taken the moment the check saw it” shows the problem as it happened, such as with a menu open or the page enlarged. The others show the page as it normally looks.</p>
 <p>This was an automatic check. Some findings are wrong: on sites it had never seen, about one kind in six. So look at the picture before you change anything. It cannot find every barrier either, so a page without findings can still shut people out.</p>
-${parts.length > 1 ? `<nav aria-label="Pages in this report"><ul>${parts.map((p, i) => `<li><a href="#page-${i + 1}">${esc(p.name)}</a>: ${p.error ? 'not checked' : count(p.findings, p.unfinished).toLowerCase()}</li>`).join('')}</ul></nav>` : ''}
+${parts.length > 1 ? `<nav aria-label="Pages in this report"><div class="table-wrap"><table class="overview"><caption>Pages in this report</caption><thead><tr><th scope="col">Page</th><th scope="col">Findings</th><th scope="col">To check</th><th scope="col">Health</th><th scope="col">Status</th></tr></thead><tbody>${parts.map((p, i) => {
+  const status = p.error ? 'Not checked' : p.unfinished?.length ? 'Incomplete' : p.findings.length ? many(p.findings.length, 'issue') : 'Clean';
+  return `<tr><td><a href="#page-${i + 1}">${esc(p.name)}</a></td><td class="num">${p.error ? '—' : p.findings.length}</td><td class="num">${p.error ? '—' : (p.review?.length ?? 0)}</td><td class="num">${p.error ? '—' : (p.health?.length ?? 0)}</td><td>${esc(status)}</td></tr>`;
+}).join('')}</tbody></table></div></nav>` : ''}
 ${parts.map((p, i) => `<section aria-labelledby="page-${i + 1}" data-section="${i + 1}">
 <h2 id="page-${i + 1}">${esc(p.name)}</h2>
 ${p.link ? `<p>${/^https?:/.test(p.link) ? `<a href="${esc(p.link)}">${esc(p.link)}</a>` : esc(p.link.slice(0, 100))}${p.viewport ? `, in a window of ${p.viewport.width} × ${p.viewport.height}` : ''}</p>` : ''}

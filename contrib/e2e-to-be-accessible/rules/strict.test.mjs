@@ -46,6 +46,15 @@ const cases = [
   ['forced-colors', 'transparent outline fallback', `<style>#x{${BIG};outline:2px solid transparent}#x:focus{box-shadow:0 0 0 3px #005fcc}</style><button id=x>Save</button>`, []],
   ['forced-colors', 'svg icon matches forced canvas', `<button id=x aria-label="Search" style="${BIG}"><svg width=20 height=20><circle cx=10 cy=10 r=8 fill="#fff"/></svg></button>`, ['forced-colors']],
   ['forced-colors', 'svg icon uses currentColor', `<button id=x aria-label="Search" style="${BIG}"><svg width=20 height=20><circle cx=10 cy=10 r=8 fill="currentColor"/></svg></button>`, []],
+  ['skip-link-works', 'skip link points to missing target', `<a id=x href="#missing">Skip to main content</a><button>Nav</button><p>Hello</p>`, ['skip-link-works']],
+  ['skip-link-works', 'skip link prevented by js', `<a id=x href="#content" onclick="event.preventDefault()">Skip to main content</a><button>Nav</button><div id=content><a href="/a">Start</a></div>`, ['skip-link-works']],
+  ['skip-link-works', 'skip link with tabindex=-1 target', `<a href="#content">Skip to main content</a><button>Nav</button><div id=content tabindex=-1><a href="/a">Start</a></div>`, []],
+  ['skip-link-works', 'skip link sequential focus target', `<a href="#content">Skip to main content</a><button>Nav</button><section id=content><a href="/a">Start</a></section>`, []],
+  ['root-font-size', 'running text locked in px', `<style>p{font-size:16px}</style><p>${TEXT}</p>`, ['root-font-size']],
+  ['root-font-size', 'running text scales in rem', `<style>p{font-size:1rem}</style><p>${TEXT}</p>`, []],
+  ['prefers-contrast', 'borderless ghost button', `<style>#x{width:120px;height:48px;border:none;background:transparent;color:#111}</style><button id=x>Filter</button>`, ['prefers-contrast']],
+  ['prefers-contrast', 'ghost button adds border for high contrast', `<style>#x{width:120px;height:48px;border:none;background:transparent;color:#111}@media (prefers-contrast: more){#x{border:2px solid #000}}</style><button id=x>Filter</button>`, []],
+  ['prefers-contrast', 'button with normal border', `<button id=x style="${BIG}">Save</button>`, []],
 ];
 
 const server = createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><html lang=en><title>Shop</title><main>${cases[Number(req.url.slice(1))]?.[2] ?? ''}</main>`); }).listen(0, '127.0.0.1');
@@ -60,7 +69,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
       await page.goto(`http://127.0.0.1:${server.address().port}/${i}`);
       const found = await rules.find((r) => r.id === id).run(page, { signal: new AbortController().signal });
       assert.deepEqual(found.map((f) => f.rule), expected, JSON.stringify(found, null, 1));
-      for (const f of found) assert.equal(await page.locator(f.selector).getAttribute('id'), 'x', f.selector);
+      for (const f of found) if (f.rule !== 'root-font-size') assert.equal(await page.locator(f.selector).getAttribute('id'), 'x', f.selector);
     } catch (err) { failed += 1; console.log(`FAILED ${id}: ${name}\n${err.message.slice(0, 700)}`); } finally { await page.close(); }
   }
 }));

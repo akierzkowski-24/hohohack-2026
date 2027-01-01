@@ -52,16 +52,20 @@ Run `npm run journey:e2e` to see it fail on the broken demo shop (`Place order` 
 | `--baseline <file>` | Previous `JSON=` report; hides already-known findings for the same URL, frame, selector, and WCAG criterion |
 | `--crawl <N>` | Follows same-origin links up to `N` pages total (enables cross-page comparison under `--deep`) |
 | `--sitemap <url\|file>` | Loads URLs from a `sitemap.xml` URL or local file (supports `<sitemapindex>`, capped by `--crawl` or 20) |
-| `--health` | Passive website health checks on the initial page load (runtime errors, failed requests, broken images, CLS, mixed content, security headers, SEO meta, cookie-banner parity); listed separately and never counted in WCAG counts or exit codes |
+| `--health` | Passive website health checks on the initial page load (runtime errors, failed requests, broken images, CLS, mixed content, security headers, SEO meta, cookie-banner parity, pre-consent tracking, and form ergonomics); listed separately and never counted in WCAG counts or exit codes |
+| `--check-links` | Opt-in broken-link check on up to 40 links per page (ignores 401/403/429 bot walls; reported under Website health, separate from WCAG) |
+| `--check-clicks` | Opt-in dead-click check on up to 15 safe buttons in an isolated context (network writes blocked; reported under Website health, separate from WCAG) |
 | `SARIF=out.sarif` | Writes SARIF 2.1.0 for GitHub code scanning and PR annotations |
-| `HTML=report.html` | Writes one self-contained, filterable HTML report with embedded screenshots and copy-selector buttons (`--deep` captures fault-moment screenshots) |
+| `HTML=report.html` | Writes one self-contained, filterable HTML report with embedded screenshots, copy-selector buttons, and a multi-page summary table (`--deep` captures fault-moment screenshots) |
 | `JSON=out.json` | Saves structured findings for diffs, CI, or `--baseline` |
 | `PHONE=1` | Uses a `390x844` portrait viewport |
 | `--deep` | Runs interaction, zoom, reflow, pixel contrast, and linked PDF-tag rules (1–2 min/page; some heavy sites time out and unfinished rules are named) |
 | `--ai` | Sends a compact page outline and small screenshots to Claude Haiku (model override via `AI_MODEL`; needs `ANTHROPIC_API_KEY`; decoupled from `--deep`) |
 | `--ai-dir <dir>` | Exports the same outline, screenshots, and estimated token count with zero API call |
-| `--strict` | Lists AAA and user-preference advice separately (including `forced-colors` High Contrast checks), never counted as failures |
+| `--strict` | Lists AAA and user-preference advice separately (`forced-colors`, `prefers-contrast`, `skip-link-works`, `root-font-size`, and more), never counted as failures |
 | `--self-test` | Runs built-in checks on known defects, bot-check detection, iframes, baseline filtering, health checks, and SARIF output |
+
+`npm run diff -- old.json new.json [--md] [--fail-on-new]` compares two `JSON=` reports and prints new/fixed WCAG, health, and strict deltas (plain text or Markdown for PR comments). The repo also exposes `bin` entries `a11y-audit`, `a11y-journey`, and `a11y-diff`.
 
 `journey.mjs` also accepts `--audit` (runs passive WCAG checks on the initial page and on URL, dialog, or control-count changes), `--storage-state`, `--header`, `HTML=journey.html` (embedded screenshots of stuck/failed steps or the final state), and `JSON=journey.json`. See [`contrib/e2e-to-be-accessible/examples/accessibility-ci.yml`](contrib/e2e-to-be-accessible/examples/accessibility-ci.yml) for a ready-to-use GitHub Actions workflow and [`TODO.md`](TODO.md) for the backlog.
 

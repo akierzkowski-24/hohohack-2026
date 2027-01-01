@@ -2,6 +2,11 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
+  "bin": {
+    "a11y-audit": "contrib/e2e-to-be-accessible/audit.mjs",
+    "a11y-journey": "contrib/e2e-to-be-accessible/journey.mjs",
+    "a11y-diff": "contrib/e2e-to-be-accessible/diff.mjs"
+  },
   "devDependencies": {
     "@ai-sdk/anthropic": "^4.0.120",
     "@e2e-dev/core": "^0.26.1",
@@ -17,6 +22,7 @@
     "check:demo": "node app/check.mjs --demo",
     "audit": "node contrib/e2e-to-be-accessible/audit.mjs",
     "journey": "node contrib/e2e-to-be-accessible/journey.mjs",
+    "diff": "node contrib/e2e-to-be-accessible/diff.mjs",
     "journey:e2e": "node contrib/e2e-to-be-accessible/keyboard.test.mjs",
     "test": "npm --prefix app test",
     "test:core": "npm --prefix app run test:core",

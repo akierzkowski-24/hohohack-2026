@@ -47,6 +47,10 @@ jobs:
             'press Go to checkout' \
             'see Checkout'
 
+      - name: Compare against baseline JSON (Markdown summary)
+        if: always() && hashFiles('baseline.json') != '' && hashFiles('results.json') != ''
+        run: npm run diff -- baseline.json results.json --md > diff.md
+
       - name: Upload SARIF to GitHub code scanning
         if: always() && hashFiles('results.sarif') != ''
         uses: github/codeql-action/upload-sarif@v3

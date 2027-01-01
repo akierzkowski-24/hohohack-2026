@@ -21,6 +21,190 @@ export function HEALTH_INIT_SCRIPT() {
   } catch { /* browser does not expose layout-shift */ }
 }
 
+const TRACKER_HOSTS = [
+  'google-analytics.com', 'googletagmanager.com', 'doubleclick.net', 'connect.facebook.net',
+  'analytics.tiktok.com', 'snap.licdn.com', 'static.hotjar.com', 'clarity.ms',
+  'cdn.segment.com', 'api.mixpanel.com', 'js.hs-scripts.com', 'ct.pinterest.com',
+  'static.ads-twitter.com', 'criteo.com',
+];
+const TRACKER_COOKIES = new Set([
+  '_ga', '_gid', '_fbp', '_fbc', '_gcl_au', '_hjid', '_clck',
+  '_tt_enable_cookie', 'li_fat_id', '_uetsid', '_uetvid', 'hubspotutk', 'ajs_anonymous_id',
+]);
+const isTrackerCookie = (name) => TRACKER_COOKIES.has(name) || /^(_ga_|_gat_|_hjSession)/.test(name);
+
+/** Pure helper checking for third-party tracker requests or tracking cookies fired before consent. */
+export function checkPreConsentTracking(pageUrl, hasBanner, subresources = [], cookieNames = [], bannerSelector = 'html') {
+  if (!hasBanner) return [];
+  let pageHost = '';
+  try { pageHost = new URL(pageUrl).hostname.toLowerCase(); } catch { return []; }
+  const hosts = new Set();
+  for (const raw of subresources) {
+    let u;
+    try { u = new URL(raw); } catch { continue; }
+    const host = u.hostname.toLowerCase();
+    if (!host || host === pageHost) continue;
+    const matched = TRACKER_HOSTS.find((t) => host === t || host.endsWith(`.${t}`));
+    if (matched) hosts.add(matched);
+    else if (/(^|\.)facebook\.com$/.test(host) && u.pathname.startsWith('/tr')) hosts.add('facebook.com/tr');
+  }
+  const cookies = [...new Set(cookieNames.filter(isTrackerCookie))];
+  if (!hosts.size && !cookies.length) return [];
+  const parts = [];
+  if (hosts.size) parts.push(`tracker requests (${[...hosts].slice(0, 5).join(', ')})`);
+  if (cookies.length) parts.push(`tracking cookies (${cookies.slice(0, 5).join(', ')})`);
+  return [{
+    rule: 'pre-consent-tracking',
+    category: 'privacy',
+    severity: 'warn',
+    selector: bannerSelector,
+    detail: `fires ${parts.join(' and ')} before any consent banner interaction`,
+  }];
+}
+
+/** Opt-in broken-link checker (--check-links). Bounded concurrency; ignores 401/403/429 bot walls. */
+export async function checkBrokenLinks(page, { headers = {}, maxLinks = 40, timeoutMs = 5_000 } = {}) {
+  const { origin: pageOrigin, links } = await page.evaluate(
+    `((locate, limit) => {
+      const SKIP_PATH = /\\/(logout|signout|sign-out|log-out|delete|remove)\\b/i;
+      const out = [];
+      const seen = new Set();
+      for (const a of document.querySelectorAll('a[href]')) {
+        const raw = (a.getAttribute('href') ?? '').trim();
+        if (!raw || raw.startsWith('#') || /^(mailto|tel|javascript|data):/i.test(raw)) continue;
+        let u;
+        try { u = new URL(raw, location.href); } catch { continue; }
+        if (!/^https?:$/.test(u.protocol) || SKIP_PATH.test(u.pathname)) continue;
+        u.hash = '';
+        if (seen.has(u.href)) continue;
+        seen.add(u.href);
+        out.push({ url: u.href, selector: locate(a) });
+        if (out.length >= limit) break;
+      }
+      return { origin: location.origin, links: out };
+    })(${locateElement}, ${JSON.stringify(maxLinks)})`,
+  ).catch(() => ({ origin: '', links: [] }));
+  if (!links.length) return [];
+
+  const queue = [...links];
+  const findings = [];
+  const worker = async () => {
+    for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
+      const { url, selector } = item;
+      let reqHeaders = {};
+      try { if (pageOrigin && new URL(url).origin === pageOrigin) reqHeaders = headers; } catch { /* leave empty */ }
+      try {
+        let res = await fetch(url, { method: 'HEAD', redirect: 'follow', headers: reqHeaders, signal: AbortSignal.timeout(timeoutMs) });
+        if (res.status === 405 || res.status === 403 || res.status === 501) {
+          res = await fetch(url, { method: 'GET', redirect: 'follow', headers: reqHeaders, signal: AbortSignal.timeout(timeoutMs) });
+        }
+        if (res.status === 404 || res.status === 410 || res.status >= 500) {
+          findings.push({
+            rule: 'broken-link',
+            category: 'links',
+            severity: 'error',
+            selector,
+            detail: `link answered HTTP ${res.status}: ${url.slice(0, 120)}`,
+          });
+        }
+      } catch (err) {
+        findings.push({
+          rule: 'broken-link',
+          category: 'links',
+          severity: 'error',
+          selector,
+          detail: `link could not be reached (${String(err?.cause?.code || err?.name || err?.message).slice(0, 60)}): ${url.slice(0, 120)}`,
+        });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, links.length) }, worker));
+  return findings;
+}
+
+/** Opt-in dead-click detector (--check-clicks). Run only on an isolated context with nothingAhead(page). */
+export async function checkDeadClicks(page, { maxControls = 15 } = {}) {
+  const DANGER = /\b(buy|order|pay|checkout|delete|remove|logout|sign ?out|submit|send|accept|agree|reject|decline|cookie|download|print)\b/i;
+  const targets = await page.evaluate(
+    `((locate, dangerSrc, aboutSrc, limit) => {
+      const DANGER_RE = new RegExp(dangerSrc, 'i');
+      const ABOUT_RE = new RegExp(aboutSrc, 'i');
+      const out = [];
+      for (const el of document.querySelectorAll('button:not([type=submit]):not([type=reset]), [role=button]')) {
+        if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+        if (!el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true })) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 12 || r.height < 12) continue;
+        const dlg = el.closest('dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]');
+        if (dlg && ABOUT_RE.test((dlg.innerText ?? '').slice(0, 1500))) continue;
+        const label = (el.innerText || el.getAttribute('aria-label') || el.title || '').replace(/\\s+/g, ' ').trim();
+        if (DANGER_RE.test(label)) continue;
+        out.push({ selector: locate(el), label: label.slice(0, 60) || '<button>' });
+        if (out.length >= limit) break;
+      }
+      return out;
+    })(${locateElement}, ${JSON.stringify(DANGER.source)}, ${JSON.stringify(ABOUT_COOKIE.source)}, ${JSON.stringify(maxControls)})`,
+  ).catch(() => []);
+  if (!targets.length) return [];
+
+  const findings = [];
+  for (const { selector, label } of targets) {
+    let asked = false;
+    const onReq = () => { asked = true; };
+    page.on('request', onReq);
+    try {
+      const started = await page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        window.__dc = { el, mutated: false, opened: false, scrollY: window.scrollY, href: location.href, active: document.activeElement, origOpen: window.open };
+        window.open = () => { window.__dc.opened = true; return null; };
+        window.__dc.obs = new MutationObserver((records) => {
+          for (const rec of records) {
+            if (rec.type === 'attributes' && rec.target === el && (rec.attributeName === 'class' || rec.attributeName === 'style')) continue;
+            window.__dc.mutated = true;
+            break;
+          }
+        });
+        window.__dc.obs.observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+        return true;
+      }, selector).catch(() => null);
+      if (!started) continue;
+      await page.locator(selector).first().click({ timeout: 2_000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      const changed = await page.evaluate(() => {
+        const dc = window.__dc;
+        if (!dc) return true;
+        dc.obs?.disconnect();
+        window.open = dc.origOpen;
+        const activeChanged = document.activeElement !== dc.active && document.activeElement !== dc.el;
+        const moved = Math.abs(window.scrollY - dc.scrollY) > 4 || location.href !== dc.href;
+        const dialogOpen = Boolean(document.querySelector('dialog[open]'));
+        delete window.__dc;
+        return dc.mutated || dc.opened || activeChanged || moved || dialogOpen;
+      }).catch(() => true);
+      if (!changed && !asked) {
+        findings.push({
+          rule: 'dead-click',
+          category: 'ux',
+          severity: 'warn',
+          selector,
+          detail: `${label} produced no visible, DOM, focus-target, scroll, or network response when clicked`,
+        });
+      }
+    } finally {
+      page.off('request', onReq);
+      await page.evaluate(() => {
+        if (window.__dc) {
+          window.__dc.obs?.disconnect();
+          window.open = window.__dc.origOpen;
+          delete window.__dc;
+        }
+      }).catch(() => {});
+    }
+  }
+  return findings;
+}
+
 /** Pure helper checking HTTPS mixed content, baseline security headers, and X-Robots-Tag noindex. */
 export function checkResponseHealth(pageUrl, docHeaders = {}, subresources = []) {
   const findings = [];
@@ -128,12 +312,13 @@ export function watchHealth(page) {
     }
     findings.push(...checkResponseHealth(url, docHeaders, subresources));
 
-    const domFindings = await targetPage.evaluate(
+    const domResult = await targetPage.evaluate(
       `((locate, refuseSrc, acceptSrc, aboutSrc) => {
         const out = [];
         const REFUSE_RE = new RegExp(refuseSrc, 'i');
         const ACCEPT_RE = new RegExp(acceptSrc, 'i');
         const ABOUT_RE = new RegExp(aboutSrc, 'i');
+        let bannerSelector = '';
 
         // Broken visible images (skip hidden, aria-hidden, and <= 2px tracking pixels).
         const seenImgs = new Set();
@@ -203,6 +388,47 @@ export function watchHealth(page) {
           });
         }
 
+        // Form ergonomics: missing inputmode on numeric/phone text inputs, missing show-password toggle.
+        const NUMERIC_HINT = /(?:^|[^a-z])(?:otp|zip|cvc|cvv|tel)(?:$|[^a-z])|one-time-code|postal|cardnumber|cc-number|phone/i;
+        const TOGGLE_HINT = /\\b(show|hide|reveal|toggle|visibility|poka[zż]|ukryj|anzeigen|verbergen)\\b/i;
+        for (const el of document.querySelectorAll('input')) {
+          if (!el.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) || el.disabled || el.readOnly) continue;
+          const type = (el.getAttribute('type') ?? 'text').toLowerCase();
+          if ((type === 'text' || type === '') && !el.hasAttribute('inputmode')) {
+            const hint = [el.getAttribute('name'), el.id, el.getAttribute('autocomplete')].filter(Boolean).join(' ');
+            if (hint && !/search/i.test(hint) && NUMERIC_HINT.test(hint)) {
+              out.push({
+                rule: 'form-ergonomics',
+                category: 'ux',
+                severity: 'warn',
+                selector: locate(el),
+                detail: 'text input looks numeric or phone-related but has no inputmode attribute (add inputmode="numeric" or "tel" for mobile keyboards)',
+              });
+            }
+          }
+        }
+        const pwScopes = new Set();
+        for (const pw of document.querySelectorAll('input[type="password"]')) {
+          if (!pw.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) || pw.disabled) continue;
+          const scope = pw.closest('form') ?? pw.parentElement ?? document.body;
+          if (pwScopes.has(scope)) continue;
+          pwScopes.add(scope);
+          const hasToggle = [...scope.querySelectorAll('button, [role="button"], input[type="checkbox"], label')].some((ctrl) => {
+            if (!ctrl.checkVisibility?.({ visibilityProperty: true, opacityProperty: true })) return false;
+            const label = [ctrl.innerText, ctrl.getAttribute('aria-label'), ctrl.getAttribute('title')].filter(Boolean).join(' ');
+            return TOGGLE_HINT.test(label);
+          });
+          if (!hasToggle) {
+            out.push({
+              rule: 'form-ergonomics',
+              category: 'ux',
+              severity: 'warn',
+              selector: locate(pw),
+              detail: 'password field has no nearby show/hide password toggle',
+            });
+          }
+        }
+
         // Cookie banner one-click Accept/Reject parity.
         const containers = [...document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"], div, section, aside, footer')]
           .filter((el) => {
@@ -215,6 +441,7 @@ export function watchHealth(page) {
           });
         const outer = containers.filter((el) => !containers.some((other) => other !== el && el.contains(other)));
         for (const box of outer) {
+          bannerSelector = locate(box);
           const buttons = [...box.querySelectorAll('button, a, [role="button"], input[type="button"], input[type="submit"]')]
             .filter((b) => b.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) && b.getBoundingClientRect().width > 0)
             .map((b) => ((b.innerText || b.getAttribute('aria-label') || b.value || b.title || '').replace(/\\s+/g, ' ').trim()))
@@ -226,17 +453,21 @@ export function watchHealth(page) {
               rule: 'cookie-consent-parity',
               category: 'privacy',
               severity: 'warn',
-              selector: locate(box),
+              selector: bannerSelector,
               detail: 'cookie banner offers a one-click Accept control without a visible one-click Reject or Essential-only button',
             });
-            break;
           }
+          break;
         }
-        return out;
+        return { findings: out, bannerSelector };
       })(${locateElement}, ${JSON.stringify(REFUSE.source)}, ${JSON.stringify(ACCEPT.source)}, ${JSON.stringify(ABOUT_COOKIE.source)})`,
-    ).catch(() => []);
+    ).catch(() => ({ findings: [], bannerSelector: '' }));
 
-    findings.push(...domFindings);
+    findings.push(...domResult.findings);
+    if (domResult.bannerSelector) {
+      const cookieNames = await targetPage.context().cookies(url).then((cs) => cs.map((c) => c.name)).catch(() => []);
+      findings.push(...checkPreConsentTracking(url, true, subresources, cookieNames, domResult.bannerSelector));
+    }
     return findings;
   }
 
